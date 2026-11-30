@@ -4,6 +4,12 @@ import { SourceChangeTable } from "./citations/SourceChangeTable.js";
 import { EditVelocityChart } from "./disputes/EditVelocityChart.js";
 import { RevertClusterDisplay } from "./disputes/RevertClusterDisplay.js";
 import { TalkPageTimeline } from "./disputes/TalkPageTimeline.js";
+import {
+	applyEmbedLayout,
+	EmbedSnippetControl,
+	notifyEmbedHeight,
+	parseEmbedOptions,
+} from "./export/EmbedController.js";
 import { ImportUpload } from "./export/ImportUpload.js";
 import { SchemaViewer } from "./export/SchemaViewer.js";
 import { TimelineExport } from "./export/TimelineExport.js";
@@ -17,10 +23,13 @@ import type { EventType, EvidenceEvent } from "./types.js";
 import "./styles/main.css";
 
 let allEvents: EvidenceEvent[] = [];
+const embedOptions = parseEmbedOptions(window.location.search);
+let bundleMeta: { manifestHash?: string; merkleRoot?: string } = {};
 
 const timelineView = new TimelineView({
 	container: document.getElementById("panel-timeline")!,
 	onSelectEvent: (event) => {
+		embedSnippetCtrl?.setSelectedEventId(event?.eventId);
 		if (event) diffView.showDiff(event);
 		else diffView.clear();
 	},
@@ -45,10 +54,11 @@ const wordingDiffCard = new WordingDiffCard(
 
 const disputesContainer = document.getElementById("panel-disputes")!;
 const revertSection = document.createElement("div");
+revertSection.setAttribute("data-dispute-section", "reverts");
 const velocitySection = document.createElement("div");
+velocitySection.setAttribute("data-dispute-section", "velocity");
 const talkSection = document.createElement("div");
-velocitySection.style.marginTop = "1rem";
-talkSection.style.marginTop = "1rem";
+talkSection.setAttribute("data-dispute-section", "talk");
 disputesContainer.appendChild(revertSection);
 disputesContainer.appendChild(velocitySection);
 disputesContainer.appendChild(talkSection);
@@ -65,16 +75,59 @@ const filter = new EventFilter({
 	},
 });
 
-const exportCtrl = new TimelineExport(document.getElementById("export-area")!);
+const exportArea = document.getElementById("export-area")!;
+const exportCtrl = new TimelineExport(exportArea);
+const embedSnippetCtrl = embedOptions.embed
+	? null
+	: new EmbedSnippetControl(exportArea);
+
+applyEmbedLayout(embedOptions, document, window.location.href);
+
+if (embedOptions.embed && typeof ResizeObserver !== "undefined") {
+	const ro = new ResizeObserver(() => notifyEmbedHeight(window));
+	ro.observe(document.body);
+}
 
 new ImportUpload(document.getElementById("import-area")!, (events) => {
+	bundleMeta = {};
+	applyLoadedEvents(events);
+});
+
+function selectPinnedEvent(events: EvidenceEvent[]): EvidenceEvent | undefined {
+	if (events.length === 0) return undefined;
+	if (embedOptions.eventId) {
+		const exact = events.find((e) => e.eventId === embedOptions.eventId);
+		if (exact) return exact;
+		const prefix = events.find((e) =>
+			e.eventId?.startsWith(embedOptions.eventId ?? ""),
+		);
+		if (prefix) return prefix;
+	}
+	return events[0];
+}
+
+function applyLoadedEvents(events: EvidenceEvent[]): void {
 	allEvents = events;
 	exportCtrl.setData(events);
 	const allTypes = collectEventTypes(events);
 	filter.setTypes(allTypes);
 	timelineView.setData(events);
 	updateAll(events);
-});
+
+	const pinned = selectPinnedEvent(events);
+	if (pinned) {
+		diffView.showDiff(pinned);
+		embedSnippetCtrl?.setSelectedEventId(pinned.eventId);
+	}
+
+	if (embedOptions.embed) {
+		applyEmbedLayout(embedOptions, document, window.location.href, {
+			...bundleMeta,
+			eventId: embedOptions.panel === "diff" ? pinned?.eventId : undefined,
+		});
+		notifyEmbedHeight(window);
+	}
+}
 
 async function loadInitialData(): Promise<void> {
 	const statusEl = document.getElementById("import-status")!;
@@ -90,15 +143,14 @@ async function loadInitialData(): Promise<void> {
 			window.location.href,
 		);
 		if (remote && remote.events.length > 0) {
-			allEvents = remote.events;
+			bundleMeta = {
+				manifestHash: remote.manifestHash,
+				merkleRoot: remote.merkleRoot,
+			};
 			if (remote.markers.length > 0) {
 				editVelocityChart.setMarkers(remote.markers);
 			}
-			exportCtrl.setData(remote.events);
-			const allTypes = collectEventTypes(remote.events);
-			filter.setTypes(allTypes);
-			timelineView.setData(remote.events);
-			updateAll(remote.events);
+			applyLoadedEvents(remote.events);
 			return;
 		}
 
@@ -107,16 +159,13 @@ async function loadInitialData(): Promise<void> {
 		const text = await resp.text();
 		const lines = text.split("\n").filter((l) => l.trim().length > 0);
 		const events: EvidenceEvent[] = lines.map((l) => JSON.parse(l));
-		allEvents = events;
-		exportCtrl.setData(events);
-		const allTypes = collectEventTypes(events);
-		filter.setTypes(allTypes);
-		timelineView.setData(events);
-		updateAll(events);
+		bundleMeta = {};
+		applyLoadedEvents(events);
 	} catch (err) {
 		console.warn("Could not load initial data:", err);
 	} finally {
 		throbber.stop();
+		if (embedOptions.embed) notifyEmbedHeight(window);
 	}
 }
 

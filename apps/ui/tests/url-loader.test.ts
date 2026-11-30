@@ -95,4 +95,40 @@ describe("UrlLoader", () => {
 		expect(loaded?.markers).toHaveLength(1);
 		expect(loaded?.markers[0].label).toBe("Report");
 	});
+
+	it("extracts manifestHash and merkleRoot from refract-verification-bundle/v1", async () => {
+		const mockFetch = vi.fn(async () => {
+			return new Response(
+				JSON.stringify({
+					format: "refract-verification-bundle/v1",
+					manifest: {
+						manifestHash: "1ea7229e3700d278",
+						merkleRoot: "6aac2d6e94ccd089",
+					},
+					events: [
+						{
+							eventType: "citation_removed",
+							fromRevisionId: 1,
+							toRevisionId: 2,
+							section: "(lead)",
+							before: "<ref>x</ref>",
+							after: "",
+							deterministicFacts: [],
+							layer: "observed",
+							timestamp: "2026-01-01T00:00:00Z",
+						},
+					],
+				}),
+				{ status: 200 },
+			);
+		});
+
+		const loaded = await loadFromQueryParams(
+			"?src=https://example.org/bundle.json",
+			"https://zz-plant.github.io/refract/viewer/",
+			mockFetch as unknown as typeof fetch,
+		);
+		expect(loaded?.manifestHash).toBe("1ea7229e3700d278");
+		expect(loaded?.merkleRoot).toBe("6aac2d6e94ccd089");
+	});
 });
