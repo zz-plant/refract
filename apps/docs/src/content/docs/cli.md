@@ -38,7 +38,7 @@ refract analyze [page] [options]
 | `--brief-limit <n>` | `20` | Revisions read at `brief` depth: the latest N |
 | `-c, --cache` | off | Cache revisions in SQLite (`~/.wikihistory/refract.db`). Needs Bun and `@refract-org/persistence`, which is only available from a source checkout. |
 | `--pages-file <path>` | — | Batch file of page titles (one per line). Prints a total, not the events. |
-| `--batch-concurrency <n>` | `4` | Pages analyzed at once with `--pages-file` |
+| `--batch-concurrency <n>` | `3` | Pages analyzed at once with `--pages-file` |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 | `--cache-dir <path>` | `~/.wikihistory` | Cache directory path |
 | `-r, --report` | off | Output `ObservationReport` instead of raw events |
@@ -119,9 +119,11 @@ refract claim --pages-file <path> --text <text> [options]
 | `--from <revId>` | — | Start revision ID; reads forward from it |
 | `--to <revId>` | — | End revision ID; without `--from`, reads backward from it |
 | `--pages-file <path>` | — | Track the passage on each page in this file, one title per line; `#` starts a comment. Not with `--from` or `--to` |
-| `--batch-concurrency <n>` | `4` | Pages read at once with `--pages-file` |
+| `--batch-concurrency <n>` | `3` | Pages read at once with `--pages-file` |
 | `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
+| `--sample <n>` | — | Read N revisions spread across the history (or the `--from`/`--to` range) instead of consecutive ones, leaving out states a later edit reverted. Not with `--limit` |
+| `--locate` | off | Narrow each transition between revisions that are not adjacent to the edit that made it. Not with `--pages-file`, `--dump` or `--wayback` |
 | `-j, --json` | off | Print the result as one JSON document instead of text |
 | `-c, --cache` | off | Cache revisions in SQLite |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
@@ -144,6 +146,21 @@ page that could not be read; text output is one line per page. The command exits
 2 when any page failed. Searching a set of pages finds a passage that moved
 between them, as when one article is merged into another.
 
+Consecutive revisions place every change exactly, but 50 of them cover days on a
+busy page. `--sample` covers the whole history, and each change then lies
+between two samples. `--locate` finds the edit inside that bracket: it reads the
+revisions between, drops the states a later edit in the bracket reverted, and
+searches them eight at a time for the first that holds the new state (the
+passage present, absent, or in the new wording). Each such transition gains
+`located` (`revisionId`, `timestamp`, `previousRevisionId`, `requests`), and its
+text line ends `made by rev N (…), after rev M`. The search assumes the
+passage changed once in the bracket; see
+[claim trajectories](./temporal-model.md#claim-trajectories).
+
+```bash
+refract claim "Pluto" --text "dwarf planet in the Kuiper belt" --sample 120 --locate
+```
+
 
 ## `refract field`
 
@@ -158,12 +175,12 @@ refract field --pages-file <path> --param <name> [options]
 |---|---|---|
 | `page` | required unless `--pages-file` | Page title |
 | `-p, --param <name>` | required | Parameter to track, e.g. `result` |
-| `--template <name>` | any | Read the parameter only from this template, e.g. `Infobox military conflict`. Without it, the first top-level template in page order that has the parameter is read, and a note names any others. |
+| `--template <name>` | any | Read the parameter only from this template, e.g. `Infobox military conflict`. A page that calls the template's module directly, as `{{#invoke:Infobox military conflict\|main …}}`, matches the same name. Without it, the first top-level template in page order that has the parameter is read, and a note names any others. |
 | `--limit <n>` | `50` | Revisions read: the latest N. With both `--from` and `--to`, the whole range unless set |
 | `--from <revId>` | — | Start revision ID; reads forward from it |
 | `--to <revId>` | — | End revision ID; without `--from`, reads backward from it |
 | `--pages-file <path>` | — | Track the field on each page in this file, one title per line. Not with `--from` or `--to` |
-| `--batch-concurrency <n>` | `4` | Pages read at once with `--pages-file` |
+| `--batch-concurrency <n>` | `3` | Pages read at once with `--pages-file` |
 | `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
 | `-j, --json` | off | Print the result as one JSON document instead of text; with `--pages-file`, one line per page as `claim` does |
@@ -175,9 +192,19 @@ when its prose changes, and `markup` when only its wikitext does: a reference
 removed while the words stay is a `markup` change. `returnsToEarlierText` marks
 a value that matches one seen earlier in the selection, and `returns` counts
 them, which is how back-and-forth over a field shows. `value` is the
-parameter's wikitext; `text` is it with references, comments, templates and
-link markup removed. Names of templates and parameters compare without regard
-to case. Refract records what the field said, not whether it was right.
+parameter's wikitext; `text` is it with references, comments and link markup
+removed, list templates such as `{{blist}}` and `{{plainlist}}` reduced to
+their items, and other templates removed, so an item added to a listed value is
+a `text` change. Names of templates and parameters compare without regard to
+case. Refract records what the field said, not whether it was right.
+
+Each change also names the revision before it, as `refract claim`'s transitions
+do: `previousRevisionId` and `previousTimestamp` are the fetched revision with
+readable text that came before it, and `adjacent` is true when that revision is
+its parent. A change happened after `previousRevisionId` and at or before
+`revisionId`; when `adjacent` is false, revisions that were not fetched lie
+between them. The first revision read has no `previousRevisionId`, so a value
+reported `added` there may be older than the range.
 
 ```bash
 refract field "Pluto" --param discoverer --template "Infobox planet" --json | jq '.changes[] | [.revisionId, .kind, .text]'
@@ -223,13 +250,23 @@ refract snapshot <page> [options]
 | Flag | Default | Description |
 |---|---|---|
 | `page` | required (positional) | Page title |
-| `--at <date>` | today | Target date (ISO 8601, e.g. `2024-01-15`). Finds the closest revision at or before this date. |
-| `--revision-limit <n>` | `500` | Revisions fetched while looking for the date |
+| `--at <date>` | today | Target date (ISO 8601, e.g. `2024-01-15`), read to its end in UTC, or a timestamp (`2024-01-15T12:00:00Z`). Finds the latest revision at or before it. |
+| `--scope <scope>` | `full` | Text to show: `lead`, `section` (with `--section`) or `full` |
+| `--section <heading>` | — | The section to show with `--scope section`, by its heading in the revision found, so a heading renamed since is found under its name then |
+| `--keep-reverted` | off | Show the revision live at the date even when a later edit reverted it |
+| `--revision-limit <n>` | `10` | Revisions read on each side of the date to find reverted states |
 | `-c, --cache` | off | Cache revisions in SQLite |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 
-Displays section list, plain text content, and metadata (revision ID, editor, size,
-edit comment). Content is truncated at 2000 characters.
+Displays section list, plain text of the scope, and metadata (revision ID, editor, size,
+edit comment). Text is truncated at 2000 characters.
+
+When the revision live at the date is a state a later edit undid within 48
+hours, as vandalism reverted the next morning is, the snapshot steps back to
+the latest revision before it that was not, and prints `Skipped rev N`.
+Reverted states are found among the revisions read around the date by
+`findRevertedStates`: a later revision with the same `sha1` as an earlier one,
+or a size change of 30% or more that a later revision repairs to within 1%.
 
 ## `refract drift`
 
@@ -381,7 +418,7 @@ refract export <page> [options]
 | `--since <ts>` | — | Analyze revisions from this ISO timestamp |
 | `--flatten` | off | Flatten nested fields into columns (`csv`) |
 | `--pages-file <path>` | — | Export each page in this file, one title per line, as NDJSON. Needs `--format ndjson`; not with `--from`, `--to`, `--bundle`, `--manifest` or `--proof` |
-| `--batch-concurrency <n>` | `4` | Pages analyzed at once with `--pages-file` |
+| `--batch-concurrency <n>` | `3` | Pages analyzed at once with `--pages-file` |
 | `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |

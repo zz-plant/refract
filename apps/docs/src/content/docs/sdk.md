@@ -84,7 +84,7 @@ const revisions = await client.fetchRevisions("Earth", { limit: 50 });
 
 **Multi-year longitudinal ingestion (fast metadata scan + SHA-1 deduplicated hydration)**:
 
-For high-traffic articles with thousands of revisions across multiple years, `fetchLongitudinalHistory` scans 100% of revision metadata at 500 revisions/request (`fetchRevisionMetadata`), computes full-history monthly velocity, summary/SHA-1 reverts, and pseudonymous revert pairs (`computeFullHistoryTelemetry`), selects stratified monthly checkpoints plus the largest structural deltas (`selectLongitudinalRevisions`), and hydrates their wikitext in parallel `revids=` batches with SHA-1 deduplication (`fetchRevisionsByIds`):
+For high-traffic articles with thousands of revisions across multiple years, `fetchLongitudinalHistory` scans 100% of revision metadata at 500 revisions/request (`fetchRevisionMetadata`), computes full-history monthly velocity, summary/SHA-1 reverts, and pseudonymous revert pairs (`computeFullHistoryTelemetry`), selects stratified monthly checkpoints, or with `timeCoverage` checkpoints evenly spaced in time, plus the largest structural deltas (`selectLongitudinalRevisions`), leaving out states a later edit reverted within 48 hours (`findRevertedStates`; `excludeRevertedStates: false` keeps them), and hydrates their wikitext in parallel `revids=` batches with SHA-1 deduplication (`fetchRevisionsByIds`):
 
 ```typescript
 import { MediaWikiClient } from "@refract-org/ingestion";
@@ -92,17 +92,74 @@ import { MediaWikiClient } from "@refract-org/ingestion";
 const client = new MediaWikiClient({ apiUrl: "https://en.wikipedia.org/w/api.php" });
 const history = await client.fetchLongitudinalHistory("Climate change", {
   start: new Date("2023-01-01T00:00:00Z"),
-  maxMetadataRevisions: 10_000,
   maxContentRevisions: 60,
-  concurrency: 4,
+  concurrency: 3,
 });
 
 console.log("Total revisions scanned:", history.telemetry.totalRevisions);
 console.log("Summary / SHA-1 reverts:", history.telemetry.summaryReverts, history.telemetry.sha1IdentityReverts);
 console.log("Hydrated checkpoints:", history.revisions.length);
+if (history.coverage.truncated) console.warn("Metadata scan stopped at maxMetadataRevisions");
 ```
 
-Key exports: `MediaWikiClient` (class), `RevisionFetcher` (interface), `AuthConfig`, `computeFullHistoryTelemetry`, `selectLongitudinalRevisions`, `LongitudinalHistoryOptions`, `LongitudinalHistoryResult`, `FullHistoryTelemetry`, `RevisionMetadata`
+The metadata scan reads the whole history in the window unless
+`maxMetadataRevisions` is set; with a limit, `coverage.truncated` says whether
+revisions were left out, and `direction` decides which end was kept
+(`"older"`, the default, keeps the newest). Hydration keeps at most 3 requests
+in flight by default, the limit Wikimedia asks API clients to keep to.
+`coverage.revertedStatesExcluded` counts the revisions left out of the sample
+as reverted states; telemetry is computed from every metadata row either way.
+
+`findRevertedStates(metadata, { windowHours, nearRestorations })` finds a
+reverted state two ways. A later revision whose `sha1` matches an earlier one
+restored that text, and the revisions between were reverted. A size change of
+30% or more from a surviving state, followed within the window by a revision
+within 1% of the size before it, is damage repaired by hand, which no `sha1`
+matches. The second rule also counts a large edit undone by hand and then
+redone, and ordinary edits that end the window within 1% of where a large
+change began; `excludeRevertedStates: { nearRestorations: false }` keeps the
+exact rule alone.
+
+`timeCoverage` (0 to 1) spends that share of `maxContentRevisions` on
+checkpoints evenly spaced in time, each the revision live then, and the rest on
+the largest structural changes. Without it, once a page has more months than
+the sample has anchors, the anchors are spaced by position in the history, so
+busy years take most of them: at 60 revisions, 10 of Anarchism's 26 years get
+none. With `timeCoverage: 0.75`, every year gets at least one.
+
+`yearlyPressure` counts, per calendar year (UTC), the page's edits and how many
+were reverted states, talk-page edits, and protections:
+
+```typescript
+import { yearlyPressure } from "@refract-org/ingestion";
+
+const talk = await client.fetchRevisionMetadata("Talk:Anarchism");
+const protections = await client.fetchProtectionLogs("Anarchism");
+const years = yearlyPressure(history.metadata, {
+  talkTimestamps: talk.map((m) => m.timestamp),
+  protections,
+});
+// [{ year: 2005, edits, revertedEdits, revertedShare, talkEdits, protections, contentDisputeProtections }, …]
+```
+
+Every year from the first to the last any input touches has a row, with zeros
+in quiet years; `revertedShare` is null in a year without edits. `protections`
+counts entries that set or changed protection, not unprotections. Pass
+`revertedStates` to count reverted states found another way.
+
+`fetchProtectionLogs` entries carry `level` (`semi`, `extended`, `full` or
+`template`), the edit protection the entry set, read from its details or, in
+entries logged before about 2015, from the `[edit=…]` list in its description
+or comment; and `reasonCategory`, the kind of reason the administrator wrote.
+Both are categories of the log's text; see [protection events](events.md#access-control).
+
+**Lookups through the client's retries and rate limit**:
+
+- `resolveTitle(title)` follows redirects to `{ pageId, title, ns }`, or null for a missing page, an invalid title, or a special page.
+- `fetchSections(revIds, section)` reads one section of each revision (0 is the lead), 50 revisions a request, into a `Map` from revision ID to its text. A revision without the section has no entry.
+- `revisionAt(title, isoDateTime, { around = 10 })` returns the revision live at that moment, the last made at or before it, with up to `around` revisions either side, each with `sha1` and size, so `findRevertedStates` can say whether the live one was soon undone.
+
+Key exports: `MediaWikiClient` (class), `RevisionFetcher` (interface), `AuthConfig`, `computeFullHistoryTelemetry`, `selectLongitudinalRevisions`, `findRevertedStates`, `yearlyPressure`, `LongitudinalHistoryOptions`, `LongitudinalHistoryResult`, `LongitudinalCoverage`, `SelectLongitudinalOptions`, `RevertedStateOptions`, `FullHistoryTelemetry`, `YearlyPressure`, `RevisionMetadata`, `ResolvedTitle`, `RevisionAtResult`, `ProtectionLogEvent`, `ProtectionLevel`, `ProtectionReasonCategory`
 
 **Wayback Machine, Git and snapshot revision sources**:
 
@@ -221,12 +278,44 @@ const clusters = detectEditClusters(revisions, config.editCluster); // edit_clus
 
 The events do not record which options produced them. Store the options with the events if you need to reproduce a run.
 
+**Passage histories and snapshots without the CLI.** `claimHistory` and `snapshotAt` do what `refract claim` and `refract snapshot` do, with the fetching left to the caller, so they run in a Worker. `snapshotAt` takes two functions: `revisionsAround(title, isoDateTime, { around })`, the revision metadata (with `sha1`) on either side of the moment, which `revisionAt` returns in three parts, and `fetchContent(revId, { section })`. `locateChange` takes a batch fetcher, `(revIds) => Map<revId, text>`.
+
+```typescript
+import { MediaWikiClient } from "@refract-org/ingestion";
+import { claimHistory, snapshotAt } from "@refract-org/analyzers";
+
+const client = new MediaWikiClient();
+const history = claimHistory(await client.fetchRevisions("Recession", { limit: 50 }), "two consecutive quarters");
+
+const snapshot = await snapshotAt(
+  {
+    revisionsAround: async (title, at, { around }) => {
+      const { before, revision, after } = await client.revisionAt(title, at, { around });
+      return [...before, ...(revision ? [revision] : []), ...after];
+    },
+    // The lead alone when snapshotAt asks for section 0, the whole page otherwise.
+    fetchContent: async (revId, { section }) =>
+      section === undefined
+        ? ((await client.fetchRevisionsByIds([revId]))[0]?.content ?? null)
+        : ((await client.fetchSections([revId], section)).get(revId) ?? null),
+  },
+  "Recession",
+  "2022-07-29",
+  { scope: "lead" },
+);
+```
+
+`locateChange` reads leads through `fetchSections` as it is: `(ids) => client.fetchSections(ids, 0)`.
+
 Key exports:
 - **Event pipeline** (0.5.1+): `buildRevisionEvents`, `annotateEvents`, and the per-pair steps `parseContent`, `computeStructuralDiffs`, `detectEditorialSignals`
 - Instances: `sectionDiffer`, `citationTracker`, `revertDetector`, `templateTracker`, `protectionTracker`
-- Builders: `buildSectionLineage`, `buildSourceLineage`, `buildWikilinkEvents`, `buildPageMoveEvents`, `buildTalkThreadEvents`, `buildCategoryEvents`, `buildParamChangeEvents`
+- Builders: `buildSectionLineage`, `buildSourceLineage`, `buildWikilinkEvents`, `buildPageMoveEvents`, `pageMovesFromEditSummaries`, `mergePageMoves`, `buildTalkThreadEvents`, `buildCategoryEvents`, `buildParamChangeEvents`
 - Classifiers: `classifyHeuristic`
-- Parsers: `sanitizeWikitext`, `extractHeadingMap`, `extractWikilinks`, `extractCategories`, `countCitations`, `countKeywordMentions`, `deriveSectionHeading`, `findSectionForText` and `buildSectionCharMap` (0.5.1+)
+- Privacy: `redactEditorIdentity` (removes editor names from summary text)
+- Parsers: `sanitizeWikitext`, `extractHeadingMap`, `extractWikilinks`, `extractCategories`, `countCitations`, `countCitationsByKind`, `matchShortFootnotes`, `countKeywordMentions`, `deriveSectionHeading`, `findSectionForText` and `buildSectionCharMap` (0.5.1+); `stripWikitext`, `stripWikitextSections`, `stripLead`, `stripSection`
+- **Passage histories and dates**: `claimHistory(revisions, text, { page })` (what `refract claim` and `get_statement_history` report), `findPassageMatch`, `nearestPassage`; `locateChange(candidates, isNew, fetchLeads, { k })` and `locateTransitions` (the edit inside a bracket that made a change); `snapshotAt(fetchers, title, date, { scope, section, excludeRevertedStates })` (what `refract snapshot` reports)
+- **Wording**: `sameWording`, `contentWords`, `definitionalSentence(wikitext, title, { lang })`, `definitionHead(sentence, { lang })`, `DEFINITION_COPULAS` (en, de, es, fr)
 - Cross-revision: `correlateTalkRevisions`, `diffObservations`, `parseTalkThreads`, `diffTalkThreads`, `diffTemplateParams`, `diffCategories`, `diffWikilinks`
 - Clusters & activity: `detectEditClusters`, `detectTalkActivitySpikes`
 - **Semantic enrichment** (v0.5.0+): `computeCertaintyProfile`, `computeDirectionSignal`, `computeEditMagnitude`, `computeContentChange`, `extractKeyTerms`, `extractQuantitativeFindings`

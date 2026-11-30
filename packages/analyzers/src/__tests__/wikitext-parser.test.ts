@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { countCitations } from "../citation-tracker.js";
 import {
   buildSectionCharMap,
-  countCitations,
   countKeywordMentions,
   deriveSectionHeading,
   extractAnchorSnippet,
@@ -9,8 +10,127 @@ import {
   findSectionForText,
   removeTemplates,
   sanitizeWikitext,
+  stripLead,
+  stripSection,
   stripWikitext,
+  stripWikitextSections,
 } from "../wikitext-parser.js";
+
+/** Trimmed Wikipedia revisions (CC BY-SA 4.0), named by edition or page, title and revision ID. */
+const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf-8");
+
+describe("an infobox whose last value holds a literal <", () => {
+  // English Wikipedia's Pluto, revision 1387362520, trimmed to its opening
+  // templates, sixteen of its infobox's parameters, the lead, and the start
+  // of History and Name. The infobox ends "| flattening = <1%<ref … />" and
+  // "}}". /<[^>]+>/ read "<1%" as a tag and deleted everything to the next
+  // ">", a <gallery> in the Name section: the infobox's closing braces and
+  // the lead went with it, and the unclosed infobox came through as prose.
+  const pluto = fixture("pluto-1387362520-lead.wiki");
+
+  it("keeps the lead, starting with the sentence Wikipedia's own extract starts with", () => {
+    const [first] = stripWikitext(pluto).split("\n\n");
+    expect(first).toMatch(/^Pluto \(minor-planet number 134340\) is a dwarf planet in the Kuiper belt, /);
+    expect(stripWikitext(pluto)).not.toContain("{{Infobox planet");
+  });
+
+  it("keeps all four lead paragraphs in the lead and the sections after it", () => {
+    const sections = stripWikitextSections(pluto);
+    expect(sections.map((s) => s.section)).toEqual(["(lead)", "History", "Discovery", "Name"]);
+    expect(sections[0].text.split("\n\n").map((p) => p.slice(0, 20))).toEqual([
+      "Pluto (minor-planet ",
+      "Pluto has a moderate",
+      "Pluto has five known",
+      "Pluto was discovered",
+    ]);
+    expect(stripLead(pluto)).toBe(sections[0].text);
+    expect(findSectionForText(pluto, "In the 1840s, Urbain Le Verrier used Newtonian mechanics")).toBe("Discovery");
+  });
+
+  it("reads a < that opens no tag as text", () => {
+    expect(stripWikitext("{{Infobox|a = <1%}}Lead. a < b and c > d.<br />End.")).toBe("Lead. a < b and c > d.End.");
+    expect(stripWikitext('x<span class="y">z</span><sup>2</sup>')).toBe("xz2");
+  });
+
+  it("removes a tag that removing another tag puts together", () => {
+    expect(stripWikitext("a<scr<b>ipt>b")).toBe("ab");
+    expect(stripWikitext("a<<b>br>b")).toBe("ab");
+    expect(stripWikitext("a<1<b>x>b")).toBe("a<1x>b");
+  });
+
+  it("stays linear on tags that nest as they are removed", () => {
+    const start = performance.now();
+    expect(stripWikitext(`${"<a".repeat(50000)}${">".repeat(50000)}end`)).toBe("end");
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
+
+describe("embedded files", () => {
+  it("removes a file with a caption holding links, whole", () => {
+    const lead =
+      "[[Datei:Anarchy-symbol.svg|mini|Das ''A'' im Kreis: Ein oft benutztes [[Anarchistische Symbolik|anarchistisches Symbol]]]]\n'''Anarchismus''' ist eine politische Ideenlehre.";
+    expect(stripWikitext(lead)).toBe("Anarchismus ist eine politische Ideenlehre.");
+  });
+
+  it("removes files under each listed namespace name, in any case, and keeps a visible link to one", () => {
+    const text = [
+      "[[File:A.jpg|thumb|One]]",
+      "[[image:B.jpg|Two [[x|y]]]]",
+      "[[Fichier:C.jpg|vignette|Trois]]",
+      "[[Archivo:D.svg|thumb|[[Símbolos anarquistas#A circulada|A circulada]], uno.]]",
+      "Prose, and a link to [[:File:E.jpg]].",
+    ].join("\n");
+    expect(stripWikitext(text)).toBe("Prose, and a link to :File:E.jpg.");
+  });
+
+  it("leaves a file link that never closes as text", () => {
+    expect(stripWikitext("[[File:A.jpg|thumb|caption. Prose.")).toBe("[[File:A.jpg|thumb|caption. Prose.");
+  });
+
+  it("stays linear on many nested file links", () => {
+    const start = performance.now();
+    const deep = `${"[[File:a.jpg|".repeat(20000)}x${"]]".repeat(20000)} after`;
+    expect(stripWikitext(deep)).toBe("after");
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
+
+describe("French Wikipedia's apostrophe template", () => {
+  it("reads {{'}} as an apostrophe", () => {
+    expect(stripWikitext("L{{'}}'''anarchisme''' est une idéologie.")).toBe("L'anarchisme est une idéologie.");
+  });
+});
+
+describe("stripSection", () => {
+  const page = [
+    "Lead.",
+    "== ''Planetary'' status ==",
+    "Status prose.",
+    "=== Debate ===",
+    "Debate prose.",
+    "== Orbit ==",
+    "Orbit prose.",
+  ].join("\n");
+
+  it("returns the section with its subsections, found by its heading as a reader sees it", () => {
+    expect(stripSection(page, "planetary_status")).toBe("Status prose.\n\nDebate prose.");
+    expect(stripSection(page, "Debate")).toBe("Debate prose.");
+    expect(stripSection(page, "(lead)")).toBe("Lead.");
+  });
+
+  it("returns null for a heading the page does not have", () => {
+    expect(stripSection(page, "Moons")).toBeNull();
+  });
+
+  it("gives each section its level, the lead 1", () => {
+    expect(stripWikitextSections(page).map((s) => [s.section, s.level])).toEqual([
+      ["(lead)", 1],
+      ["''Planetary'' status", 2],
+      ["Debate", 3],
+      ["Orbit", 2],
+    ]);
+  });
+});
 
 describe("nested templates", () => {
   // Real infoboxes hold other templates. A single pass that removed only
@@ -223,6 +343,8 @@ describe("sanitizeWikitext", () => {
 
 describe("sanitizeWikitext without regex backtracking", () => {
   // The regex version this replaced, kept here as the reference for its output.
+  // List templates and <br>, read since (see "sanitizeWikitext on list
+  // templates"), do not occur in these inputs.
   function regexSanitize(value: string): string {
     const withoutRefs = value
       .replace(/<!--[\s\S]*?-->/g, " ")
@@ -455,5 +577,81 @@ describe("heading parsing on a hostile line", () => {
       { position: 0, heading: "a = b" },
       { position: 14, heading: "" },
     ]);
+  });
+});
+
+describe("sanitizeWikitext on list templates", () => {
+  // An infobox value's words often sit in a list template. Removed with every
+  // other template, "Ongoing<br>{{blist|…}}" read as "Ongoing<br>", so an item
+  // added or removed looked like a change to markup alone.
+  it("keeps each list item, after a separator", () => {
+    expect(
+      sanitizeWikitext(
+        "[[List of ongoing armed conflicts|Ongoing]]<br>{{blist|[[Strait crisis (2026)|Strait crisis]]|Escalation of the border conflict}}",
+      ),
+    ).toBe("Ongoing · Strait crisis · Escalation of the border conflict");
+  });
+
+  it("reads the list template names without regard to case or underscores", () => {
+    for (const name of ["blist", "Bulleted_list", "UBL", "ubil", "unbulleted list", "hlist"]) {
+      expect([name, sanitizeWikitext(`{{${name}|a|b}}`)]).toEqual([name, "a · b"]);
+    }
+  });
+
+  it("reads a plainlist's lines as items, without their markers", () => {
+    expect(sanitizeWikitext("{{plainlist|\n* a\n* [[b|c]]\n}}")).toBe("a · c");
+    expect(sanitizeWikitext("{{Flatlist|\n# one\n# two}}")).toBe("one · two");
+    expect(sanitizeWikitext("{{blist\n|first\n|second\n}}")).toBe("first · second");
+  });
+
+  it("drops named arguments, as MediaWiki reads them", () => {
+    expect(sanitizeWikitext("{{ubl|class=nowrap|a|style = x|b}}")).toBe("a · b");
+    // An "=" inside a link or a nested template does not name the argument.
+    expect(sanitizeWikitext("{{blist|[[a=b|c]]|d{{efn|e=f}}}}")).toBe("c · d");
+  });
+
+  it("removes references before reading items, so a ref's name= does not drop the item", () => {
+    expect(sanitizeWikitext('{{blist|a<ref name="x">cite</ref>|b<ref name="y" />}}')).toBe("a · b");
+  });
+
+  it("expands lists nested in lists, and still removes other templates", () => {
+    expect(sanitizeWikitext("{{blist|a|{{ubl|b|c}}}}")).toBe("a · b · c");
+    expect(sanitizeWikitext("x{{efn|y}}{{blist|z}}")).toBe("x · z");
+    expect(sanitizeWikitext("{{infobox|status={{blist|a|b}}}}")).toBe("");
+  });
+
+  it("keeps nowrap's text on its own, without a separator", () => {
+    expect(sanitizeWikitext("from {{nowrap|28 February}} on")).toBe("from 28 February on");
+  });
+
+  it("reads line breaks as spaces", () => {
+    expect(sanitizeWikitext("a<br>b<br/>c<BR />d")).toBe("a b c d");
+  });
+
+  it("leaves an opener that never closes as text", () => {
+    expect(sanitizeWikitext("{{blist|a")).toBe("{{blist|a");
+  });
+
+  it("stays linear and bounded on deep or unclosed lists", () => {
+    const inputs = [
+      "{{blist|".repeat(20_000),
+      `${"{{blist|".repeat(20_000)}x${"}}".repeat(20_000)}`,
+      `{{blist|${"a|".repeat(50_000)}}}`,
+    ];
+    for (const input of inputs) {
+      const t0 = performance.now();
+      sanitizeWikitext(input);
+      expect([input.slice(0, 12), performance.now() - t0 < 500]).toEqual([input.slice(0, 12), true]);
+    }
+  });
+});
+
+describe("character references", () => {
+  it("reads numeric and common named references as a reader sees them, in one pass", () => {
+    expect(
+      stripWikitext("Greek &#945; and &#x3B1;, a half-life of 20&nbsp;seconds &mdash; and &amp;lt;b&amp;gt; as text."),
+    ).toBe("Greek α and α, a half-life of 20 seconds — and &lt;b&gt; as text.");
+    // Unknown names and impossible code points stay as written.
+    expect(stripWikitext("&madeup; &#xD800; &#1114112;")).toBe("&madeup; &#xD800; &#1114112;");
   });
 });
