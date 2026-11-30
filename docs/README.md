@@ -39,3 +39,4 @@ tutorials, and integration guides. This directory holds the guides maintained wi
 - [Roadmap](../ROADMAP.md) — planned work and priorities
 - [Repository map and consolidation proposal](./repositories.md) — ownership, shared contracts, and staged migration
 - [Refract vs. NextConsensus](./refract-and-nextconsensus.md) — how the two relate
+- [Refract vs. ism.wiki](./refract-and-ism-wiki.md) — how a public editorial consumer builds on Refract

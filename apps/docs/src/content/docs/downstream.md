@@ -78,6 +78,10 @@ refract analyze "Bitcoin" --from 369361755 --to 369393212 --similarity 0.85 --js
 
 The Merkle root is from the replay manifest. A downstream system can verify events match the observation.
 
+### 7. Embeddable verification widgets
+
+A public publication or research site (such as `ism.wiki`) can publish `.ndjson` or `refract-verification-bundle/v1` JSON files and embed individual Refract panels chromelessly in prose via `https://zz-plant.github.io/refract/viewer/?src=<bundle-url>&embed=1&panel=velocity&theme=light`, with a provenance footer linking back to the full viewer. See [Visualizer — Embed in articles & reports](visualizer.md#embed-in-articles--reports).
+
 ## Baseline superiority validation
 
 When validating a signal built on Refract events, compare it against baselines counted from the same events, such as revert count and citation changes. A signal that does not outperform those counts adds nothing to them. Refract exports no function for this comparison; it belongs in the consumer's validation code.
@@ -93,6 +97,8 @@ const baselines = {
 ## Principle
 
 Refract's event stream is purely mechanical. All interpretation happens downstream. Refract provides the deterministic record; the consumer provides the judgment.
+
+See [COMPATIBILITY.md](https://github.com/refract-org/refract/blob/main/COMPATIBILITY.md) for current external consumers (NextConsensus and `ism.wiki`) and the [single-adapter repository pattern](#repository-pattern) recommended for isolating package upgrades.
 
 ## What downstream systems build
 
