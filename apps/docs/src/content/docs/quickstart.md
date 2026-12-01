@@ -1,20 +1,20 @@
 ---
 title: "Quick start"
-description: "Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.6.1."
+description: "Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.9.1."
 ---
 
-Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.6.1.
+Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.9.1.
 
 ## Install
 
 Use Node.js 20+ and npm:
 
 ```bash
-npm install -g @refract-org/cli@0.6.1
+npm install -g @refract-org/cli@0.9.1
 refract --version
 ```
 
-Fetching Wikipedia histories requires an internet connection. You can also run a command with `npx @refract-org/cli@0.6.1` without a global installation; npx downloads the package when needed. See [installation](install.md) for other options.
+Fetching Wikipedia histories requires an internet connection. You can also run a command with `npx @refract-org/cli@0.9.1` without a global installation; npx downloads the package when needed. See [installation](install.md) for other options.
 
 ## Compare a known span
 
@@ -44,7 +44,7 @@ Open this file in your data tools or the [browser viewer](visualizer.md). The vi
 refract snapshot "Bitcoin" --at "2010-06-21"
 ```
 
-The command finds a revision at or before the date and prints its metadata and a text preview. The preview is truncated at 2,000 characters; use the revision ID to inspect the complete source.
+The command finds the latest revision made by the end of that date (UTC) and prints its metadata and a text preview. Here that is revision 369431905, from 21:05 that evening. If a later edit reverted that revision within 48 hours, the snapshot steps back to the one before it and prints `Skipped rev N`; `--keep-reverted` shows it anyway. The preview is truncated at 2,000 characters; use the revision ID to inspect the complete source.
 
 ## Track a passage in a window
 

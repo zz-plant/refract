@@ -1,17 +1,22 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   caretSatisfies,
   checkCliVersionConstant,
+  checkDocVersionPins,
   checkManifests,
   compareVersions,
+  DOC_VERSION_PINS,
   diffTrees,
   publishOrder,
 } from "../check-release.js";
 
 type Deps = Record<string, string>;
+
+const REPO = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
 function ws(dir: string, index: number, name: string, version: string, extra: Record<string, unknown> = {}) {
   return { dir, index, manifest: { name, version, ...extra } as { name: string; version: string; dependencies?: Deps } };
@@ -153,5 +158,40 @@ describe("checkCliVersionConstant", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("checkDocVersionPins", () => {
+  const cli = [ws("packages/cli", 0, "@refract-org/cli", "0.9.1")];
+  const pins = [{ path: "quickstart.md", pattern: /(?<=@refract-org\/cli@)\d+\.\d+\.\d+/g }];
+
+  it("flags a page that still installs an older CLI, as the quick start did from 0.6.1 to 0.9.1", () => {
+    const root = mkdtempSync(join(tmpdir(), "check-release-test-"));
+    try {
+      writeFileSync(join(root, "quickstart.md"), "npm install -g @refract-org/cli@0.6.1\nnpx @refract-org/cli@0.9.1\n");
+      expect(checkDocVersionPins(cli, root, pins)).toEqual([{ pkg: "quickstart.md", message: "names CLI 0.6.1, cli is 0.9.1" }]);
+
+      writeFileSync(join(root, "quickstart.md"), "npm install -g @refract-org/cli@0.9.1\nnpx @refract-org/cli@0.9.1\n");
+      expect(checkDocVersionPins(cli, root, pins)).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("flags a pin whose text is gone, so a rewritten page cannot drop out of the check", () => {
+    const root = mkdtempSync(join(tmpdir(), "check-release-test-"));
+    try {
+      writeFileSync(join(root, "quickstart.md"), "npm install -g the-cli\n");
+      expect(checkDocVersionPins(cli, root, pins)[0].message).toContain("nothing matches");
+      expect(checkDocVersionPins(cli, root, [{ path: "missing.md", pattern: pins[0].pattern }])[0].message).toContain("nothing matches");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("holds every pin in this repository to the CLI version in the tree", () => {
+    const version = JSON.parse(readFileSync(join(REPO, "packages", "cli", "package.json"), "utf-8")).version;
+    expect(DOC_VERSION_PINS.length).toBeGreaterThan(0);
+    expect(checkDocVersionPins([ws("packages/cli", 0, "@refract-org/cli", version)], REPO)).toEqual([]);
   });
 });

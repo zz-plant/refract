@@ -7,8 +7,9 @@
  *
  * The CLI ships as the project version, so the bump is written to every place that
  * carries it: the root package.json, packages/cli/package.json, the constant the CLI
- * stamps into its output (packages/cli/src/version.ts), server.json and the MCP
- * server card. The
+ * stamps into its output (packages/cli/src/version.ts), server.json, the MCP
+ * server card, and the documentation pages that name the version to install
+ * (DOC_VERSION_PINS in scripts/check-release.ts). The
  * other packages version on their own and are bumped by hand when their source
  * changes; scripts/check-release.ts, run here before anything is committed, fails
  * the release if one was changed without a bump or a dependent range was not moved.
@@ -21,6 +22,7 @@
 
 import { $ } from "bun";
 import { readFileSync, writeFileSync } from "node:fs";
+import { DOC_VERSION_PINS } from "./check-release.js";
 
 const level = Bun.argv[2];
 if (!level || !["major", "minor", "patch"].includes(level)) {
@@ -104,6 +106,14 @@ setVersion("server.json", /("version":\s*")[^"]+(",\s*"websiteUrl")/);
 setVersion("server.json", /("identifier":\s*"@refract-org\/cli",\s*"version":\s*")[^"]+(")/);
 setVersion(".well-known/mcp/server-card.json", /("version":\s*")[^"]+(")/);
 
+// The pages that tell a reader which CLI to install, or which one they describe.
+for (const { path, pattern } of DOC_VERSION_PINS) {
+  const text = readFileSync(path, "utf-8");
+  if (!text.match(pattern)) throw new Error(`${path}: no match for ${pattern}`);
+  writeFileSync(path, text.replace(pattern, next));
+}
+const docPaths = [...new Set(DOC_VERSION_PINS.map((pin) => pin.path))];
+
 // Offline checks only: the registry comparison runs in publish.yml, at the point
 // where npm's state is what matters.
 await $`bun scripts/check-release.ts`;
@@ -114,7 +124,7 @@ await $`bun run build`;
 await $`bun scripts/capture-review.ts`;
 
 const tag = `v${next}`;
-await $`git add package.json CHANGELOG.md packages/cli/package.json packages/cli/src/version.ts server.json .well-known/mcp/server-card.json docs/examples/review.md docs/examples/review.json docs/examples/review-citations.md`;
+await $`git add package.json CHANGELOG.md packages/cli/package.json packages/cli/src/version.ts server.json .well-known/mcp/server-card.json docs/examples/review.md docs/examples/review.json docs/examples/review-citations.md ${docPaths}`;
 await $`git commit -m "chore: release ${tag}"`;
 
 console.log(`\nCommitted ${tag}. Merging this commit to main releases it: publish.yml tags`);
