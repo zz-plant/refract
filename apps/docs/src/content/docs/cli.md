@@ -5,7 +5,7 @@ description: "All commands work with wikihistory as a backward-compatible alias 
 
 All commands work with `wikihistory` as a backward-compatible alias (e.g., `wikihistory analyze`).
 
-The tables describe CLI 0.10.0. To keep checking a source, see
+The tables describe CLI 0.11.0. To keep checking a source, see
 [which command to use](../../../../../docs/usage.md#which-command-keeps-checking-a-source).
 
 ## `refract init`
@@ -628,14 +628,14 @@ These options apply to most commands:
 
 Wikimedia's [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy)
 asks whoever runs a client to name it and give a URL or an email. Refract sends what you
-give, then its own name and version: `MyTool/1.0 (https://example.org/mytool; me@example.org) Refract/0.10.0`.
-Without `--user-agent` or `REFRACT_USER_AGENT` it sends Refract's own name and contact, as
-every other unnamed copy does. Printable ASCII only (after 0.10.0).
+give, then its own name and version: `MyTool/1.0 (https://example.org/mytool; me@example.org) Refract/0.11.0`.
+Without `--user-agent` or `REFRACT_USER_AGENT` (0.11.0+) it sends Refract's own name and contact, as
+every other unnamed copy does. Printable ASCII only.
 
 | `--requests-per-minute <n>` | Requests a minute to Wikimedia's wikis, on every command (default 180). Also read from `REFRACT_REQUESTS_PER_MINUTE`; the flag wins |
 
 To sign in to a wiki with an OAuth 2 consumer, set `REFRACT_WIKI_CLIENT_ID` and
-`REFRACT_WIKI_CLIENT_SECRET` (after 0.10.0). Refract trades them for a short-lived access
+`REFRACT_WIKI_CLIENT_SECRET` (0.11.0+). Refract trades them for a short-lived access
 token and renews it. [Signing in to Wikimedia](../../../../../docs/usage.md#signing-in-to-wikimedia)
 covers registering the consumer and raising the rate.
 

@@ -12,7 +12,7 @@ let currentUserAgent = DEFAULT_USER_AGENT;
  * Sets the User-Agent that MediaWikiClient and WikimediaStreamClient send when their own
  * `userAgent` option is not given, for clients made after the call. Wikimedia's User-Agent policy
  * asks for the operator's name and a contact (a URL or an email), then the library:
- * `MyTool/1.0 (https://example.org/mytool; me@example.org) Refract/0.10.0`. `undefined` restores
+ * `MyTool/1.0 (https://example.org/mytool; me@example.org) Refract/0.11.0`. `undefined` restores
  * DEFAULT_USER_AGENT.
  */
 export function setDefaultUserAgent(userAgent: string | undefined): void {
