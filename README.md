@@ -53,7 +53,7 @@ Refract reports what changed. Why it changed, and whether that matters, is for y
 - **Developers feeding wiki content to RAG pipelines or agents** who need change events alongside the current text.
 - **Anyone who relies on a set of wiki pages** and wants to see what changed since they last checked.
 
-Refract reads Wikipedia and any other MediaWiki wiki. It does not fetch arbitrary web pages; the libraries accept versioned text you supply. Events carry no editor identity: editor names in edit summaries are replaced with `[editor]` before the text reaches an event ([details](./docs/events.md#edit-summaries-carry-no-editor-names)), and the [misuse policy](./MISUSE_POLICY.md) rules out editor targeting.
+Refract reads Wikipedia and any other MediaWiki wiki, and versioned documents you already have: a file's history in a Git repository (`--git`) or a folder of dated copies in HTML, Markdown or text (`--snapshots`). It does not crawl the web; `--wayback` reads the Internet Archive's copies of one page. Events carry no editor identity: editor names in edit summaries are replaced with `[editor]` before the text reaches an event ([details](./docs/events.md#edit-summaries-carry-no-editor-names)), and the [misuse policy](./MISUSE_POLICY.md) rules out editor targeting.
 
 ## Questions it answers
 
@@ -62,6 +62,7 @@ Refract reads Wikipedia and any other MediaWiki wiki. It does not fetch arbitrar
 | “What changed in my pages since my last review?” | `refract review` | Pending changes with full text, source links, coverage, and explicit acknowledgment | [Review changes to wiki pages you rely on](./docs/review.md) |
 | “When did this text appear, change, or disappear?” | `refract claim` | Candidate text, match kind, latest revision, and status within the fetched revisions | [Inspect changes to a passage](./docs/recipes.md#inspect-changes-to-a-passage) |
 | “What did the page say at an earlier date?” | `refract snapshot` | A text preview and revision ID at or before the requested date | [Inspect an earlier record](./docs/recipes.md#inspect-an-earlier-record) |
+| “How did this document change, outside any wiki?” | `refract analyze <file> --git <repo>` or `--snapshots <dir>` | The same events, from each commit that changed the file or each dated copy | [Versioned text you already own](./docs/usage.md#versioned-text-you-already-own) |
 | “My application needs changes as data.” | `refract export` | NDJSON events to filter, store, or pass to your review process | [Build a review feed](./docs/recipes.md#build-a-review-feed) |
 
 ## Install
@@ -101,10 +102,10 @@ npx @refract-org/cli review --sample --from 1 --state-dir ./review-state
 | Citations | Added, removed, replaced |
 | Document structure | Section changes, lead/body changes, page moves |
 | Links, categories, templates | Added, removed, template parameters changed |
-| Revision activity | Revert patterns and edit clusters |
+| Revision activity | Revert patterns and edit clusters, and the kind of account behind an edit (registered, IP, temporary or bot, and a rough account age), never its name |
 | Talk pages and access controls | Nearby talk-page activity and protection changes |
 
-Events can carry deterministic enrichment fields such as change magnitude, extracted terms, and certainty-marker counts. [Event reference](./docs/events.md)
+Events can carry deterministic enrichment fields such as change magnitude, extracted terms, and certainty-marker counts. [Event reference](./docs/events.md) · [The kind of account behind an edit](./docs/events.md#the-kind-of-account-behind-an-edit)
 
 ## How it works
 

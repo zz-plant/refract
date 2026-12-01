@@ -2,7 +2,7 @@
 title: "A git log for Wikipedia"
 template: splash
 hero:
-  tagline: "<p>Refract shows how a page's sentences, citations, and structure changed, revision by revision, with the source revisions behind each observation. It works on Wikipedia and any other MediaWiki wiki.</p><p>It runs locally under deterministic rules, with no API key or model. Your review process decides what the changes mean.</p>"
+  tagline: "<p>Refract shows how a page's sentences, citations, and structure changed, revision by revision, with the source revisions behind each observation. It works on Wikipedia and any other MediaWiki wiki, and on a document's history in Git or a folder of its dated copies.</p><p>It runs locally under deterministic rules, with no API key or model. Your review process decides what the changes mean.</p>"
   actions:
     - text: "See a captured example"
       link: "demo/"
