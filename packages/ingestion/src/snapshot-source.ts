@@ -1,7 +1,26 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import type { Revision } from "@refract-org/evidence-graph";
+import { documentFormatOf, normalizeDocument } from "./document-format.js";
 import type { RevisionOptions, RevisionSource } from "./index.js";
+
+/**
+ * The time a snapshot's file name gives, as an ISO timestamp, or undefined
+ * when it names none. `2026-01-15`, `2026-01-15T10:30:00Z` and the
+ * `2026-01-15T10-30-00Z` form that file systems without `:` need are read;
+ * a time with no zone is UTC. The last form threw before it was read here.
+ */
+export function snapshotTimestamp(fileName: string): string | undefined {
+  const match = fileName.match(/(\d{4}-\d{2}-\d{2})(?:[T_](\d{2})[-:](\d{2})[-:](\d{2})(\.\d+)?Z?)?/);
+  if (!match) return undefined;
+  const [, day, hour, minute, second, fraction] = match;
+  const iso = hour ? `${day}T${hour}:${minute}:${second}${fraction ?? ""}Z` : `${day}T00:00:00Z`;
+  const time = new Date(iso);
+  // A day the calendar lacks, such as 2026-02-30, would roll into March.
+  if (Number.isNaN(time.getTime()) || time.toISOString().slice(0, 10) !== day) return undefined;
+  return time.toISOString();
+}
 
 export interface SnapshotItem {
   timestamp: string;
@@ -18,9 +37,21 @@ export interface SnapshotItem {
 export class SnapshotDirectorySource implements RevisionSource {
   private baseDir?: string;
   private inMemorySnapshots?: Map<string, SnapshotItem[]>;
+  private normalize: boolean;
 
-  constructor(options: { baseDir?: string; snapshots?: Map<string, SnapshotItem[]> | Record<string, SnapshotItem[]> }) {
+  /**
+   * `normalize` puts each file's text in the form the analyzers read, by the
+   * format its name gives (`documentFormatOf`): HTML and Markdown headings
+   * become sections and their markup is dropped. Off by default, which reads
+   * each file as it is. A `.gz` file is decompressed either way.
+   */
+  constructor(options: {
+    baseDir?: string;
+    snapshots?: Map<string, SnapshotItem[]> | Record<string, SnapshotItem[]>;
+    normalize?: boolean;
+  }) {
     this.baseDir = options.baseDir;
+    this.normalize = options.normalize ?? false;
     if (options.snapshots) {
       if (options.snapshots instanceof Map) {
         this.inMemorySnapshots = options.snapshots;
@@ -51,13 +82,13 @@ export class SnapshotDirectorySource implements RevisionSource {
           const st = statSync(fullPath);
           if (st.isDirectory()) continue;
 
-          // Attempt to extract timestamp from filename (e.g. 2026-01-15_doc.txt) or fallback to mtime
-          const dateMatch = name.match(/(\d{4}-\d{2}-\d{2}(?:T\d{2}[-:]\d{2}[-:]\d{2}(?:\.\d+)?Z?)?)/);
-          const timestamp = dateMatch
-            ? new Date(dateMatch[1].replace(/_/g, "T")).toISOString()
-            : st.mtime.toISOString();
+          // The time the file name gives (e.g. 2026-01-15_doc.txt), or else its
+          // modification time, which a copy or a checkout does not keep.
+          const timestamp = snapshotTimestamp(name) ?? st.mtime.toISOString();
 
-          const content = readFileSync(fullPath, "utf-8");
+          const raw = readFileSync(fullPath);
+          const text = (name.toLowerCase().endsWith(".gz") ? gunzipSync(raw) : raw).toString("utf-8");
+          const content = this.normalize ? normalizeDocument(text, documentFormatOf(name)) : text;
           items.push({
             id: autoId++,
             timestamp,

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **`--git <repo>` and `--snapshots <dir>` read a document's history from outside a wiki.** `GitRevisionSource` and `SnapshotDirectorySource` have been in `@refract-org/ingestion` since 0.5.x, but the CLI read only a wiki's API, a dump or the Wayback Machine. `analyze`, `export`, `claim` and `field` now take either, as they take `--dump`: `refract analyze docs/policy.md --git ~/src/handbook` reads each commit that changed the file, and `refract export guidance --snapshots ~/captures` reads each dated copy in `~/captures/guidance/`. Nothing is fetched, and the same files give the same events on every run. More than one of `--dump`, `--wayback`, `--git` and `--snapshots` is refused, as is a repository or directory that is not there.
+- **HTML and Markdown documents are put in the form the analyzers read.** The analyzers read wikitext, so a rendered page reached them as tags and a Markdown file as `##` marks, and every change landed in the lead. `normalizeDocument(content, format)` and `documentFormatOf(path)` in `@refract-org/ingestion` write HTML and Markdown headings as wikitext headings and list items as list items, and drop markup, scripts, styles, navigation, Markdown front matter and link targets. Character references are decoded except `&amp;`, `&lt;` and `&gt;` in prose, which the analyzers decode once; decoded here, escaped markup in a page's text would reach them as tags. Plain text and wikitext keep their content. `GitRevisionSource` and `SnapshotDirectorySource` take `normalize: true` to apply it by each file's name; the CLI sets it. Off by default, so a library caller's output is unchanged.
+
+### Fixed
+- **A snapshot file dated `2026-01-15T10-30-00Z` is read.** `SnapshotDirectorySource` read the time in a file's name only with colons, and the dashed form, which file systems without `:` need, threw `Invalid time value`. Both are read now (`snapshotTimestamp`, exported), and an impossible date such as `2026-02-30` falls back to the file's modification time instead of rolling into March. `.gz` files are decompressed; they were read as text.
+
 ## 0.9.1 (2026-11-25)
 
 ### Fixed

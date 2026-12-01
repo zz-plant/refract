@@ -116,8 +116,25 @@ credentials can appear in process listings; see [security considerations](./secu
 
 ## Versioned text you already own
 
-The CLI does not recover a history from an arbitrary web URL. Library consumers
-can supply text snapshots as `Revision[]` and use the deterministic analyzers.
+A document kept in a Git repository, or saved as dated copies in a directory,
+is read with `--git` or `--snapshots` on `analyze`, `export`, `claim` and
+`field`:
+
+```bash
+refract analyze docs/policy.md --git ~/src/handbook --json
+refract export guidance --snapshots ~/captures --format ndjson
+```
+
+Each commit that changed the file, or each dated file, is a revision. HTML and
+Markdown are put in the form the analyzers read, so headings become sections;
+plain text is read as it is. Name each saved copy by its date
+(`2026-01-15T10-30-00Z.html`): a file whose name has no date is dated by its
+modification time, which a copy does not keep. `--wayback` reads the Internet
+Archive's copies of a web page instead. See the
+[CLI reference](../apps/docs/src/content/docs/cli.md#other-revision-sources).
+
+Library consumers can also supply text snapshots as `Revision[]` and use the
+deterministic analyzers.
 Each revision needs an ID, page identity, timestamp, content, edit summary,
 size, and minor-edit flag. Optional `parentId` records its source parent, and
 `contentAvailable: false` records withheld source text. If your snapshots have gaps, events describe changes

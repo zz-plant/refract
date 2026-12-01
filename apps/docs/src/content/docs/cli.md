@@ -44,6 +44,8 @@ refract analyze [page] [options]
 | `-r, --report` | off | Output `ObservationReport` instead of raw events |
 | `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
+| `--git <repo>` | — | Read the history of a file in a Git repository instead of the API; the page argument is the file's path. See [other revision sources](#other-revision-sources) |
+| `--snapshots <dir>` | — | Read dated copies of a document from a directory instead of the API; the page argument names a subdirectory. See [other revision sources](#other-revision-sources) |
 
 Also accepts the [analyzer options](#analyzer-options).
 
@@ -68,10 +70,35 @@ wiki's API unless told otherwise.
   events and `claim` work, while citation, template and `field` results do
   not. A page deleted from the wiki can still be read this way. A failed
   request to the archive is an error, not an empty history.
+- `--git <repo>` reads a file's history in a Git repository: the page
+  argument is the file's path from the top of the repository. Each commit
+  that changed the file is a revision, numbered 1, 2, ... oldest first, dated
+  by its author date, with the commit's subject as its summary. The commit's
+  author is not read. A file the commit deleted is skipped.
+- `--snapshots <dir>` reads dated copies of a document from a directory: the
+  page argument names a subdirectory of `<dir>` holding the copies, or else
+  `<dir>` itself holds them. Each file is a revision, numbered in file-name
+  order and dated by the date in its name (`2026-01-15`,
+  `2026-01-15T10:30:00Z`, or `2026-01-15T10-30-00Z` where `:` cannot be used;
+  UTC when no zone is given). A file whose name has no date is dated by its
+  modification time, which a copy or a checkout does not keep, so name each
+  file by its date for the same output on every machine. A `.gz` file is
+  decompressed.
+
+With `--git` and `--snapshots`, each file is read by the format its name
+gives. HTML (`.html`, `.htm`) and Markdown (`.md`) are put in the form the
+analyzers read: headings become sections, list items list items, and markup,
+scripts, styles and navigation are dropped, so sentence and section events
+quote the text a reader sees. Link text is kept and link targets are not.
+Plain text (`.txt`) is read as it is, and any other file as wikitext. The same
+files give the same events on every run. As with `--dump`, nothing is fetched,
+and citation, template and `field` results apply only to wikitext.
 
 ```bash
 refract export "Example" --dump Example-history.xml --format ndjson
 refract claim "Example" --wayback --text "the disputed sentence" --limit 20
+refract analyze docs/policy.md --git ~/src/handbook --json
+refract export guidance --snapshots ~/captures --format ndjson
 ```
 
 
@@ -122,6 +149,8 @@ refract claim --pages-file <path> --text <text> [options]
 | `--batch-concurrency <n>` | `3` | Pages read at once with `--pages-file` |
 | `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
+| `--git <repo>` | — | Read the history of a file in a Git repository instead of the API; the page argument is the file's path. See [other revision sources](#other-revision-sources) |
+| `--snapshots <dir>` | — | Read dated copies of a document from a directory instead of the API; the page argument names a subdirectory. See [other revision sources](#other-revision-sources) |
 | `--sample <n>` | — | Read N revisions spread across the history (or the `--from`/`--to` range) instead of consecutive ones, leaving out states a later edit reverted. Not with `--limit` |
 | `--locate` | off | Narrow each transition between revisions that are not adjacent to the edit that made it. Not with `--pages-file`, `--dump` or `--wayback` |
 | `-j, --json` | off | Print the result as one JSON document instead of text |
@@ -183,6 +212,8 @@ refract field --pages-file <path> --param <name> [options]
 | `--batch-concurrency <n>` | `3` | Pages read at once with `--pages-file` |
 | `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
+| `--git <repo>` | — | Read the history of a file in a Git repository instead of the API; the page argument is the file's path. See [other revision sources](#other-revision-sources) |
+| `--snapshots <dir>` | — | Read dated copies of a document from a directory instead of the API; the page argument names a subdirectory. See [other revision sources](#other-revision-sources) |
 | `-j, --json` | off | Print the result as one JSON document instead of text; with `--pages-file`, one line per page as `claim` does |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 
@@ -421,6 +452,8 @@ refract export <page> [options]
 | `--batch-concurrency <n>` | `3` | Pages analyzed at once with `--pages-file` |
 | `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
+| `--git <repo>` | — | Read the history of a file in a Git repository instead of the API; the page argument is the file's path. See [other revision sources](#other-revision-sources) |
+| `--snapshots <dir>` | — | Read dated copies of a document from a directory instead of the API; the page argument names a subdirectory. See [other revision sources](#other-revision-sources) |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 
 Also accepts the [analyzer options](#analyzer-options).

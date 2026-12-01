@@ -313,10 +313,18 @@ reviewCmd.action(async (page, opts) => {
 function withRevisionSource(cmd: Command): Command {
   return cmd
     .option("--dump <path>", "read revisions from a MediaWiki XML export file instead of the API")
-    .option("--wayback", "read the page's Internet Archive snapshots instead of the API (page title or URL)");
+    .option("--wayback", "read the page's Internet Archive snapshots instead of the API (page title or URL)")
+    .option(
+      "--git <repo>",
+      "read the history of a file in a Git repository instead of the API (page is the file's path)",
+    )
+    .option(
+      "--snapshots <dir>",
+      "read dated copies of a document from a directory instead of the API (page names a subdirectory)",
+    );
 }
 
-/** The source --dump or --wayback names, exiting when both are given. */
+/** The source --dump, --wayback, --git or --snapshots names, exiting when more than one is given. */
 function sourceOrExit(opts: Record<string, unknown>): RevisionSourceSpec | undefined {
   try {
     return revisionSourceFromOptions(opts);

@@ -19,13 +19,14 @@ bun add @refract-org/ingestion
 All implement `RevisionSource`, so each composes with the analyzers the way the MediaWiki source does.
 
 - `MediaWikiClient` — MediaWiki API client with pagination, retry and error handling
-- `GitRevisionSource` — a file's `git log --follow`, each commit as a revision
-- `SnapshotDirectorySource` — a directory of timestamped snapshot files, or an explicit list in memory
+- `GitRevisionSource` — a file's `git log --follow`, each commit as a revision; `normalize: true` puts HTML and Markdown in the form the analyzers read
+- `SnapshotDirectorySource` — a directory of timestamped snapshot files (`.gz` decompressed), or an explicit list in memory; `normalize: true` as above
 - `WaybackRevisionSource` — a URL's Internet Archive captures, via the CDX server, rate-limited (250ms by default)
 - `XmlDumpRevisionSource` — a MediaWiki XML dump file
 
 ### Utilities
 
+- `normalizeDocument`, `documentFormatOf` — HTML and Markdown text with headings as wikitext sections and markup dropped, deterministically
 - `RateLimiter` — configurable request throttling
 - `WikimediaStreamClient` — live edit stream (EventStreams)
 - `MediaWikiApiError`, `retryAfterMs`, `DEFAULT_USER_AGENT` — error handling for API failures (`maxlag`, `ratelimited`, `readonly` are retried; anything else throws)
