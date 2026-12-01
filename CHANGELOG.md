@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 (2026-12-01)
 
 ### Added
 - **`--git <repo>` and `--snapshots <dir>` read a document's history from outside a wiki.** `GitRevisionSource` and `SnapshotDirectorySource` have been in `@refract-org/ingestion` since 0.5.x, but the CLI read only a wiki's API, a dump or the Wayback Machine. `analyze`, `export`, `claim` and `field` now take either, as they take `--dump`: `refract analyze docs/policy.md --git ~/src/handbook` reads each commit that changed the file, and `refract export guidance --snapshots ~/captures` reads each dated copy in `~/captures/guidance/`. Nothing is fetched, and the same files give the same events on every run. More than one of `--dump`, `--wayback`, `--git` and `--snapshots` is refused, as is a repository or directory that is not there.
