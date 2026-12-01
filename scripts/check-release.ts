@@ -221,6 +221,48 @@ export function checkCliVersionConstant(workspaces: Workspace[], root = ROOT): F
   ];
 }
 
+const VERSION = String.raw`\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?`;
+const installed = new RegExp(`(?<=@refract-org/cli@)${VERSION}`, "g");
+
+/**
+ * Places in the documentation that tell a reader which CLI version to install,
+ * or which version a page describes. Each pattern matches the version alone.
+ *
+ * From 0.6.1 to 0.9.1 these were bumped by hand, which is to say not at all:
+ * five releases on, the quick start still installed 0.6.1 and the command
+ * reference still said its tables described it. scripts/release.ts now writes
+ * the new version to every one, and checkDocVersionPins fails the release when
+ * one names another version or the text it anchors on has gone.
+ */
+export const DOC_VERSION_PINS: ReadonlyArray<{ path: string; pattern: RegExp }> = [
+  { path: "apps/docs/src/content/docs/quickstart.md", pattern: installed },
+  { path: "apps/docs/src/content/docs/quickstart.md", pattern: new RegExp(`(?<=This walkthrough uses CLI version )${VERSION}`, "g") },
+  { path: "apps/docs/src/content/docs/index.md", pattern: installed },
+  { path: "apps/docs/src/content/docs/cli.md", pattern: new RegExp(`(?<=The tables describe CLI )${VERSION}`, "g") },
+  { path: "apps/docs/src/content/docs/tutorials/model-evaluation.md", pattern: new RegExp(`(?<=refract --version\n# )${VERSION}`, "g") },
+  { path: "apps/docs/src/content/docs/downstream.md", pattern: new RegExp(`(?<="analyzerVersion": ")${VERSION}`, "g") },
+  { path: "apps/docs/README.md", pattern: installed },
+  { path: "clients/python/README.md", pattern: installed },
+];
+
+/** Every documentation pin has to name the CLI version this tree would publish. */
+export function checkDocVersionPins(workspaces: Workspace[], root = ROOT, pins = DOC_VERSION_PINS): Finding[] {
+  const cliVersion = workspaces.find((w) => w.manifest.name === "@refract-org/cli")?.manifest.version;
+  if (!cliVersion) return [];
+  const findings: Finding[] = [];
+  for (const { path, pattern } of pins) {
+    const file = join(root, path);
+    const found = existsSync(file) ? (readFileSync(file, "utf-8").match(pattern) ?? []) : [];
+    if (found.length === 0) {
+      findings.push({ pkg: path, message: `nothing matches ${pattern.source}; move the pin in DOC_VERSION_PINS or the page loses its version` });
+      continue;
+    }
+    const stale = [...new Set(found.filter((v) => v !== cliVersion))];
+    if (stale.length > 0) findings.push({ pkg: path, message: `names CLI ${stale.join(", ")}, cli is ${cliVersion}` });
+  }
+  return findings;
+}
+
 /**
  * Publishable workspaces in dependency order, ties broken by their position in
  * the root workspaces list so the order is stable run to run.
@@ -411,6 +453,7 @@ async function main() {
   const serverJson = readJson<unknown>(join(ROOT, "server.json"));
   const findings = checkManifests(workspaces, serverJson);
   findings.push(...checkCliVersionConstant(workspaces));
+  findings.push(...checkDocVersionPins(workspaces));
   // The MCP server card advertises the same package; it carried 0.5.7 too.
   const card = readJson<{ version?: string }>(join(ROOT, ".well-known", "mcp", "server-card.json"));
   const cliVersion = workspaces.find((w) => w.manifest.name === "@refract-org/cli")?.manifest.version;
