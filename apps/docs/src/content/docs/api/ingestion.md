@@ -200,6 +200,16 @@ multi-year window `[first, last]`:
 function selectLongitudinalRevisions(metadata: readonly RevisionMetadata[], maxRevisions?: number, options?: SelectLongitudinalOptions): RevisionMetadata[];
 ```
 
+### setDefaultClientCredentials
+
+Sets the consumer every MediaWikiClient made afterwards signs in with when its own
+`auth.clientCredentials` is not given. As with a client's own, they are used only on the wiki
+that issues their tokens. `undefined` clears them.
+
+```ts
+function setDefaultClientCredentials(credentials: ClientCredentials | undefined): void;
+```
+
 ### setDefaultUserAgent
 
 Sets the User-Agent that MediaWikiClient and WikimediaStreamClient send when their own
@@ -212,6 +222,17 @@ DEFAULT_USER_AGENT.
 function setDefaultUserAgent(userAgent: string | undefined): void;
 ```
 
+### setWikimediaRequestsPerMinute
+
+Sets the requests a minute that clients of Wikimedia's wikis share, for an operator Wikimedia
+allows more than a client named only by its User-Agent: 2,000 for a signed-in established editor.
+`undefined` restores WIKIMEDIA_REQUESTS_PER_MINUTE. A client given its own `requestsPerMinute` is
+unaffected.
+
+```ts
+function setWikimediaRequestsPerMinute(perMinute: number | undefined): void;
+```
+
 ### snapshotTimestamp
 
 The time a snapshot's file name gives, as an ISO timestamp, or undefined
@@ -221,6 +242,25 @@ a time with no zone is UTC. The last form threw before it was read here.
 
 ```ts
 function snapshotTimestamp(fileName: string): string | undefined;
+```
+
+### tokenBelongsOn
+
+Whether a token from `tokenUrl` belongs on requests to `apiUrl`: both on Wikimedia's wikis, which
+share accounts, or both on one host. A token is a credential, so it is never sent to a wiki other
+than the one that issued it.
+
+```ts
+function tokenBelongsOn(apiUrl: string, tokenUrl: string): boolean;
+```
+
+### tokenUrlFor
+
+The token endpoint for a wiki's API URL: `tokenUrl` when given, Wikimedia's for its wikis, and
+otherwise the `rest.php` in the same directory as `api.php`. Undefined when none can be worked out.
+
+```ts
+function tokenUrlFor(apiUrl: string, tokenUrl?: string): string | undefined;
 ```
 
 ### wikidataEntityToEvents
@@ -263,6 +303,28 @@ function yearlyPressure(metadata: readonly RevisionMetadata[], input: YearlyPres
 ```
 
 ## Classes
+
+### ClientCredentialsGrant
+
+OAuth 2's client-credentials grant: trades a consumer's ID and secret for a short-lived access
+token, keeps it until shortly before it expires, and asks again then. Wikimedia counts requests
+carrying such a token as the consumer's account, which an owner-only token alone does not get.
+
+```ts
+class ClientCredentialsGrant {
+    private readonly clientId;
+    private readonly clientSecret;
+    readonly tokenUrl: string;
+    private token?;
+    private pending?;
+    constructor(clientId: string, clientSecret: string, tokenUrl: string);
+    /** A token good for at least the next minute. Concurrent callers share one request. */
+    accessToken(): Promise<string>;
+    /** Forgets `token` if it is the one held, so the next call asks for a new one. For a wiki that refused it. */
+    invalidate(token: string): void;
+    private request;
+}
+```
 
 ### GitRevisionSource
 
@@ -309,6 +371,7 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
     private userAgent;
     private apiUrl;
     private auth?;
+    private grant?;
     private maxlag?;
     /**
      * @param options.maxlag  Sent as `maxlag` on every request. Wikimedia asks
@@ -325,6 +388,13 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
      *   no such limit. A number gives this client a budget of its own, for a
      *   wiki with a different allowance or a signed-in account Wikimedia
      *   allows more; Infinity removes the limit.
+     * @param options.auth  Credentials for the wiki. `clientCredentials` signs
+     *   in with OAuth 2's client-credentials flow: the client fetches a
+     *   short-lived token and renews it, and Wikimedia counts its requests as
+     *   that account's. They are used only on the wiki that issues the token
+     *   (any Wikimedia wiki for Wikimedia's), and take the place of `apiKey`
+     *   there; on any other wiki they are left out and nothing is sent.
+     *   Without them, the ones set with setDefaultClientCredentials.
      */
     constructor(options?: {
         apiUrl?: string;
@@ -453,7 +523,7 @@ allowance is spent.
 
 ```ts
 class MinuteBudget {
-    readonly perMinute: number;
+    perMinute: number;
     /** The last `perMinute` slots handed out, oldest first. Slots never go backwards. */
     private slots;
     constructor(perMinute: number);
@@ -577,6 +647,14 @@ arrive bunched.
 const WIKIMEDIA_REQUESTS_PER_MINUTE = 180;
 ```
 
+### WIKIMEDIA_TOKEN_URL
+
+Where Wikimedia's wikis issue OAuth 2 access tokens: one endpoint, on Meta-Wiki, for all of them.
+
+```ts
+const WIKIMEDIA_TOKEN_URL = "https://meta.wikimedia.org/w/rest.php/oauth2/access_token";
+```
+
 ## Interfaces and types
 
 ### AuthConfig
@@ -586,8 +664,28 @@ interface AuthConfig {
     apiKey?: string;
     apiUser?: string;
     apiPassword?: string;
+    /** Sent as the `X-OAuth-Client-Id` header to a gateway that reads it. Not an OAuth sign-in. */
     oauthClientId?: string;
+    /** Sent as the `X-OAuth-Client-Secret` header to a gateway that reads it. Not an OAuth sign-in. */
     oauthClientSecret?: string;
+    /** An OAuth 2 consumer to sign in with through the client-credentials flow. */
+    clientCredentials?: ClientCredentials;
+}
+```
+
+### ClientCredentials
+
+An OAuth 2 consumer registered for the client-credentials flow, and where it gets its tokens.
+
+```ts
+interface ClientCredentials {
+    clientId: string;
+    clientSecret: string;
+    /**
+     * The wiki's `rest.php/oauth2/access_token`. Unset, Wikimedia's wikis use WIKIMEDIA_TOKEN_URL and
+     * any other wiki uses the `rest.php` beside its `api.php`.
+     */
+    tokenUrl?: string;
 }
 ```
 

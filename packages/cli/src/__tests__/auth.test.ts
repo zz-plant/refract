@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cliUserAgent, extractAuth } from "../index.js";
+import { clientCredentialsFromEnv, cliUserAgent, extractAuth, requestsPerMinuteFrom } from "../index.js";
 import { REFRACT_VERSION } from "../version.js";
 
 describe("extractAuth", () => {
@@ -46,5 +46,48 @@ describe("cliUserAgent", () => {
   it("refuses text a header can't carry", () => {
     expect(() => cliUserAgent("MyTool/1.0\r\nX-Injected: 1")).toThrow(/printable ASCII/);
     expect(() => cliUserAgent("Tøol/1.0")).toThrow(/printable ASCII/);
+  });
+});
+
+describe("clientCredentialsFromEnv", () => {
+  it("reads the consumer from the REFRACT_WIKI_ variables", () => {
+    expect(clientCredentialsFromEnv({ REFRACT_WIKI_CLIENT_ID: " id ", REFRACT_WIKI_CLIENT_SECRET: "secret" })).toEqual({
+      clientId: "id",
+      clientSecret: "secret",
+    });
+    expect(
+      clientCredentialsFromEnv({
+        REFRACT_WIKI_CLIENT_ID: "id",
+        REFRACT_WIKI_CLIENT_SECRET: "secret",
+        REFRACT_WIKI_TOKEN_URL: "https://wiki.example/w/rest.php/oauth2/access_token",
+      }),
+    ).toMatchObject({ tokenUrl: "https://wiki.example/w/rest.php/oauth2/access_token" });
+  });
+
+  it("is nothing when neither is set, and ignores the gateway-header variables", () => {
+    expect(clientCredentialsFromEnv({})).toBeUndefined();
+    expect(
+      clientCredentialsFromEnv({
+        REFRACT_OAUTH_CLIENT_ID: "gateway-id",
+        REFRACT_OAUTH_CLIENT_SECRET: "gateway-secret",
+      }),
+    ).toBeUndefined();
+  });
+
+  it("refuses half a consumer instead of running signed out", () => {
+    expect(() => clientCredentialsFromEnv({ REFRACT_WIKI_CLIENT_ID: "id" })).toThrow(/both/);
+    expect(() => clientCredentialsFromEnv({ REFRACT_WIKI_CLIENT_SECRET: "secret" })).toThrow(/both/);
+  });
+});
+
+describe("requestsPerMinuteFrom", () => {
+  it("reads a number of 1 or more, and nothing from nothing", () => {
+    expect(requestsPerMinuteFrom("2000")).toBe(2000);
+    expect(requestsPerMinuteFrom(undefined)).toBeUndefined();
+    expect(requestsPerMinuteFrom("  ")).toBeUndefined();
+  });
+
+  it("refuses what is not a rate", () => {
+    for (const bad of ["0", "-5", "fast", "Infinity"]) expect(() => requestsPerMinuteFrom(bad)).toThrow(/1 or more/);
   });
 });

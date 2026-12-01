@@ -624,6 +624,13 @@ give, then its own name and version: `MyTool/1.0 (https://example.org/mytool; me
 Without `--user-agent` or `REFRACT_USER_AGENT` it sends Refract's own name and contact, as
 every other unnamed copy does. Printable ASCII only (after 0.10.0).
 
+| `--requests-per-minute <n>` | Requests a minute to Wikimedia's wikis, on every command (default 180). Also read from `REFRACT_REQUESTS_PER_MINUTE`; the flag wins |
+
+To sign in to a wiki with an OAuth 2 consumer, set `REFRACT_WIKI_CLIENT_ID` and
+`REFRACT_WIKI_CLIENT_SECRET` (after 0.10.0). Refract trades them for a short-lived access
+token and renews it. [Signing in to Wikimedia](../../../../../docs/usage.md#signing-in-to-wikimedia)
+covers registering the consumer and raising the rate.
+
 Client-credential headers (`X-OAuth-Client-Id`, `X-OAuth-Client-Secret`) come from the
 `REFRACT_OAUTH_CLIENT_ID` and `REFRACT_OAUTH_CLIENT_SECRET` environment variables
 (0.5.17+). Up to 0.5.7 they were read from `OAUTH_CLIENT_ID` and

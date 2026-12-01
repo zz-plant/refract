@@ -9,7 +9,7 @@ export class MinuteBudget {
   /** The last `perMinute` slots handed out, oldest first. Slots never go backwards. */
   private slots: number[] = [];
 
-  constructor(readonly perMinute: number) {}
+  constructor(public perMinute: number) {}
 
   /**
    * Reserves the first slot at or after `earliest` that keeps every 60 seconds within the budget,
@@ -18,6 +18,8 @@ export class MinuteBudget {
    */
   reserve(earliest: number): number {
     if (!(this.perMinute > 0) || !Number.isFinite(this.perMinute)) return earliest;
+    // The allowance may have been lowered since the last slot.
+    if (this.slots.length > this.perMinute) this.slots.splice(0, this.slots.length - this.perMinute);
     let slot = Math.max(earliest, this.slots[this.slots.length - 1] ?? 0);
     if (this.slots.length >= this.perMinute) slot = Math.max(slot, this.slots[0] + MINUTE_MS);
     this.slots.push(slot);

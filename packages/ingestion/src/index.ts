@@ -1,4 +1,5 @@
 import type { DiffResult, EvidenceEvent, Revision } from "@refract-org/evidence-graph";
+import type { ClientCredentials } from "./client-credentials.js";
 import type { ProtectionLevel, ProtectionReasonCategory } from "./protection-log.js";
 
 /**
@@ -61,8 +62,12 @@ export interface AuthConfig {
   apiKey?: string;
   apiUser?: string;
   apiPassword?: string;
+  /** Sent as the `X-OAuth-Client-Id` header to a gateway that reads it. Not an OAuth sign-in. */
   oauthClientId?: string;
+  /** Sent as the `X-OAuth-Client-Secret` header to a gateway that reads it. Not an OAuth sign-in. */
   oauthClientSecret?: string;
+  /** An OAuth 2 consumer to sign in with through the client-credentials flow. */
+  clientCredentials?: ClientCredentials;
 }
 
 export interface RevisionFetcher {
@@ -122,6 +127,14 @@ export interface RevisionOptions {
 }
 
 export { accountAgeAt, classifyListedUser, isIpAddress, type ListedUser } from "./account-class.js";
+export {
+  type ClientCredentials,
+  ClientCredentialsGrant,
+  setDefaultClientCredentials,
+  tokenBelongsOn,
+  tokenUrlFor,
+  WIKIMEDIA_TOKEN_URL,
+} from "./client-credentials.js";
 export { type DocumentFormat, documentFormatOf, normalizeDocument } from "./document-format.js";
 export { GitRevisionSource, type GitRevisionSourceOptions } from "./git-source.js";
 export {
@@ -179,6 +192,7 @@ export {
   defaultUserAgent,
   isWikimediaUrl,
   setDefaultUserAgent,
+  setWikimediaRequestsPerMinute,
   WIKIMEDIA_REQUESTS_PER_MINUTE,
 } from "./wikimedia.js";
 export { XmlDumpRevisionSource } from "./xml-dump-source.js";
