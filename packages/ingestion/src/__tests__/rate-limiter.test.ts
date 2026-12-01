@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MinuteBudget, RateLimiter } from "../rate-limiter.js";
+import { ConcurrencyLimit, MinuteBudget, RateLimiter } from "../rate-limiter.js";
 
 describe("RateLimiter", () => {
   it("acquires without error", async () => {
@@ -88,5 +88,33 @@ describe("RateLimiter with a budget", () => {
     const budget = new MinuteBudget(4);
     const granted = await grantTimes([new RateLimiter(0, budget), new RateLimiter(0, budget)], 6);
     expect(granted).toEqual([0, 0, 0, 0, 60_000, 60_000]);
+  });
+});
+
+describe("ConcurrencyLimit", () => {
+  it("runs at most its limit at once, and every task in the end", async () => {
+    const limit = new ConcurrencyLimit(3);
+    let running = 0;
+    let most = 0;
+    const done: number[] = [];
+    await Promise.all(
+      Array.from({ length: 20 }, (_, i) =>
+        limit.run(async () => {
+          running++;
+          most = Math.max(most, running);
+          await new Promise((resolve) => setTimeout(resolve, (i % 4) + 1));
+          running--;
+          done.push(i);
+        }),
+      ),
+    );
+    expect(most).toBe(3);
+    expect(done.sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => i));
+  });
+
+  it("frees a turn when a task fails", async () => {
+    const limit = new ConcurrencyLimit(1);
+    await expect(limit.run(async () => Promise.reject(new Error("boom")))).rejects.toThrow("boom");
+    expect(await limit.run(async () => "next")).toBe("next");
   });
 });

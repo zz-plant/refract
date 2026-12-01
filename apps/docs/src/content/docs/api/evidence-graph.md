@@ -150,12 +150,23 @@ any such text is passed through this before it reaches an event.
 What is replaced with `[editor]`:
 - links into the user, user talk and contributions namespaces, with or
   without an interwiki prefix (`[[:en:User:X]]`, `[[w:User talk:X|talk]]`),
-  in English and Arabic, the two languages the revert patterns cover;
+  under any of the names 34 Wikipedia editions give them (`[[Benutzer:X]]`,
+  `[[Usuario discusión:X]]`, `[[Spezial:Beiträge/X]]`, `[[UT:X]]`), from
+  editor-namespaces.ts, including a link the 255-character limit on a
+  summary cut off before its closing brackets;
+- temporary account names (`~2026-14190-71`), which name a logged-out
+  editor as an IP address did;
 - `&#123;&#123;user|X&#125;&#125;`-style user templates;
 - IPv4 and IPv6 addresses, which name logged-out editors;
 - the name after "by" when "by" follows edit(s), revision(s) or version(s)
   (with or without a revision ID), change(s), or a time of day, as in every default revert summary, and the name before
-  "moved page" in a move summary.
+  "moved page" in a move summary;
+- the editor a revert restored, where a default revert summary names them in
+  prose rather than a link: "till senaste version av X", "a la última edición
+  de X", "к версии X", "X による版", "jehož autorem je „X“", and the same for
+  the other editions' rollback, undo, pending-changes and Twinkle summaries
+  (RESTORED_TO below), and navigation popups' "… de X usando popups";
+- a bot's name opening its own summary ("MalarzBOT: poprawki").
 
 The rest of the text is kept: the revert pattern, the revision IDs and the
 reason given. "by" elsewhere ("caused by fire") is left alone, so a name an

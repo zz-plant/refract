@@ -21,8 +21,8 @@ import type {
   SourceQuery,
 } from "./index.js";
 import { protectionLevel, protectionReasonCategory } from "./protection-log.js";
-import { MinuteBudget, RateLimiter } from "./rate-limiter.js";
-import { defaultUserAgent, isWikimediaUrl, wikimediaBudget } from "./wikimedia.js";
+import { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
+import { defaultUserAgent, isWikimediaUrl, wikimediaBudget, wikimediaConcurrency } from "./wikimedia.js";
 
 const DEFAULT_API_URL = "https://en.wikipedia.org/w/api.php";
 const MAX_REVISIONS_PER_REQUEST = 500;
@@ -233,6 +233,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
   readonly sourceId = "mediawiki";
   readonly sourceName = "MediaWiki";
   private rateLimiter: RateLimiter;
+  private concurrency?: ConcurrencyLimit;
   private userAgent: string;
   private apiUrl: string;
   private auth?: AuthConfig;
@@ -254,6 +255,12 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
    *   no such limit. A number gives this client a budget of its own, for a
    *   wiki with a different allowance or a signed-in account Wikimedia
    *   allows more; Infinity removes the limit.
+   * @param options.maxConcurrent  Most requests in flight at once. Unset, a
+   *   client of a Wikimedia wiki shares WIKIMEDIA_MAX_CONCURRENT (3) with
+   *   every other such client in the process, so `concurrency` options and
+   *   pages read in parallel add up to no more than Wikimedia asks for; a
+   *   client of any other wiki has no such limit. A number gives this client
+   *   a limit of its own; Infinity removes it.
    * @param options.auth  Credentials for the wiki. `clientCredentials` signs
    *   in with OAuth 2's client-credentials flow: the client fetches a
    *   short-lived token and renews it, and Wikimedia counts its requests as
@@ -267,6 +274,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
     userAgent?: string;
     minDelayMs?: number;
     requestsPerMinute?: number;
+    maxConcurrent?: number;
     auth?: AuthConfig;
     maxlag?: number;
   }) {
@@ -279,6 +287,12 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
           ? wikimediaBudget
           : undefined;
     this.rateLimiter = new RateLimiter(options?.minDelayMs ?? 100, budget);
+    this.concurrency =
+      options?.maxConcurrent !== undefined
+        ? new ConcurrencyLimit(options.maxConcurrent)
+        : isWikimediaUrl(this.apiUrl)
+          ? wikimediaConcurrency
+          : undefined;
     this.auth = options?.auth;
     const credentials = options?.auth?.clientCredentials ?? defaultClientCredentials();
     const tokenUrl = credentials && tokenUrlFor(this.apiUrl, credentials.tokenUrl);
@@ -670,10 +684,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
 
       let response: Response;
       try {
-        response = await fetch(url, {
-          headers,
-          signal: AbortSignal.timeout(30000),
-        });
+        response = await this.send(url, headers);
       } catch (err) {
         // A reset connection or a timeout says nothing about the request
         // itself, so it gets the same retries as a 503 instead of ending the run.
@@ -715,6 +726,27 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
     }
 
     throw new Error(`MediaWiki API request failed after ${retries} retries for ${url}`);
+  }
+
+  /**
+   * One request, holding a turn from the concurrency limit until its body has arrived, so a slow
+   * download counts as in flight. Waits between attempts hold no turn.
+   */
+  private send(url: string, headers: Record<string, string>): Promise<Response> {
+    const request = () => fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+    if (!this.concurrency) return request();
+    return this.concurrency.run(async () => {
+      const response = await request();
+      if (!response.ok || typeof response.arrayBuffer !== "function") {
+        await response.body?.cancel().catch(() => {});
+        return response;
+      }
+      return new Response(await response.arrayBuffer(), {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    });
   }
 
   private sleep(ms: number): Promise<void> {

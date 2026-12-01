@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Editor names are redacted in summaries from other Wikipedias (#114).** `redactEditorIdentity` knew English and Arabic user namespaces, so `[[Benutzer:X]]`, `[[Usuario discusión:X]]`, `[[Spezial:Beiträge/X]]` and `[[UT:X]]` reached events with the name in them, and so did the editor a revert restored, which most editions' default summaries name in prose: "till senaste version av X", "a la última edición de X", "к версии X", "X による版". Over 3,000 revisions of one large article in each of 21 editions, 7,278 summaries named an editor whose name appears in that history; 3,428 still named one after redaction, and 206 do now. Russian is not in those counts, because Russian Wikipedia hides usernames from signed-out reads; its rollback and undo summaries are in the tests. What is left is mostly names typed into free prose, which redaction does not try to catch, and words that are also usernames.
+  - User, user talk and contributions links are matched under the names 34 editions give them, read from each edition's siteinfo into `editor-namespaces.ts` by `scripts/editor-namespaces.ts`, including short aliases (`UT`, `У`, `BD`) and the forms for women (`Benutzerin`, `Usuaria`).
+  - The restored editor is redacted after each edition's wording of its rollback, undo and pending-changes summaries, and before it where the name comes first (Turkish, Persian, Japanese, Korean); navigation popups' "… de X usando popups" in Spanish, Portuguese, Italian and Polish are redacted the same way.
+  - Temporary account names (`~2026-14190-71`) are redacted wherever they appear: they name a logged-out editor as an IP address did.
+  - A user link cut off by the 255-character limit on a summary, before its closing brackets, is redacted; it was kept whole.
+  - A bot's name opening its own summary ("MalarzBOT: poprawki") is redacted.
+  - A link to a tool's page in its author's user space keeps its label: `[[Benutzer:Aka/Tippfehler|Tippfehler entfernt]]` becomes "Tippfehler entfernt", not `[editor]`. A label that is the user's name still goes.
+
+  **`revert_detected`, `protection_summary`, `page_moved` and `talk_page_correlated` events whose summary text changes, on wikis other than English and Arabic mostly, get new `after` and fact text, and new `eventId`s with them**, since an event's ID covers both.
+- **No more than 3 requests to Wikimedia in flight at once, across the process.** Wikimedia asks automated clients for 3 or fewer. The limit was per call: `fetchRevisionsByIds` ran 3 batches at once, and `--batch-concurrency 3` ran 3 pages at once, so a batch could have 9 requests open. Clients of a Wikimedia wiki now share one limit of 3 (`WIKIMEDIA_MAX_CONCURRENT`), held until a response's body has arrived and released during waits between retries. `MediaWikiClient` takes `maxConcurrent` for a limit of its own, `Infinity` for none; other wikis have none, as before. `ConcurrencyLimit` is exported.
+
 ## 0.11.0 (2026-12-01)
 
 ### Added

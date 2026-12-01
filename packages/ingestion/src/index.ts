@@ -162,7 +162,7 @@ export {
   yearlyPressure,
 } from "./mediawiki-client.js";
 export type { ProtectionLevel, ProtectionReasonCategory } from "./protection-log.js";
-export { MinuteBudget, RateLimiter } from "./rate-limiter.js";
+export { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
 export { SnapshotDirectorySource, type SnapshotItem, snapshotTimestamp } from "./snapshot-source.js";
 export type { StreamClientOptions, StreamEvent } from "./stream-client.js";
 export { WikimediaStreamClient } from "./stream-client.js";
@@ -193,6 +193,7 @@ export {
   isWikimediaUrl,
   setDefaultUserAgent,
   setWikimediaRequestsPerMinute,
+  WIKIMEDIA_MAX_CONCURRENT,
   WIKIMEDIA_REQUESTS_PER_MINUTE,
 } from "./wikimedia.js";
 export { type DumpChunks, revisionsFromDumpStream, XmlDumpRevisionSource } from "./xml-dump-source.js";
