@@ -110,6 +110,12 @@ For an instance that expects authentication, add the appropriate credentials:
 | Basic auth | `--api-user USER --api-password PASSWORD` |
 | Gateway client headers | `REFRACT_OAUTH_CLIENT_ID` and `REFRACT_OAUTH_CLIENT_SECRET` environment variables |
 
+On Wikimedia's wikis, also say who is running Refract: `--user-agent "MyTool/1.0
+(https://example.org/mytool; me@example.org)"` or the `REFRACT_USER_AGENT` environment
+variable. Wikimedia's [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy)
+asks for it, and Refract keeps to 180 requests a minute there, under the 200
+[Wikimedia allows](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits).
+
 The client-header option sends custom headers; it does not perform an OAuth
 login flow. Set those variables only for the wiki that expects them. CLI
 credentials can appear in process listings; see [security considerations](./security.md).

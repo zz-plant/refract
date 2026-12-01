@@ -1,25 +1,50 @@
+const MINUTE_MS = 60_000;
+
+/**
+ * At most `perMinute` requests in any 60 seconds, counted across every `RateLimiter` given the
+ * same budget. A short run goes out at the limiter's spacing; a long one waits once the minute's
+ * allowance is spent.
+ */
+export class MinuteBudget {
+  /** The last `perMinute` slots handed out, oldest first. Slots never go backwards. */
+  private slots: number[] = [];
+
+  constructor(readonly perMinute: number) {}
+
+  /**
+   * Reserves the first slot at or after `earliest` that keeps every 60 seconds within the budget,
+   * and returns it. Slots are handed out in order, so a limiter asking for an earlier time than
+   * the last slot gets the last slot's time or later.
+   */
+  reserve(earliest: number): number {
+    if (!(this.perMinute > 0) || !Number.isFinite(this.perMinute)) return earliest;
+    let slot = Math.max(earliest, this.slots[this.slots.length - 1] ?? 0);
+    if (this.slots.length >= this.perMinute) slot = Math.max(slot, this.slots[0] + MINUTE_MS);
+    this.slots.push(slot);
+    if (this.slots.length > this.perMinute) this.slots.shift();
+    return slot;
+  }
+}
+
 /**
  * Spaces calls at least `minDelayMs` apart (default 100): each acquire() waits for the next free
- * slot.
+ * slot. With a `budget`, a slot must also fit the budget's requests a minute.
  */
 export class RateLimiter {
   private nextSlot: number;
 
-  constructor(private minDelayMs: number = 100) {
+  constructor(
+    private minDelayMs: number = 100,
+    private budget?: MinuteBudget,
+  ) {
     this.nextSlot = Date.now();
   }
 
   async acquire(): Promise<void> {
     const now = Date.now();
-    let slot: number;
-
-    if (this.nextSlot <= now) {
-      slot = now;
-      this.nextSlot = now + this.minDelayMs;
-    } else {
-      slot = this.nextSlot;
-      this.nextSlot += this.minDelayMs;
-    }
+    let slot = Math.max(now, this.nextSlot);
+    if (this.budget) slot = this.budget.reserve(slot);
+    this.nextSlot = slot + this.minDelayMs;
 
     const waitMs = slot - now;
     if (waitMs > 0) {

@@ -14,20 +14,18 @@ import type {
   SourceQuery,
 } from "./index.js";
 import { protectionLevel, protectionReasonCategory } from "./protection-log.js";
-import { RateLimiter } from "./rate-limiter.js";
+import { MinuteBudget, RateLimiter } from "./rate-limiter.js";
+import { defaultUserAgent, isWikimediaUrl, wikimediaBudget } from "./wikimedia.js";
 
 const DEFAULT_API_URL = "https://en.wikipedia.org/w/api.php";
-/**
- * The User-Agent MediaWikiClient sends when none is given. Wikimedia asks automated clients to
- * name themselves and a contact; pass your own for your deployment.
- */
-export const DEFAULT_USER_AGENT = "Refract/0.1.0 (https://github.com/refract-org/refract; refract@nextconsensus.com)";
 const MAX_REVISIONS_PER_REQUEST = 500;
 /** The most revision IDs `revids=` takes in one request. */
 const MAX_REVIDS_PER_REQUEST = 50;
 const MAX_ATTEMPTS = 3;
 /** Longest a single Retry-After is honoured. Past this, giving up is better than hanging a run. */
 const MAX_RETRY_WAIT_MS = 60_000;
+/** The wait after a 429 that names none. Wikimedia asks for at least five seconds. */
+const RATE_LIMITED_WAIT_MS = 5000;
 
 /**
  * Error codes MediaWiki returns in an HTTP 200 body that mean "not now" rather
@@ -220,8 +218,9 @@ interface CompareResponse {
 
 /**
  * Reads a MediaWiki wiki's Action API: revisions with or without text, logs, talk pages, language
- * links, diffs and account kinds. Requests share one rate limiter, retry on Retry-After and
- * MediaWiki's not-now errors, and send `maxlag` when it is set.
+ * links, diffs and account kinds. Requests share one rate limiter, keep to Wikimedia's requests a
+ * minute on its wikis, retry on Retry-After and MediaWiki's not-now errors, and send `maxlag` when
+ * it is set.
  */
 export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, MoveFetcher, KnowledgeSource {
   readonly sourceId = "mediawiki";
@@ -237,17 +236,34 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
    *   automated clients to set it (5 is customary) so they back off when
    *   database replicas lag; a refusal is retried after the server's
    *   Retry-After. Unset by default, which sends nothing.
+   * @param options.userAgent  Sent as is. Without it, the one set with
+   *   setDefaultUserAgent, or DEFAULT_USER_AGENT.
+   * @param options.minDelayMs  Least time between two requests (default 100).
+   * @param options.requestsPerMinute  Most requests in any 60 seconds. Unset,
+   *   a client of a Wikimedia wiki shares WIKIMEDIA_REQUESTS_PER_MINUTE (180)
+   *   with every other such client in the process, because Wikimedia counts a
+   *   client's requests across its sites, and a client of any other wiki has
+   *   no such limit. A number gives this client a budget of its own, for a
+   *   wiki with a different allowance or a signed-in account Wikimedia
+   *   allows more; Infinity removes the limit.
    */
   constructor(options?: {
     apiUrl?: string;
     userAgent?: string;
     minDelayMs?: number;
+    requestsPerMinute?: number;
     auth?: AuthConfig;
     maxlag?: number;
   }) {
     this.apiUrl = options?.apiUrl ?? DEFAULT_API_URL;
-    this.userAgent = options?.userAgent ?? DEFAULT_USER_AGENT;
-    this.rateLimiter = new RateLimiter(options?.minDelayMs ?? 100);
+    this.userAgent = options?.userAgent ?? defaultUserAgent();
+    const budget =
+      options?.requestsPerMinute !== undefined
+        ? new MinuteBudget(options.requestsPerMinute)
+        : isWikimediaUrl(this.apiUrl)
+          ? wikimediaBudget
+          : undefined;
+    this.rateLimiter = new RateLimiter(options?.minDelayMs ?? 100, budget);
     this.auth = options?.auth;
     this.maxlag = options?.maxlag;
   }
@@ -655,7 +671,8 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
         // Honour the server's Retry-After on a 503 as well as a 429; Wikimedia
         // sends one on both.
         const waitMs =
-          retryAfterMs(response.headers?.get?.("Retry-After")) ?? (response.status === 429 ? 1000 : backoffMs(attempt));
+          retryAfterMs(response.headers?.get?.("Retry-After")) ??
+          (response.status === 429 ? RATE_LIMITED_WAIT_MS : backoffMs(attempt));
         console.error(
           `refract: retrying request (attempt ${attempt + 2}/${retries}, status ${response.status}, wait ${waitMs}ms)...`,
         );

@@ -41,6 +41,14 @@ summaries, precomputed SHA-1 content hashes, and run-scoped actor pseudonyms.
 function computeFullHistoryTelemetry(metadata: readonly RevisionMetadata[]): FullHistoryTelemetry;
 ```
 
+### defaultUserAgent
+
+The User-Agent a client sends when it is given none.
+
+```ts
+function defaultUserAgent(): string;
+```
+
 ### diffWikidataStatements
 
 The statements added, removed and changed between two states of an entity,
@@ -124,6 +132,14 @@ Whether a revision's user is an IP address: dotted IPv4, or IPv6, which a userna
 function isIpAddress(name: string): boolean;
 ```
 
+### isWikimediaUrl
+
+Whether a URL is on one of the Wikimedia Foundation's wikis, which share one rate limit.
+
+```ts
+function isWikimediaUrl(url: string): boolean;
+```
+
 ### mapPagesToEntities
 
 mapPageToEntity for each title, at most `concurrency` (default 3) at a time, in the order given.
@@ -182,6 +198,18 @@ multi-year window `[first, last]`:
 
 ```ts
 function selectLongitudinalRevisions(metadata: readonly RevisionMetadata[], maxRevisions?: number, options?: SelectLongitudinalOptions): RevisionMetadata[];
+```
+
+### setDefaultUserAgent
+
+Sets the User-Agent that MediaWikiClient and WikimediaStreamClient send when their own
+`userAgent` option is not given, for clients made after the call. Wikimedia's User-Agent policy
+asks for the operator's name and a contact (a URL or an email), then the library:
+`MyTool/1.0 (https://example.org/mytool; me@example.org) Refract/0.10.0`. `undefined` restores
+DEFAULT_USER_AGENT.
+
+```ts
+function setDefaultUserAgent(userAgent: string | undefined): void;
 ```
 
 ### snapshotTimestamp
@@ -269,8 +297,9 @@ class MediaWikiApiError extends Error {
 ### MediaWikiClient
 
 Reads a MediaWiki wiki's Action API: revisions with or without text, logs, talk pages, language
-links, diffs and account kinds. Requests share one rate limiter, retry on Retry-After and
-MediaWiki's not-now errors, and send `maxlag` when it is set.
+links, diffs and account kinds. Requests share one rate limiter, keep to Wikimedia's requests a
+minute on its wikis, retry on Retry-After and MediaWiki's not-now errors, and send `maxlag` when
+it is set.
 
 ```ts
 class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, MoveFetcher, KnowledgeSource {
@@ -286,11 +315,22 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
      *   automated clients to set it (5 is customary) so they back off when
      *   database replicas lag; a refusal is retried after the server's
      *   Retry-After. Unset by default, which sends nothing.
+     * @param options.userAgent  Sent as is. Without it, the one set with
+     *   setDefaultUserAgent, or DEFAULT_USER_AGENT.
+     * @param options.minDelayMs  Least time between two requests (default 100).
+     * @param options.requestsPerMinute  Most requests in any 60 seconds. Unset,
+     *   a client of a Wikimedia wiki shares WIKIMEDIA_REQUESTS_PER_MINUTE (180)
+     *   with every other such client in the process, because Wikimedia counts a
+     *   client's requests across its sites, and a client of any other wiki has
+     *   no such limit. A number gives this client a budget of its own, for a
+     *   wiki with a different allowance or a signed-in account Wikimedia
+     *   allows more; Infinity removes the limit.
      */
     constructor(options?: {
         apiUrl?: string;
         userAgent?: string;
         minDelayMs?: number;
+        requestsPerMinute?: number;
         auth?: AuthConfig;
         maxlag?: number;
     });
@@ -405,16 +445,38 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
 }
 ```
 
+### MinuteBudget
+
+At most `perMinute` requests in any 60 seconds, counted across every `RateLimiter` given the
+same budget. A short run goes out at the limiter's spacing; a long one waits once the minute's
+allowance is spent.
+
+```ts
+class MinuteBudget {
+    readonly perMinute: number;
+    /** The last `perMinute` slots handed out, oldest first. Slots never go backwards. */
+    private slots;
+    constructor(perMinute: number);
+    /**
+     * Reserves the first slot at or after `earliest` that keeps every 60 seconds within the budget,
+     * and returns it. Slots are handed out in order, so a limiter asking for an earlier time than
+     * the last slot gets the last slot's time or later.
+     */
+    reserve(earliest: number): number;
+}
+```
+
 ### RateLimiter
 
 Spaces calls at least `minDelayMs` apart (default 100): each acquire() waits for the next free
-slot.
+slot. With a `budget`, a slot must also fit the budget's requests a minute.
 
 ```ts
 class RateLimiter {
     private minDelayMs;
+    private budget?;
     private nextSlot;
-    constructor(minDelayMs?: number);
+    constructor(minDelayMs?: number, budget?: MinuteBudget | undefined);
     acquire(): Promise<void>;
     private sleep;
 }
@@ -471,6 +533,7 @@ Reads Wikimedia's recent-changes event stream (server-sent events) and yields ea
 class WikimediaStreamClient {
     private streamUrl;
     private filter?;
+    private userAgent;
     constructor(opts?: StreamClientOptions);
     connect(): AsyncGenerator<StreamEvent>;
     static toRevision(event: StreamEvent): Revision;
@@ -496,11 +559,22 @@ class XmlDumpRevisionSource implements RevisionSource {
 
 ### DEFAULT_USER_AGENT
 
-The User-Agent MediaWikiClient sends when none is given. Wikimedia asks automated clients to
-name themselves and a contact; pass your own for your deployment.
+The User-Agent sent when none is given and none has been set with setDefaultUserAgent. Wikimedia
+asks automated clients to name themselves and a contact; pass your own for your deployment.
 
 ```ts
 const DEFAULT_USER_AGENT = "Refract/0.1.0 (https://github.com/refract-org/refract; refract@nextconsensus.com)";
+```
+
+### WIKIMEDIA_REQUESTS_PER_MINUTE
+
+Requests a minute a client sends to Wikimedia's wikis unless told otherwise. Wikimedia allows a
+client named only by its User-Agent 200 a minute, counted across all its sites and APIs
+(https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits); 180 leaves room for requests that
+arrive bunched.
+
+```ts
+const WIKIMEDIA_REQUESTS_PER_MINUTE = 180;
 ```
 
 ## Interfaces and types
@@ -970,6 +1044,8 @@ interface SourceQuery {
 ```ts
 interface StreamClientOptions {
     streamUrl?: string;
+    /** Sent as is. Without it, the one set with setDefaultUserAgent, or DEFAULT_USER_AGENT. */
+    userAgent?: string;
     filter?: {
         wiki?: string;
         title?: string;

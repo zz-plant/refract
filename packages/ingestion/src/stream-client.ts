@@ -1,4 +1,5 @@
 import type { Revision } from "@refract-org/evidence-graph";
+import { defaultUserAgent } from "./wikimedia.js";
 
 const DEFAULT_STREAM_URL = "https://stream.wikimedia.org/v2/stream/recentchange";
 
@@ -17,6 +18,8 @@ export interface StreamEvent {
 
 export interface StreamClientOptions {
   streamUrl?: string;
+  /** Sent as is. Without it, the one set with setDefaultUserAgent, or DEFAULT_USER_AGENT. */
+  userAgent?: string;
   filter?: {
     wiki?: string; // e.g., "enwiki"
     title?: string; // exact page title match
@@ -30,9 +33,11 @@ export interface StreamClientOptions {
 export class WikimediaStreamClient {
   private streamUrl: string;
   private filter?: StreamClientOptions["filter"];
+  private userAgent: string;
 
   constructor(opts: StreamClientOptions = {}) {
     this.streamUrl = opts.streamUrl ?? DEFAULT_STREAM_URL;
+    this.userAgent = opts.userAgent ?? defaultUserAgent();
     this.filter = opts.filter;
   }
 
@@ -40,7 +45,7 @@ export class WikimediaStreamClient {
     const response = await fetch(this.streamUrl, {
       headers: {
         Accept: "text/event-stream",
-        "User-Agent": "Refract/0.5.14 (https://github.com/refract-org/refract)",
+        "User-Agent": this.userAgent,
       },
     });
 

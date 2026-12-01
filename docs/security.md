@@ -24,6 +24,10 @@ Refract makes outbound HTTPS requests to:
 - The configured MediaWiki API (`--api`)
 - Slack/email/webhook endpoints when notifications are configured (`--notify-*`)
 
+Every request to a wiki carries a `User-Agent`: the name and contact given in
+`--user-agent` or `REFRACT_USER_AGENT`, then Refract's name and version, or
+Refract's own name and contact when neither is set.
+
 API transport follows the configured URL. Use an HTTPS endpoint for private
 wiki credentials. Bearer and basic-auth credentials use `Authorization`;
 gateway client credentials use the `X-OAuth-Client-Id` and

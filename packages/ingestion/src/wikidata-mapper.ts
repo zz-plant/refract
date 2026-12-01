@@ -1,5 +1,6 @@
 import type { EvidenceEvent, Revision } from "@refract-org/evidence-graph";
 import { redactEditorIdentity } from "@refract-org/evidence-graph";
+import { defaultUserAgent } from "./wikimedia.js";
 
 const WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php";
 const WIKIDATA_ENTITY_API = "https://www.wikidata.org/wiki/Special:EntityData";
@@ -66,7 +67,7 @@ export async function fetchWikidataId(pageTitle: string): Promise<string | null>
   });
   const url = `${WIKIPEDIA_API}?${params}`;
 
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const res = await fetch(url, { headers: { "User-Agent": defaultUserAgent() }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) return null;
   const data = (await res.json()) as WikipediaQueryResponse;
   const pages = data.query?.pages;
@@ -89,7 +90,7 @@ export async function fetchWikidataEntity(
 ): Promise<WikidataEntity | null> {
   const query = options.revisionId !== undefined ? `?revision=${encodeURIComponent(String(options.revisionId))}` : "";
   const url = `${WIKIDATA_ENTITY_API}/${encodeURIComponent(qid)}.json${query}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const res = await fetch(url, { headers: { "User-Agent": defaultUserAgent() }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) return null;
   const data = (await res.json()) as WikidataEntityResponse;
   const entity = data.entities?.[qid];

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { InferenceBoundary } from "@refract-org/evidence-graph";
-import type { AuthConfig } from "@refract-org/ingestion";
+import { type AuthConfig, DEFAULT_USER_AGENT, setDefaultUserAgent } from "@refract-org/ingestion";
 import { Argument, Command, Option } from "commander";
 import { buildConfig, buildObservationReport, runAnalyze } from "./commands/analyze.js";
 import { readPagesFile } from "./commands/batch.js";
@@ -64,6 +64,22 @@ export function extractAuth(opts: Record<string, unknown>): AuthConfig | undefin
   return { apiKey, apiUser, apiPassword, oauthClientId, oauthClientSecret };
 }
 
+/**
+ * The User-Agent the CLI sends. Wikimedia's User-Agent policy asks for whoever runs a client to
+ * name it and give a contact, then the library: `--user-agent` or REFRACT_USER_AGENT gives the
+ * first part, and Refract and its version follow. Without one, Refract's own name and contact.
+ */
+export function cliUserAgent(operator: string | undefined): string {
+  const named = operator?.trim();
+  if (!named) return DEFAULT_USER_AGENT.replace(/^Refract\/\S+/, `Refract/${REFRACT_VERSION}`);
+  if (/[^\x20-\x7e]/.test(named)) {
+    throw new Error(
+      "The user agent takes printable ASCII only, such as: MyTool/1.0 (https://example.org/mytool; me@example.org)",
+    );
+  }
+  return `${named} Refract/${REFRACT_VERSION}`;
+}
+
 const DOCS_URL = "https://zz-plant.github.io/refract/";
 
 export const program = new Command();
@@ -72,6 +88,14 @@ program
   .name("refract")
   .description("git log for Wikipedia: typed events for changes across MediaWiki revision histories")
   .version(REFRACT_VERSION)
+  .option(
+    "--user-agent <string>",
+    'who is running this, sent to the wiki ahead of Refract\'s name: "MyTool/1.0 (https://example.org; me@example.org)" (or REFRACT_USER_AGENT)',
+  )
+  .hook("preAction", (_program, command) => {
+    const given = command.optsWithGlobals().userAgent as string | undefined;
+    setDefaultUserAgent(cliUserAgent(given ?? process.env.REFRACT_USER_AGENT));
+  })
   .addHelpCommand("help [command]", "show help for a specific command")
   .addHelpText(
     "after",

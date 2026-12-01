@@ -6,6 +6,13 @@ import {
   retryAfterMs,
   selectLongitudinalRevisions,
 } from "../mediawiki-client.js";
+import {
+  DEFAULT_USER_AGENT,
+  defaultUserAgent,
+  isWikimediaUrl,
+  setDefaultUserAgent,
+  WIKIMEDIA_REQUESTS_PER_MINUTE,
+} from "../wikimedia.js";
 
 const MOCK_PROTECT_RESPONSE = {
   query: {
@@ -267,6 +274,18 @@ describe("MediaWikiClient failure handling", () => {
     expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([2000, 3000, 2000]);
   });
 
+  it("waits five seconds after a 429 that names no wait", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("busy", { status: 429 }))
+      .mockResolvedValueOnce(jsonResponse(revisionsPage([1])));
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await client.fetchRevisions("Test")).toHaveLength(1);
+    // Wikimedia asks for at least five seconds; one second was refused again.
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([5000]);
+  });
+
   it("returns no more revisions than the limit when a page overshoots it", async () => {
     const fetchMock = vi
       .fn()
@@ -463,5 +482,122 @@ describe("longitudinal history ingestion", () => {
     expect(revs).toHaveLength(3);
     expect(revs[2].revId).toBe(3);
     expect(revs[2].content).toBe("shared wikitext");
+  });
+});
+
+describe("MediaWikiClient requests a minute", () => {
+  const ok = () => jsonResponse(revisionsPage([1]));
+  // Wikimedia's clients share one budget for the whole file, so these start long after any slot an
+  // earlier test took, and read times from there.
+  const START = Date.parse("2040-01-01T00:00:00Z");
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(START);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async () => ok()),
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Sends `count` requests through `clients` in turn and returns how long after START each went out. */
+  async function sentAt(clients: MediaWikiClient[], count: number): Promise<number[]> {
+    const sent: number[] = [];
+    vi.mocked(fetch).mockImplementation(async () => {
+      sent.push(Date.now() - START);
+      return ok();
+    });
+    const all = Promise.all(Array.from({ length: count }, (_, i) => clients[i % clients.length].fetchSections([1], 0)));
+    await vi.runAllTimersAsync();
+    await all;
+    return sent.sort((a, b) => a - b);
+  }
+
+  it("holds a client to its own budget when given one", async () => {
+    const client = new MediaWikiClient({
+      apiUrl: "https://wiki.example/w/api.php",
+      minDelayMs: 0,
+      requestsPerMinute: 3,
+    });
+    expect(await sentAt([client], 5)).toEqual([0, 0, 0, 60_000, 60_000]);
+  });
+
+  it("sets no budget for a wiki that isn't Wikimedia's", async () => {
+    const client = new MediaWikiClient({ apiUrl: "https://wiki.example/w/api.php", minDelayMs: 0 });
+    expect(await sentAt([client], 400)).toEqual(Array(400).fill(0));
+  });
+
+  it("counts every Wikimedia wiki's client against one budget of 180 a minute", async () => {
+    const clients = ["en.wikipedia.org", "de.wikipedia.org", "www.wikidata.org"].map(
+      (host) => new MediaWikiClient({ apiUrl: `https://${host}/w/api.php`, minDelayMs: 0 }),
+    );
+    const sent = await sentAt(clients, WIKIMEDIA_REQUESTS_PER_MINUTE + 30);
+    expect(sent.filter((t) => t < 60_000)).toHaveLength(WIKIMEDIA_REQUESTS_PER_MINUTE);
+    expect(sent.filter((t) => t >= 60_000)).toHaveLength(30);
+  });
+
+  it("lets a Wikimedia client opt out with an infinite budget", async () => {
+    const client = new MediaWikiClient({ minDelayMs: 0, requestsPerMinute: Number.POSITIVE_INFINITY });
+    expect(await sentAt([client], 400)).toEqual(Array(400).fill(0));
+  });
+});
+
+describe("isWikimediaUrl", () => {
+  it("names Wikimedia's wikis and nobody else's", () => {
+    for (const url of [
+      "https://en.wikipedia.org/w/api.php",
+      "https://www.wikidata.org/w/api.php",
+      "https://commons.wikimedia.org/w/api.php",
+      "https://wikimedia.org/api/rest_v1/",
+    ]) {
+      expect(isWikimediaUrl(url)).toBe(true);
+    }
+    for (const url of [
+      "https://starwars.fandom.com/api.php",
+      "https://wiki.example.org/w/api.php",
+      "https://notwikipedia.org/w/api.php",
+      "https://wikipedia.org.example.com/w/api.php",
+      "not a url",
+    ]) {
+      expect(isWikimediaUrl(url)).toBe(false);
+    }
+  });
+});
+
+describe("the default User-Agent", () => {
+  afterEach(() => {
+    setDefaultUserAgent(undefined);
+    vi.unstubAllGlobals();
+  });
+
+  async function sentUserAgent(client: MediaWikiClient): Promise<string> {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(revisionsPage([1])));
+    vi.stubGlobal("fetch", fetchMock);
+    await client.fetchSections([1], 0);
+    return fetchMock.mock.calls[0][1].headers["User-Agent"];
+  }
+  const api = { apiUrl: "https://wiki.example/w/api.php", minDelayMs: 0 };
+
+  it("is Refract's own until one is set, and again once it is cleared", async () => {
+    expect(await sentUserAgent(new MediaWikiClient(api))).toBe(DEFAULT_USER_AGENT);
+    setDefaultUserAgent("MyTool/1.0 (https://example.org; me@example.org) Refract/9.9.9");
+    expect(defaultUserAgent()).toBe("MyTool/1.0 (https://example.org; me@example.org) Refract/9.9.9");
+    expect(await sentUserAgent(new MediaWikiClient(api))).toBe(
+      "MyTool/1.0 (https://example.org; me@example.org) Refract/9.9.9",
+    );
+    setDefaultUserAgent(undefined);
+    expect(await sentUserAgent(new MediaWikiClient(api))).toBe(DEFAULT_USER_AGENT);
+  });
+
+  it("gives way to a client's own", async () => {
+    setDefaultUserAgent("Default/1.0 (ops@example.org)");
+    expect(await sentUserAgent(new MediaWikiClient({ ...api, userAgent: "Mine/2.0 (me@example.org)" }))).toBe(
+      "Mine/2.0 (me@example.org)",
+    );
   });
 });

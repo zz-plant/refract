@@ -18,7 +18,7 @@ bun add @refract-org/ingestion
 
 All implement `RevisionSource`, so each composes with the analyzers the way the MediaWiki source does.
 
-- `MediaWikiClient` — MediaWiki API client with pagination, retry and error handling
+- `MediaWikiClient` — MediaWiki API client with pagination, retry and error handling; on Wikimedia's wikis, at most 180 requests a minute across every client in the process (`requestsPerMinute` sets a client's own)
 - `GitRevisionSource` — a file's `git log --follow`, each commit as a revision; `normalize: true` puts HTML and Markdown in the form the analyzers read
 - `SnapshotDirectorySource` — a directory of timestamped snapshot files (`.gz` decompressed), or an explicit list in memory; `normalize: true` as above
 - `WaybackRevisionSource` — a URL's Internet Archive captures, via the CDX server, rate-limited (250ms by default)
@@ -27,9 +27,11 @@ All implement `RevisionSource`, so each composes with the analyzers the way the 
 ### Utilities
 
 - `normalizeDocument`, `documentFormatOf` — HTML and Markdown text with headings as wikitext sections and markup dropped, deterministically
-- `RateLimiter` — configurable request throttling
+- `RateLimiter`, `MinuteBudget` — spacing between requests, and a requests-a-minute allowance several limiters can share
 - `WikimediaStreamClient` — live edit stream (EventStreams)
-- `MediaWikiApiError`, `retryAfterMs`, `DEFAULT_USER_AGENT` — error handling for API failures (`maxlag`, `ratelimited`, `readonly` are retried; anything else throws)
+- `MediaWikiApiError`, `retryAfterMs` — error handling for API failures (`maxlag`, `ratelimited`, `readonly` are retried; anything else throws)
+- `setDefaultUserAgent`, `defaultUserAgent`, `DEFAULT_USER_AGENT` — the `User-Agent` clients send when given none; set your deployment's name and contact once
+- `isWikimediaUrl`, `WIKIMEDIA_REQUESTS_PER_MINUTE` — which wikis share Wikimedia's rate limit, and the allowance kept to there
 
 ```ts
 import { GitRevisionSource, MediaWikiClient, RateLimiter } from "@refract-org/ingestion";

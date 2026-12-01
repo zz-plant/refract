@@ -9,6 +9,7 @@ import {
   wikidataEntityToEvents,
   wikidataStatementHistory,
 } from "../wikidata-mapper.js";
+import { DEFAULT_USER_AGENT } from "../wikimedia.js";
 
 describe("fetchWikidataId", () => {
   it("returns null when page has no Wikidata ID", async () => {
@@ -19,6 +20,19 @@ describe("fetchWikidataId", () => {
 
     const result = await fetchWikidataId("NoSuchPage");
     expect(result).toBeNull();
+  });
+
+  it("names itself to Wikipedia and Wikidata, which allow an unnamed client 10 requests a minute", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    globalThis.fetch = fetchMock;
+
+    await fetchWikidataId("Douglas_Adams");
+    await fetchWikidataEntity("Q42");
+
+    expect(fetchMock.mock.calls.map(([, init]) => init.headers["User-Agent"])).toEqual([
+      DEFAULT_USER_AGENT,
+      DEFAULT_USER_AGENT,
+    ]);
   });
 
   it("returns QID when pageprops contains wikibase_item", async () => {

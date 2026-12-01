@@ -24,7 +24,7 @@ refract analyze "Page" --api https://wiki.example.org/w/api.php --api-key "$MY_W
 
 The expanded value still appears in the process listing while the command runs.
 
-Two environment variables are read: `REFRACT_OAUTH_CLIENT_ID` and `REFRACT_OAUTH_CLIENT_SECRET`. When both are set they are sent as `X-OAuth-Client-Id` and `X-OAuth-Client-Secret` headers on every request.
+Three environment variables are read. `REFRACT_OAUTH_CLIENT_ID` and `REFRACT_OAUTH_CLIENT_SECRET`, when both are set, are sent as `X-OAuth-Client-Id` and `X-OAuth-Client-Secret` headers on every request. `REFRACT_USER_AGENT` (or `--user-agent`) is sent as the start of the `User-Agent` header on every request to a wiki, so a contact address put there reaches each wiki queried; it is not a credential.
 
 ### Inference provider auth (`refract classify --api-key`)
 

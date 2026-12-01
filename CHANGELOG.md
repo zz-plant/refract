@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **`--user-agent` and `REFRACT_USER_AGENT` say who is running Refract.** Wikimedia's User-Agent policy asks whoever runs a client to name it and give a contact, and the CLI had no way to: every copy, at every version, sent `Refract/0.1.0 (…; refract@nextconsensus.com)`, and `refract stream` sent `Refract/0.5.14` with no contact. The flag works on every command, before or after its name, and the flag wins over the variable. Refract sends what is given, then its own name and version: `MyTool/1.0 (https://example.org/mytool; me@example.org) Refract/0.10.0`. Without either it sends Refract's name and contact at the running version. Text outside printable ASCII is refused before any request. Library callers set the same default once with `setDefaultUserAgent(userAgent)`; a client's own `userAgent` option still wins, and `WikimediaStreamClient` takes one too.
+- **`MediaWikiClient` takes `requestsPerMinute`.** `MinuteBudget`, `isWikimediaUrl` and `WIKIMEDIA_REQUESTS_PER_MINUTE` are exported, and `RateLimiter` takes a budget as its second argument.
+
+### Changed
+- **On Wikimedia's wikis, at most 180 requests a minute.** Since 2026 Wikimedia allows a client named only by its User-Agent 200 requests a minute, counted across all its wikis and APIs. `MediaWikiClient` spaced requests 100 ms apart and nothing else, which allows 600 a minute. Clients of a Wikimedia wiki (`wikipedia.org`, `wikidata.org`, `wikimedia.org` and the sister projects) now share one allowance of 180 in any 60 seconds for the whole process, since two language editions spend the same limit. The 100 ms spacing is unchanged, so a run of up to 180 requests takes the 18 seconds it took before; a longer one waits for the next minute. Wikis elsewhere are paced as before. `requestsPerMinute` gives a client its own allowance (Wikimedia allows a signed-in established editor 2,000), and `Infinity` removes it.
+
+### Fixed
+- **A `429` that names no wait is retried after five seconds, not one.** Wikimedia asks for at least five when `Retry-After` is absent.
+- **`fetchWikidataId` and `fetchWikidataEntity` name themselves.** They sent no `User-Agent`, which leaves the runtime's own (`node`, `Bun/1.x`): no name or contact, and Wikimedia allows a client it cannot identify 10 requests a minute. They send the default User-Agent now.
+
 ## 0.10.0 (2026-12-01)
 
 ### Added
