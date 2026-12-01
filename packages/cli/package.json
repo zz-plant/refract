@@ -30,8 +30,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@refract-org/mcp": "^0.1.7",
-    "@refract-org/ingestion": "^0.6.0",
+    "@refract-org/mcp": "^0.1.8",
+    "@refract-org/ingestion": "^0.7.0",
     "@refract-org/analyzers": "^0.8.0",
     "@refract-org/evidence-graph": "^0.5.7",
     "commander": "^12.0.0"
