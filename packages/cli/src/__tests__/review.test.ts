@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Revision } from "@refract-org/evidence-graph";
@@ -176,5 +176,37 @@ describe("source review", () => {
     const report = await observe({ from: 1 });
     expect(report.pages[0].status).toBe("incomplete");
     expect(report.pages[0].entries).toEqual([]);
+  });
+  it("writes the state once a run, and not at all when no source changed", async () => {
+    const titles = ["Library", "Museum", "Archive"];
+    const written = () => statSync(join(dir, "state.json")).ino;
+    await observeReview(titles, { ...options(), from: 1 });
+    expect(Object.keys(state().sources)).toHaveLength(3);
+    // A rewrite renames a new file into place, so the inode says whether one happened.
+    const first = written();
+    const before = readFileSync(join(dir, "state.json"), "utf8");
+    await observeReview(titles, options());
+    expect(written()).toBe(first);
+    expect(readFileSync(join(dir, "state.json"), "utf8")).toBe(before);
+    // A new revision is new pending text for every page here, and one write holds all three.
+    history.push(rev(3, text.replace("six", "nine")));
+    await observeReview(titles, options());
+    expect(written()).not.toBe(first);
+    expect(Object.values(state().sources).map((s) => (s as { fetchedRevisionId: number }).fetchedRevisionId)).toEqual([
+      3, 3, 3,
+    ]);
+  });
+  it("keeps what earlier pages fetched when a later page stops the run", async () => {
+    await observeReview(["Museum"], { ...options(), from: 1 });
+    const museum = await observeReview(["Museum"], options());
+    await acknowledgeReview(museum.reportId, dir);
+    history.push(rev(3, text.replace("six", "nine")));
+    // Library is fetched and saved; Museum's acknowledged baseline then refuses --from.
+    await expect(observeReview(["Library", "Museum"], { ...options(), from: 1 })).rejects.toThrow(
+      /--from cannot replace/,
+    );
+    const saved = Object.values(state().sources) as Array<{ fetchedRevisionId: number; pendingRevisions: unknown[] }>;
+    expect(saved).toHaveLength(2);
+    expect(saved.some((s) => s.fetchedRevisionId === 3 && s.pendingRevisions.length === 3)).toBe(true);
   });
 });

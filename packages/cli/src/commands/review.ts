@@ -137,121 +137,131 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
   return withReviewLock(dir, async () => {
     const state = readState(dir);
     const pages: ReviewPage[] = [];
-    for (const title of unique) {
-      const source = sourceFor(title, options.sample ? "https://example.org/w/api.php" : options.apiUrl);
-      if (options.sample) {
-        source.kind = "fictional_sample";
-        source.key = hash([source.apiUrl, title, source.kind]);
-      }
-      const prior = state.sources[source.key];
-      const reviewed = prior?.reviewedRevisionId ?? null;
-      const baseline = reviewed ?? options.from ?? prior?.baselineRevisionId ?? null;
-      if (reviewed !== null && options.from !== undefined && options.from !== reviewed) {
-        throw new Error(
-          "--from cannot replace an acknowledged review baseline. Use a separate --state-dir to inspect another range.",
-        );
-      }
-      const page: ReviewPage = {
-        source,
-        reviewedRevisionId: reviewed,
-        baselineRevisionId: baseline,
-        fetchedRevisionId: prior?.fetchedRevisionId ?? null,
-        latestRevisionId: null,
-        status: "error",
-        coverage: describeCoverage([]),
-        inputRevisions: [],
-        entries: [],
-      };
-      try {
-        const client = new MediaWikiClient({ apiUrl: source.apiUrl, auth: options.auth });
-        const sample = onboardingRevisions.map((r) => ({ ...r, parentId: r.revId - 1, contentAvailable: true }));
-        const heads = options.sample
-          ? [sample.at(-1)]
-          : await client.fetchRevisions(title, { direction: "older", limit: 1 });
-        const head = heads[0];
-        if (!head) throw new Error("No visible revisions found for this page.");
-        source.pageId = head.pageId;
-        page.latestRevisionId = head.revId;
-        let revisions: Revision[];
-        if (baseline === null) revisions = [head];
-        else {
-          const pending = prior?.baselineRevisionId === baseline ? prior.pendingRevisions : [];
-          const pendingEnd = pending.at(-1);
-          const reusable =
-            !!pendingEnd &&
-            pending.length &&
-            pending[0].revId === baseline &&
-            pending.every((r) => r.contentAvailable !== false) &&
-            describeCoverage(pending).missingRevisionIds.length === 0 &&
-            pending.slice(1).every((r) => r.parentId !== undefined) &&
-            pendingEnd.revId <= head.revId;
-          const start = reusable && pendingEnd ? pendingEnd.revId : baseline;
-          const delta =
-            start === head.revId
-              ? [head]
-              : options.sample
-                ? sample.filter((r) => r.revId >= start && r.revId <= head.revId).slice(0, limit + 1)
-                : await client.fetchRevisions(title, {
-                    direction: "newer",
-                    startRevId: start,
-                    endRevId: head.revId,
-                    limit: limit + 1,
-                  });
-          const byId = new Map<number, Revision>();
-          if (reusable) for (const r of pending) byId.set(r.revId, r);
-          for (const r of delta) byId.set(r.revId, r);
-          revisions = [...byId.values()].sort((a, b) => a.revId - b.revId);
+    // The state holds every source's pending revisions with their text. It was written whole
+    // after each page, so a run over 30 pages wrote all 30 pages' text 30 times, changed or not.
+    // It is written once, when the pages are done or a later page throws, and only if a source's
+    // saved state differs from what was read.
+    let stateChanged = false;
+    try {
+      for (const title of unique) {
+        const source = sourceFor(title, options.sample ? "https://example.org/w/api.php" : options.apiUrl);
+        if (options.sample) {
+          source.kind = "fictional_sample";
+          source.key = hash([source.apiUrl, title, source.kind]);
         }
-        const last = revisions.at(-1);
-        page.inputRevisions = revisions;
-        page.fetchedRevisionId = last?.revId ?? null;
-        const truncated = !!last && last.revId !== head.revId;
-        page.coverage = describeCoverage(
-          revisions,
-          { fromRevisionId: baseline ?? head.revId, toRevisionId: head.revId },
-          truncated,
-        );
-        const unknown = revisions.slice(1).some((r) => r.parentId === undefined);
-        if (baseline === null && head.contentAvailable !== false) {
-          page.coverage.status = "complete";
-          page.coverage.notes = ["Initial baseline only. Earlier history has not been reviewed."];
-          page.status = "baseline_required";
-        } else if (page.coverage.status === "partial" || unknown || !last) page.status = "incomplete";
-        else if (revisions.length === 1 && revisions[0].revId === baseline && baseline === head.revId) {
-          page.coverage.status = "complete";
-          page.coverage.notes = ["The source is still at the selected baseline; there are no newer revisions."];
-          page.status = "no_changes";
-        } else page.status = "pending";
-        // All filters are a view over a saved, unfiltered report.
-        const events = annotateEvents(
-          contiguousRevisionGroups(revisions).flatMap((group) => buildRevisionEvents(group, { depth: "detailed" })),
-        );
-        const entries = new Map<string, ReviewEntry>();
-        for (const event of events) {
-          const observationId = event.eventId ?? createEventIdentity(event);
-          const entryId = hash([source.key, observationId]);
-          entries.set(entryId, {
-            ...event,
-            eventId: observationId,
-            entryId,
-            source,
-            revisionLinks: revisionLinks(source.apiUrl, event.fromRevisionId, event.toRevisionId),
-          });
+        const prior = state.sources[source.key];
+        const reviewed = prior?.reviewedRevisionId ?? null;
+        const baseline = reviewed ?? options.from ?? prior?.baselineRevisionId ?? null;
+        if (reviewed !== null && options.from !== undefined && options.from !== reviewed) {
+          throw new Error(
+            "--from cannot replace an acknowledged review baseline. Use a separate --state-dir to inspect another range.",
+          );
         }
-        page.entries = [...entries.values()];
-        if (page.status === "pending" && !page.entries.length) page.status = "no_changes";
-        state.sources[source.key] = {
+        const page: ReviewPage = {
+          source,
           reviewedRevisionId: reviewed,
-          fetchedRevisionId: page.fetchedRevisionId,
           baselineRevisionId: baseline,
-          pendingRevisions: revisions,
+          fetchedRevisionId: prior?.fetchedRevisionId ?? null,
+          latestRevisionId: null,
+          status: "error",
+          coverage: describeCoverage([]),
+          inputRevisions: [],
+          entries: [],
         };
-        atomicWrite(join(dir, "state.json"), state);
-      } catch (error) {
-        page.status = "error";
-        page.error = (error as Error).message;
+        try {
+          const client = new MediaWikiClient({ apiUrl: source.apiUrl, auth: options.auth });
+          const sample = onboardingRevisions.map((r) => ({ ...r, parentId: r.revId - 1, contentAvailable: true }));
+          const heads = options.sample
+            ? [sample.at(-1)]
+            : await client.fetchRevisions(title, { direction: "older", limit: 1 });
+          const head = heads[0];
+          if (!head) throw new Error("No visible revisions found for this page.");
+          source.pageId = head.pageId;
+          page.latestRevisionId = head.revId;
+          let revisions: Revision[];
+          if (baseline === null) revisions = [head];
+          else {
+            const pending = prior?.baselineRevisionId === baseline ? prior.pendingRevisions : [];
+            const pendingEnd = pending.at(-1);
+            const reusable =
+              !!pendingEnd &&
+              pending.length &&
+              pending[0].revId === baseline &&
+              pending.every((r) => r.contentAvailable !== false) &&
+              describeCoverage(pending).missingRevisionIds.length === 0 &&
+              pending.slice(1).every((r) => r.parentId !== undefined) &&
+              pendingEnd.revId <= head.revId;
+            const start = reusable && pendingEnd ? pendingEnd.revId : baseline;
+            const delta =
+              start === head.revId
+                ? [head]
+                : options.sample
+                  ? sample.filter((r) => r.revId >= start && r.revId <= head.revId).slice(0, limit + 1)
+                  : await client.fetchRevisions(title, {
+                      direction: "newer",
+                      startRevId: start,
+                      endRevId: head.revId,
+                      limit: limit + 1,
+                    });
+            const byId = new Map<number, Revision>();
+            if (reusable) for (const r of pending) byId.set(r.revId, r);
+            for (const r of delta) byId.set(r.revId, r);
+            revisions = [...byId.values()].sort((a, b) => a.revId - b.revId);
+          }
+          const last = revisions.at(-1);
+          page.inputRevisions = revisions;
+          page.fetchedRevisionId = last?.revId ?? null;
+          const truncated = !!last && last.revId !== head.revId;
+          page.coverage = describeCoverage(
+            revisions,
+            { fromRevisionId: baseline ?? head.revId, toRevisionId: head.revId },
+            truncated,
+          );
+          const unknown = revisions.slice(1).some((r) => r.parentId === undefined);
+          if (baseline === null && head.contentAvailable !== false) {
+            page.coverage.status = "complete";
+            page.coverage.notes = ["Initial baseline only. Earlier history has not been reviewed."];
+            page.status = "baseline_required";
+          } else if (page.coverage.status === "partial" || unknown || !last) page.status = "incomplete";
+          else if (revisions.length === 1 && revisions[0].revId === baseline && baseline === head.revId) {
+            page.coverage.status = "complete";
+            page.coverage.notes = ["The source is still at the selected baseline; there are no newer revisions."];
+            page.status = "no_changes";
+          } else page.status = "pending";
+          // All filters are a view over a saved, unfiltered report.
+          const events = annotateEvents(
+            contiguousRevisionGroups(revisions).flatMap((group) => buildRevisionEvents(group, { depth: "detailed" })),
+          );
+          const entries = new Map<string, ReviewEntry>();
+          for (const event of events) {
+            const observationId = event.eventId ?? createEventIdentity(event);
+            const entryId = hash([source.key, observationId]);
+            entries.set(entryId, {
+              ...event,
+              eventId: observationId,
+              entryId,
+              source,
+              revisionLinks: revisionLinks(source.apiUrl, event.fromRevisionId, event.toRevisionId),
+            });
+          }
+          page.entries = [...entries.values()];
+          if (page.status === "pending" && !page.entries.length) page.status = "no_changes";
+          const next = {
+            reviewedRevisionId: reviewed,
+            fetchedRevisionId: page.fetchedRevisionId,
+            baselineRevisionId: baseline,
+            pendingRevisions: revisions,
+          };
+          if (!prior || JSON.stringify(prior) !== JSON.stringify(next)) stateChanged = true;
+          state.sources[source.key] = next;
+        } catch (error) {
+          page.status = "error";
+          page.error = (error as Error).message;
+        }
+        pages.push(page);
       }
-      pages.push(page);
+    } finally {
+      if (stateChanged) atomicWrite(join(dir, "state.json"), state);
     }
     const data = {
       format: "refract-review/v1" as const,
