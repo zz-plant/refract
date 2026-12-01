@@ -1,5 +1,20 @@
 // Revision and diff — raw Wikipedia data types
 
+/**
+ * The kind of account that made a revision: a registered account, a logged-out
+ * edit shown by its IP address, a temporary account (what a logged-out edit
+ * makes on wikis that no longer show IPs), or an account in the wiki's bot
+ * group. It says nothing about who the editor is, and the account's name is
+ * never carried with it.
+ */
+export type ActorClass = "registered" | "ip" | "temporary" | "bot";
+
+/**
+ * How old the account was when it made the revision, in steps coarse enough
+ * not to single an account out: less than a day, a week, or 30 days, or older.
+ */
+export type AccountAge = "under_a_day" | "under_a_week" | "under_a_month" | "older";
+
 export interface Revision {
   revId: number;
   parentId?: number; // Source parent when available
@@ -12,6 +27,10 @@ export interface Revision {
   content: string; // Full wikitext
   size: number; // Bytes
   minor: boolean;
+  /** The kind of account that made it, when known. See ActorClass. */
+  actorClass?: ActorClass;
+  /** That account's age at the edit, when known; never for an IP edit. See AccountAge. */
+  accountAge?: AccountAge;
 }
 
 export interface DiffResult {

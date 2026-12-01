@@ -121,6 +121,7 @@ export interface RevisionOptions {
   endRevId?: number;
 }
 
+export { accountAgeAt, classifyListedUser, isIpAddress, type ListedUser } from "./account-class.js";
 export { type DocumentFormat, documentFormatOf, normalizeDocument } from "./document-format.js";
 export { GitRevisionSource, type GitRevisionSourceOptions } from "./git-source.js";
 export {

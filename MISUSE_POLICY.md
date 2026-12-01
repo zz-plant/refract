@@ -4,7 +4,7 @@ This tool is designed to help researchers, journalists, and analysts understand 
 
 ## Prohibited Uses
 
-1. **Editor targeting** — Do not use this tool to identify, track across unrelated sessions, dox, harass, or retaliate against individual Wikipedia editors. While the tool may emit run-scoped pseudonymous actor labels (e.g., `Actor_1`, `Actor_2` or salted session hashes) and aggregate cohort cardinality counts to measure revert loops or single-account edit bursts within an analysis window, it strips raw usernames and must never be used for personal surveillance or doxxing.
+1. **Editor targeting** — Do not use this tool to identify, track across unrelated sessions, dox, harass, or retaliate against individual Wikipedia editors. While the tool may emit run-scoped pseudonymous actor labels (e.g., `Actor_1`, `Actor_2` or salted session hashes) and aggregate cohort cardinality counts to measure revert loops or single-account edit bursts within an analysis window, and the kind of account behind an edit (registered, IP, temporary or bot) with its age in coarse steps, it strips raw usernames and IP addresses, reads nothing about an account's activity on other pages, and must never be used for personal surveillance or doxxing.
 
 2. **Truth adjudication** — Do not present this tool's output as a determination that a Wikipedia claim is "true" or "false." The tool shows what changed, what held, what structural category a cited source belongs to (e.g., academic DOI, intergovernmental/UN, NGO, news), and what sources supported each state. It does not evaluate factual accuracy.
 

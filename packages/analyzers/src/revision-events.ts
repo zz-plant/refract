@@ -1,4 +1,11 @@
-import type { DeterministicFact, EvidenceEvent, EvidenceLayer, Revision, Section } from "@refract-org/evidence-graph";
+import type {
+  ActorCohortSummary,
+  DeterministicFact,
+  EvidenceEvent,
+  EvidenceLayer,
+  Revision,
+  Section,
+} from "@refract-org/evidence-graph";
 import { EVENT_SCHEMA_VERSION, redactEditorIdentity } from "@refract-org/evidence-graph";
 import { diffCategories, extractCategories } from "./category-tracker.js";
 import {
@@ -767,9 +774,20 @@ export function buildActorSessionPseudonyms(revisions: readonly Revision[]): Map
   return pseudonyms;
 }
 
+/** A revision's account class and age, as actorCohort carries them. */
+function accountFacts(rev: Revision): Pick<ActorCohortSummary, "actorClass" | "accountAge"> {
+  return {
+    ...(rev.actorClass ? { actorClass: rev.actorClass } : {}),
+    ...(rev.accountAge ? { accountAge: rev.accountAge } : {}),
+  };
+}
+
 /**
  * Attach privacy-preserving `actorCohort` metadata to events when the input revisions
  * carry editor identifiers (`Revision.user`). Never modifies `deterministicFacts` or `eventId`.
+ * Where a revision carries `actorClass` and `accountAge`, the target revision's are
+ * attached too, and a revert's prior revision's as `revertedActorClass` and
+ * `revertedAccountAge`; cluster events carry neither. No name is attached.
  */
 export function annotateActorCohorts(events: EvidenceEvent[], revisions: readonly Revision[]): EvidenceEvent[] {
   const pseudonyms = buildActorSessionPseudonyms(revisions);
@@ -813,15 +831,23 @@ export function annotateActorCohorts(events: EvidenceEvent[], revisions: readonl
         ...(fromPseudonym ? { revertedActorPseudonym: fromPseudonym } : {}),
         distinctActors: distinct.size,
         singleActor: distinct.size === 1 && actorPseudonym !== undefined && actorPseudonym === fromPseudonym,
+        ...(toRev?.user ? accountFacts(toRev) : {}),
+        ...(fromRev?.user
+          ? {
+              ...(fromRev.actorClass ? { revertedActorClass: fromRev.actorClass } : {}),
+              ...(fromRev.accountAge ? { revertedAccountAge: fromRev.accountAge } : {}),
+            }
+          : {}),
       };
       continue;
     }
 
-    if (actorPseudonym) {
+    if (actorPseudonym && toRev) {
       event.actorCohort = {
         actorPseudonym,
         distinctActors: 1,
         singleActor: true,
+        ...accountFacts(toRev),
       };
     }
   }

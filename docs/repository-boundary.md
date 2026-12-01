@@ -11,6 +11,7 @@ belongs in downstream applications.
 - Deterministic extraction of what changed between revisions, including multilingual text and certainty/hedging markers (e.g., English and Arabic).
 - Provenance records for claims, sources (including structural source categories such as academic DOIs, intergovernmental/UN, NGO/civil-society reports, and news media), page structure, links, categories, templates, talk-page references, and page moves.
 - Privacy-preserving actor cohort and session pseudonym observations (run-scoped pseudonymous actor labels and unique actor counts on revert loops and edit clusters, without exposing raw editor identities).
+- The kind of account behind an edit — registered, IP, temporary or bot — and the account's age at the edit in coarse steps (under a day, a week or 30 days, or older), from the revision's own flags and one `list=users` lookup of each account's groups and registration date. Never the account's name or IP address, and nothing about the account's activity on any other page: no edit counts, no contributions.
 - Cross-wiki and cross-language citation and identifier comparison (comparing shared URLs, DOIs, ISBNs, and domains across language editions).
 - Claim-state timelines under deterministic identity and text-matching rules, with support for user-supplied external timeline context markers in downstream viewers.
 - Replay manifests and verification bundles for checking hash and proof consistency.
@@ -24,6 +25,7 @@ belongs in downstream applications.
   routing, authority-weighting, clinical source ranking, bitemporal gap
   detection, claim-context mapping, and review workflow triggers.
 - Claims that Refract determines truth, predicts external events, or doxxes/tracks individual editors across wikis.
+- Who made an edit: an editor's name or IP address in an event, a lookup of what an account did elsewhere, or anything that links one account's edits across pages or runs. The pseudonyms are run-scoped, and the account facts above are a class and an age band, so that the pattern behind a change (one new account, a run of temporary accounts, a bot) can be seen without the person.
 - Model-assisted interpretation, recommendations, and domain-specific judgments.
 - Guarantees of complete history, source authenticity, or semantic identity through
   arbitrary rewrites based only on revision diffs and bundle hashes.

@@ -82,6 +82,17 @@ export async function fetchRevisionsWithCache(
       revisions = await client.fetchRevisions(pageTitle, options);
       if (useCache && !apiUrl && revisions.length) await saveRevisions(revisions, cacheDir);
     }
+    // The kind of account behind each revision and its age at the edit, from one
+    // list=users request per 50 accounts; never a name. It reaches events only as
+    // actorCohort metadata, so their IDs do not depend on it, and without it the
+    // analysis stands: the events carry what the revisions' own flags said.
+    if (!source && revisions.length > 0) {
+      try {
+        revisions = await client.annotateAccountClasses(revisions);
+      } catch (err) {
+        console.error(`Account classes unavailable: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
     progress.land();
   } catch (err) {
     progress.stop();

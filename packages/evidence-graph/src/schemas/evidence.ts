@@ -1,5 +1,7 @@
 // Evidence event — what happened at a revision boundary
 
+import type { AccountAge, ActorClass } from "./revision.js";
+
 /** Current event schema version. Bump when EventType gains or loses members. */
 export const EVENT_SCHEMA_VERSION = "0.5.0";
 
@@ -124,6 +126,17 @@ export interface ActorCohortSummary {
   singleActor?: boolean;
   /** Ephemeral pseudonymous actor label of the prior revision in a revert pair */
   revertedActorPseudonym?: string;
+  /**
+   * The kind of account that made the target revision, when known: registered,
+   * ip, temporary or bot. Never the account's name. Absent on cluster events.
+   */
+  actorClass?: ActorClass;
+  /** That account's age when it made the target revision, in coarse steps; never for an IP edit. */
+  accountAge?: AccountAge;
+  /** The kind of account that made the prior revision in a revert pair, when known. */
+  revertedActorClass?: ActorClass;
+  /** That account's age when it made the prior revision in a revert pair. */
+  revertedAccountAge?: AccountAge;
 }
 
 /**
