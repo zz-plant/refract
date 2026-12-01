@@ -17,6 +17,7 @@ jobs:
 
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - run: bun run check:api
       - run: bun x biome ci packages/
       - run: bun run typecheck
       - run: bun run check:boundaries
