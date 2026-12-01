@@ -31,9 +31,9 @@
   },
   "dependencies": {
     "@refract-org/mcp": "^0.1.8",
-    "@refract-org/ingestion": "^0.7.0",
+    "@refract-org/ingestion": "^0.7.1",
     "@refract-org/analyzers": "^0.8.0",
-    "@refract-org/evidence-graph": "^0.5.7",
+    "@refract-org/evidence-graph": "^0.5.8",
     "commander": "^12.0.0"
   },
   "optionalDependencies": {
