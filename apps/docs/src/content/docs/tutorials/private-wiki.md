@@ -79,8 +79,22 @@ refract analyze "Enterprise_Page" \
   --api-key "oauth2-access-token"
 ```
 
-The OAuth2 flow itself (obtaining the token) is outside Refract's scope. Once you
-have an access token, pass it as `--api-key`. Refract sends it as a bearer token.
+Refract sends the token as a bearer token. A token you fetched yourself expires when
+the wiki says it does; Refract does not renew it.
+
+For a wiki with the OAuth extension, Refract can fetch and renew the token itself.
+Register a consumer for the client-credentials flow, then set its ID and secret
+(after 0.10.0):
+
+```bash
+export REFRACT_WIKI_CLIENT_ID=...
+export REFRACT_WIKI_CLIENT_SECRET=...
+refract analyze "Enterprise_Page" --api https://enterprise.wiki.example.com/w/api.php
+```
+
+The token comes from the `rest.php/oauth2/access_token` beside the wiki's `api.php`. Set
+`REFRACT_WIKI_TOKEN_URL` when it is somewhere else, such as a wiki farm's central wiki.
+The token is sent only to the host that issued it.
 
 ## Step 5: Verify the connection
 

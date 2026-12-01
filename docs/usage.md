@@ -109,6 +109,7 @@ For an instance that expects authentication, add the appropriate credentials:
 | Bearer token | `--api-key TOKEN` |
 | Basic auth | `--api-user USER --api-password PASSWORD` |
 | Gateway client headers | `REFRACT_OAUTH_CLIENT_ID` and `REFRACT_OAUTH_CLIENT_SECRET` environment variables |
+| OAuth 2 client credentials | `REFRACT_WIKI_CLIENT_ID` and `REFRACT_WIKI_CLIENT_SECRET` environment variables; `REFRACT_WIKI_TOKEN_URL` when the token endpoint is not the `rest.php` beside the wiki's `api.php` |
 
 On Wikimedia's wikis, also say who is running Refract: `--user-agent "MyTool/1.0
 (https://example.org/mytool; me@example.org)"` or the `REFRACT_USER_AGENT` environment
@@ -119,6 +120,33 @@ asks for it, and Refract keeps to 180 requests a minute there, under the 200
 The client-header option sends custom headers; it does not perform an OAuth
 login flow. Set those variables only for the wiki that expects them. CLI
 credentials can appear in process listings; see [security considerations](./security.md).
+
+## Signing in to Wikimedia
+
+Wikimedia allows a client named only by its User-Agent 200 requests a minute, and a
+signed-in established editor 2,000 ([rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)).
+A token pasted into `--api-key` does not count as signed in there. An OAuth 2 consumer
+does:
+
+1. Register one at [Special:OAuthConsumerRegistration](https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose/oauth2)
+   on Meta-Wiki, choosing **Client credentials** as the OAuth 2 flow. Refract only reads, so it needs no
+   extra grants.
+2. Put the ID and secret it gives you in the environment:
+
+   ```bash
+   export REFRACT_WIKI_CLIENT_ID=...
+   export REFRACT_WIKI_CLIENT_SECRET=...
+   ```
+
+3. Run Refract as before. It fetches a four-hour access token from Meta-Wiki, sends it on
+   each request to a Wikimedia wiki and renews it.
+
+Refract still sends 180 requests a minute. If your account is allowed more, say how many:
+`--requests-per-minute 1800` or `REFRACT_REQUESTS_PER_MINUTE`. A new account is allowed
+200 signed in, the same as signed out.
+
+The consumer is used on Wikimedia's wikis only. With it set, a run against another wiki
+sends that wiki neither the secret nor the token.
 
 ## Versioned text you already own
 

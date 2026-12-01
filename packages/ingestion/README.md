@@ -31,7 +31,8 @@ All implement `RevisionSource`, so each composes with the analyzers the way the 
 - `WikimediaStreamClient` — live edit stream (EventStreams)
 - `MediaWikiApiError`, `retryAfterMs` — error handling for API failures (`maxlag`, `ratelimited`, `readonly` are retried; anything else throws)
 - `setDefaultUserAgent`, `defaultUserAgent`, `DEFAULT_USER_AGENT` — the `User-Agent` clients send when given none; set your deployment's name and contact once
-- `isWikimediaUrl`, `WIKIMEDIA_REQUESTS_PER_MINUTE` — which wikis share Wikimedia's rate limit, and the allowance kept to there
+- `isWikimediaUrl`, `WIKIMEDIA_REQUESTS_PER_MINUTE`, `setWikimediaRequestsPerMinute` — which wikis share Wikimedia's rate limit, the allowance kept to there, and how to raise it for an account allowed more
+- `ClientCredentialsGrant`, `setDefaultClientCredentials`, `tokenUrlFor`, `tokenBelongsOn`, `WIKIMEDIA_TOKEN_URL` — OAuth 2 client-credentials sign-in: `auth: { clientCredentials: { clientId, clientSecret } }` on `MediaWikiClient` fetches and renews a short-lived token, sent only to the wiki that issued it
 
 ```ts
 import { GitRevisionSource, MediaWikiClient, RateLimiter } from "@refract-org/ingestion";

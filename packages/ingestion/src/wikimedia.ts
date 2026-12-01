@@ -63,3 +63,13 @@ export function isWikimediaUrl(url: string): boolean {
  * requests across its sites, so two clients on two language editions spend the same allowance.
  */
 export const wikimediaBudget = new MinuteBudget(WIKIMEDIA_REQUESTS_PER_MINUTE);
+
+/**
+ * Sets the requests a minute that clients of Wikimedia's wikis share, for an operator Wikimedia
+ * allows more than a client named only by its User-Agent: 2,000 for a signed-in established editor.
+ * `undefined` restores WIKIMEDIA_REQUESTS_PER_MINUTE. A client given its own `requestsPerMinute` is
+ * unaffected.
+ */
+export function setWikimediaRequestsPerMinute(perMinute: number | undefined): void {
+  wikimediaBudget.perMinute = perMinute ?? WIKIMEDIA_REQUESTS_PER_MINUTE;
+}

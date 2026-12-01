@@ -12,6 +12,12 @@ arguments. For a gateway that supports the client-header method, Refract reads
 environment. That method requires a compatible gateway; it is not a substitute
 for bearer authentication on an arbitrary wiki.
 
+An OAuth 2 consumer is read from `REFRACT_WIKI_CLIENT_ID` and
+`REFRACT_WIKI_CLIENT_SECRET`, with no flag. The secret is posted only to the
+wiki's token endpoint. The access token it returns is held in memory for the
+run and sent only to the wiki that issued it: a Wikimedia consumer's token goes
+to Wikimedia's wikis and to no other `--api`.
+
 ## Local storage
 
 When using `--cache`, revision content is persisted to `~/.wikihistory/refract.db` (SQLite). This file contains full wikitext from every revision fetched. If you analyze private wikis, this database becomes a local copy of private content.

@@ -39,7 +39,7 @@ refract analyze "Page" \
   --api-key <token>
 ```
 
-Supported auth methods: bearer token (`--api-key`) and basic auth (`--api-user` + `--api-password`). An OAuth2 access token obtained elsewhere is passed as `--api-key`. `refract diff` takes no auth flags.
+Supported auth methods: bearer token (`--api-key`) and basic auth (`--api-user` + `--api-password`). An OAuth2 access token obtained elsewhere is passed as `--api-key`; with `REFRACT_WIKI_CLIENT_ID` and `REFRACT_WIKI_CLIENT_SECRET` set, Refract fetches and renews one itself. `refract diff` takes no auth flags.
 
 ## Cache issues
 
@@ -111,7 +111,9 @@ The limits Refract keeps to are under [Rate limits](#rate-limits) above. Library
 set them on `MediaWikiClient`: `minDelayMs` for the spacing, and `requestsPerMinute` for
 the minute's allowance, which defaults to 180 shared by every client of a Wikimedia wiki
 and to none elsewhere. A client signed in as an account Wikimedia allows more (2,000 a minute for an
-established editor) can raise it. `maxlag`
+established editor) can raise it: `auth: { clientCredentials }` signs in, and the CLI
+reads the consumer from `REFRACT_WIKI_CLIENT_ID` and `REFRACT_WIKI_CLIENT_SECRET` and the
+rate from `--requests-per-minute`. `maxlag`
 is a parameter a client chooses to send; the CLI does not send it, and library users can
 set it on `MediaWikiClient` (`@refract-org/ingestion` 0.3.2+). For non-Wikipedia MediaWiki
 instances, rate limits vary. If you hit 429 errors consistently, increase poll intervals

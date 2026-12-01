@@ -1,5 +1,12 @@
 import type { ActorClass, DiffLine, DiffResult, Revision } from "@refract-org/evidence-graph";
 import { accountAgeAt, classifyListedUser, isIpAddress, type ListedUser, USERS_PER_REQUEST } from "./account-class.js";
+import {
+  type ClientCredentialsGrant,
+  defaultClientCredentials,
+  grantFor,
+  tokenBelongsOn,
+  tokenUrlFor,
+} from "./client-credentials.js";
 import type {
   AuthConfig,
   DiffFetcher,
@@ -229,6 +236,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
   private userAgent: string;
   private apiUrl: string;
   private auth?: AuthConfig;
+  private grant?: ClientCredentialsGrant;
   private maxlag?: number;
 
   /**
@@ -246,6 +254,13 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
    *   no such limit. A number gives this client a budget of its own, for a
    *   wiki with a different allowance or a signed-in account Wikimedia
    *   allows more; Infinity removes the limit.
+   * @param options.auth  Credentials for the wiki. `clientCredentials` signs
+   *   in with OAuth 2's client-credentials flow: the client fetches a
+   *   short-lived token and renews it, and Wikimedia counts its requests as
+   *   that account's. They are used only on the wiki that issues the token
+   *   (any Wikimedia wiki for Wikimedia's), and take the place of `apiKey`
+   *   there; on any other wiki they are left out and nothing is sent.
+   *   Without them, the ones set with setDefaultClientCredentials.
    */
   constructor(options?: {
     apiUrl?: string;
@@ -265,6 +280,9 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
           : undefined;
     this.rateLimiter = new RateLimiter(options?.minDelayMs ?? 100, budget);
     this.auth = options?.auth;
+    const credentials = options?.auth?.clientCredentials ?? defaultClientCredentials();
+    const tokenUrl = credentials && tokenUrlFor(this.apiUrl, credentials.tokenUrl);
+    if (credentials && tokenUrl && tokenBelongsOn(this.apiUrl, tokenUrl)) this.grant = grantFor(credentials, tokenUrl);
     this.maxlag = options?.maxlag;
   }
 
@@ -625,7 +643,10 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
   }
 
   private async fetch(url: string, retries = MAX_ATTEMPTS): Promise<Response> {
+    let renewed = false;
     for (let attempt = 0; attempt < retries; attempt++) {
+      // Before the rate limiter, so the wait for a token is not a slot spent.
+      const token = await this.grant?.accessToken();
       await this.rateLimiter.acquire();
       const headers: Record<string, string> = {
         "User-Agent": this.userAgent,
@@ -633,7 +654,9 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
         "Accept-Encoding": "gzip",
       };
 
-      if (this.auth?.apiKey) {
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      } else if (this.auth?.apiKey) {
         headers.Authorization = `Bearer ${this.auth.apiKey}`;
       } else if (this.auth?.apiUser && this.auth?.apiPassword) {
         const encoded = btoa(`${this.auth.apiUser}:${this.auth.apiPassword}`);
@@ -666,6 +689,14 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
       }
 
       if (response.ok) return response;
+
+      // A token the wiki no longer accepts (revoked, or expired early): ask for a new one, once.
+      if (response.status === 401 && token && this.grant && !renewed) {
+        renewed = true;
+        this.grant.invalidate(token);
+        attempt--;
+        continue;
+      }
 
       if ((response.status === 429 || response.status >= 500) && attempt < retries - 1) {
         // Honour the server's Retry-After on a 503 as well as a 429; Wikimedia

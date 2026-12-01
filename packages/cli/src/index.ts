@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import type { InferenceBoundary } from "@refract-org/evidence-graph";
-import { type AuthConfig, DEFAULT_USER_AGENT, setDefaultUserAgent } from "@refract-org/ingestion";
+import {
+  type AuthConfig,
+  type ClientCredentials,
+  DEFAULT_USER_AGENT,
+  setDefaultClientCredentials,
+  setDefaultUserAgent,
+  setWikimediaRequestsPerMinute,
+} from "@refract-org/ingestion";
 import { Argument, Command, Option } from "commander";
 import { buildConfig, buildObservationReport, runAnalyze } from "./commands/analyze.js";
 import { readPagesFile } from "./commands/batch.js";
@@ -80,6 +87,32 @@ export function cliUserAgent(operator: string | undefined): string {
   return `${named} Refract/${REFRACT_VERSION}`;
 }
 
+/**
+ * The OAuth 2 consumer to sign in with, from REFRACT_WIKI_CLIENT_ID and REFRACT_WIKI_CLIENT_SECRET,
+ * with REFRACT_WIKI_TOKEN_URL for a wiki that is not Wikimedia's. Read from the environment only: a
+ * flag would put the secret in the process listing. Undefined unless both the ID and the secret are set.
+ */
+export function clientCredentialsFromEnv(env: NodeJS.ProcessEnv = process.env): ClientCredentials | undefined {
+  const clientId = env.REFRACT_WIKI_CLIENT_ID?.trim();
+  const clientSecret = env.REFRACT_WIKI_CLIENT_SECRET?.trim();
+  if (!clientId && !clientSecret) return undefined;
+  if (!clientId || !clientSecret) {
+    throw new Error("Set both REFRACT_WIKI_CLIENT_ID and REFRACT_WIKI_CLIENT_SECRET, or neither.");
+  }
+  const tokenUrl = env.REFRACT_WIKI_TOKEN_URL?.trim();
+  return { clientId, clientSecret, ...(tokenUrl ? { tokenUrl } : {}) };
+}
+
+/** The requests a minute given by --requests-per-minute or REFRACT_REQUESTS_PER_MINUTE, if any. */
+export function requestsPerMinuteFrom(given: string | undefined): number | undefined {
+  if (given === undefined || given.trim() === "") return undefined;
+  const perMinute = Number(given);
+  if (!Number.isFinite(perMinute) || perMinute < 1) {
+    throw new Error(`Requests per minute takes a number of 1 or more, not "${given}".`);
+  }
+  return perMinute;
+}
+
 const DOCS_URL = "https://zz-plant.github.io/refract/";
 
 export const program = new Command();
@@ -92,9 +125,17 @@ program
     "--user-agent <string>",
     'who is running this, sent to the wiki ahead of Refract\'s name: "MyTool/1.0 (https://example.org; me@example.org)" (or REFRACT_USER_AGENT)',
   )
+  .option(
+    "--requests-per-minute <n>",
+    "requests a minute to Wikimedia's wikis, for an account allowed more than the default 180 (or REFRACT_REQUESTS_PER_MINUTE)",
+  )
   .hook("preAction", (_program, command) => {
-    const given = command.optsWithGlobals().userAgent as string | undefined;
-    setDefaultUserAgent(cliUserAgent(given ?? process.env.REFRACT_USER_AGENT));
+    const opts = command.optsWithGlobals() as { userAgent?: string; requestsPerMinute?: string };
+    setDefaultUserAgent(cliUserAgent(opts.userAgent ?? process.env.REFRACT_USER_AGENT));
+    setDefaultClientCredentials(clientCredentialsFromEnv());
+    setWikimediaRequestsPerMinute(
+      requestsPerMinuteFrom(opts.requestsPerMinute ?? process.env.REFRACT_REQUESTS_PER_MINUTE),
+    );
   })
   .addHelpCommand("help [command]", "show help for a specific command")
   .addHelpText(
