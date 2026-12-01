@@ -30,7 +30,7 @@ import {
 } from "./semantic-enrichment.js";
 import { buildParamChangeEvents, templateTracker } from "./template-tracker.js";
 import { diffWikilinks, extractWikilinks } from "./wikilink-extractor.js";
-import { findSectionForText, type StrippedWikitext, stripWikitextWithSections } from "./wikitext-parser.js";
+import { type StrippedWikitext, sectionLocator, stripWikitextWithSections } from "./wikitext-parser.js";
 
 /** What the per-pair diffs read from one revision's wikitext. */
 export interface ParsedContent {
@@ -491,7 +491,7 @@ function diffSentences(
   before: Revision,
   after: Revision,
   getStripped: (rev: Revision) => string,
-  getSectionCharMap: (rev: Revision) => Array<{ charOffset: number; section: string }>,
+  getSectionOf: (rev: Revision) => (plainText: string) => string,
   allSeenSentences: Set<string>,
   similarityThreshold: number,
   isBrief: boolean,
@@ -509,8 +509,8 @@ function diffSentences(
   const beforeSentences = beforePlain.split(sentenceSplit).filter((s) => s.trim().length > 20);
   const afterSentences = afterPlain.split(sentenceSplit).filter((s) => s.trim().length > 20);
 
-  const beforeSecMap = getSectionCharMap(before);
-  const afterSecMap = getSectionCharMap(after);
+  const sectionBefore = getSectionOf(before);
+  const sectionAfter = getSectionOf(after);
 
   const matchedBeforeIndices = new Set<number>();
 
@@ -583,7 +583,7 @@ function diffSentences(
     if (bestMatchIdx >= 0 && bestRatio >= similarityThreshold) {
       matchedBeforeIndices.add(bestMatchIdx);
       if (beforeNormList[bestMatchIdx] !== normAfter) {
-        const section = findSectionForText(after.content, trimmed, afterPlain, afterSecMap);
+        const section = sectionAfter(trimmed);
         events.push({
           eventType: "sentence_modified",
           fromRevisionId: before.revId,
@@ -601,7 +601,7 @@ function diffSentences(
       }
     } else {
       const wasSeenBefore = allSeenSentences.has(normAfter);
-      const section = findSectionForText(after.content, trimmed, afterPlain, afterSecMap);
+      const section = sectionAfter(trimmed);
       events.push({
         eventType: wasSeenBefore ? "sentence_reintroduced" : "sentence_first_seen",
         fromRevisionId: before.revId,
@@ -620,7 +620,7 @@ function diffSentences(
     if (matchedBeforeIndices.has(i)) continue;
     const trimmed = beforeTrimmedList[i];
     if (!trimmed) continue;
-    const section = findSectionForText(before.content, trimmed, beforePlain, beforeSecMap);
+    const section = sectionBefore(trimmed);
     events.push({
       eventType: "sentence_removed",
       fromRevisionId: before.revId,
@@ -675,7 +675,17 @@ export function buildRevisionEvents(
     return result;
   };
   const getStripped = (rev: Revision): string => getStrippedPage(rev).text;
-  const getSectionCharMap = (rev: Revision) => getStrippedPage(rev).sections;
+  // One locator per revision, kept as long as its stripped text: a revision is the "after" of one
+  // pair and the "before" of the next, and both name sections in it.
+  const locatorCache = new Map<number, (plainText: string) => string>();
+  const getSectionOf = (rev: Revision) => {
+    let locate = locatorCache.get(rev.revId);
+    if (!locate) {
+      locate = sectionLocator(getStrippedPage(rev));
+      locatorCache.set(rev.revId, locate);
+    }
+    return locate;
+  };
 
   const anchorCache = new Map<number, CitationAnchors>();
   const getAnchors = (rev: Revision): CitationAnchors => {
@@ -739,7 +749,7 @@ export function buildRevisionEvents(
         before,
         after,
         getStripped,
-        getSectionCharMap,
+        getSectionOf,
         allSeenSentences,
         similarityThreshold,
         isBrief,
@@ -749,6 +759,7 @@ export function buildRevisionEvents(
 
     if (before.revId !== after.revId) {
       strippedCache.delete(before.revId);
+      locatorCache.delete(before.revId);
       parsedCache.delete(before.revId);
       anchorCache.delete(before.revId);
     }

@@ -10,10 +10,12 @@ import {
   findSectionForText,
   removeTemplates,
   sanitizeWikitext,
+  sectionLocator,
   stripLead,
   stripSection,
   stripWikitext,
   stripWikitextSections,
+  stripWikitextWithSections,
 } from "../wikitext-parser.js";
 
 /** Trimmed Wikipedia revisions (CC BY-SA 4.0), named by edition or page, title and revision ID. */
@@ -653,5 +655,48 @@ describe("character references", () => {
     ).toBe("Greek α and α, a half-life of 20 seconds — and &lt;b&gt; as text.");
     // Unknown names and impossible code points stay as written.
     expect(stripWikitext("&madeup; &#xD800; &#1114112;")).toBe("&madeup; &#xD800; &#1114112;");
+  });
+});
+
+describe("sectionLocator", () => {
+  const page = [
+    "'''Pluto'''   is a [[dwarf planet]].",
+    "== Discovery ==",
+    "Clyde Tombaugh found Pluto in 1930.\nHe was 24.",
+    "=== Naming ===",
+    "Venetia Burney proposed the name.",
+    "== Orbit ==",
+    "Pluto orbits the Sun every 248 years.",
+  ].join("\n\n");
+
+  it("names for each text the section findSectionForText names, from one stripped page", () => {
+    const locate = sectionLocator(stripWikitextWithSections(page));
+    const texts = [
+      "Pluto is a dwarf planet.",
+      "Clyde Tombaugh found Pluto in 1930.",
+      "HE WAS   24.",
+      "Venetia Burney proposed the name.",
+      "Pluto orbits the Sun every 248 years.",
+      "A sentence the page does not hold.",
+      "",
+    ];
+    expect(texts.map(locate)).toEqual(texts.map((t) => findSectionForText(page, t)));
+    expect(texts.map(locate)).toEqual(["(lead)", "Discovery", "Discovery", "Naming", "Orbit", "(lead)", "(lead)"]);
+  });
+
+  it("puts the page into its searched form once, however many texts are located", () => {
+    const stripped = stripWikitextWithSections(page);
+    let reads = 0;
+    const counted = {
+      sections: stripped.sections,
+      get text() {
+        reads++;
+        return stripped.text;
+      },
+    };
+    const locate = sectionLocator(counted);
+    expect(reads).toBe(0);
+    for (let i = 0; i < 50; i++) locate("Pluto orbits the Sun every 248 years.");
+    expect(reads).toBe(1);
   });
 });

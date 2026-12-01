@@ -59,6 +59,21 @@ function buildShingles(tokens: string[], k: number): Set<string> {
   return shingles;
 }
 
+const runKey = (tokens: readonly string[], start: number, length: number): string =>
+  tokens.slice(start, start + length).join("\u0000");
+
+/** Each run of `length` consecutive tokens, with the positions it starts at, ascending. */
+function indexRuns(tokens: readonly string[], length: number): Map<string, number[]> {
+  const starts = new Map<string, number[]>();
+  for (let i = 0; i + length <= tokens.length; i++) {
+    const key = runKey(tokens, i, length);
+    const at = starts.get(key);
+    if (at) at.push(i);
+    else starts.set(key, [i]);
+  }
+  return starts;
+}
+
 /**
  * Compares two texts to detect borrowed spans and measure verbatim/near-verbatim propagation.
  */
@@ -101,11 +116,26 @@ export function detectTextPropagation(
   const borrowedSpans: TextBorrowingSpan[] = [];
   let sIdx = 0;
 
+  // Where in the target each run of minSpanTokens tokens starts. A span is only kept at
+  // minSpanTokens or longer, and such a match at (sIdx, tIdx) begins with the same run on both
+  // sides, so those are the only target positions worth extending from. Trying every target
+  // position for every source token took 3.7 s on two 200 KB texts with nothing in common.
+  const runStarts = minSpanTokens >= 1 ? indexRuns(tgt.tokens, minSpanTokens) : undefined;
+  const everyTargetIndex = runStarts ? undefined : tgt.tokens.map((_, i) => i);
+
   while (sIdx < src.tokens.length) {
     let bestMatchLen = 0;
     let bestTgtIdx = -1;
 
-    for (let tIdx = 0; tIdx < tgt.tokens.length; tIdx++) {
+    // Ascending, as the full scan was, so the first of equally long matches still wins.
+    const candidates = runStarts
+      ? sIdx + minSpanTokens <= src.tokens.length
+        ? (runStarts.get(runKey(src.tokens, sIdx, minSpanTokens)) ?? [])
+        : []
+      : (everyTargetIndex as number[]);
+
+    for (const tIdx of candidates) {
+      // From zero, not from the run's length: equal keys are a hint, the tokens decide.
       let len = 0;
       while (
         sIdx + len < src.tokens.length &&
