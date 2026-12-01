@@ -64,7 +64,8 @@ const BLOCK_BOUNDARY = new RegExp(`<\\/?(?:${BLOCK_TAGS})\\b[^>]*>`, "gi");
 // Removing one tag or comment can join the text around it into another, so a single pass is not
 // enough: "<<b>script>" loses "<b>" and leaves "<script>", and "<!-<!---->-" leaves "<!--". Each
 // removal repeats until nothing changes. Each pass shortens the text, so the loop ends.
-const COMMENT = /<!--[\s\S]*?-->/g;
+// A comment ends at "-->" or, as HTML parsers also accept, "--!>".
+const COMMENT = /<!--[\s\S]*?--!?>/g;
 const TAG = /<\/?[a-zA-Z][^>]*>/g;
 
 function removeAll(text: string, pattern: RegExp): string {
@@ -79,7 +80,7 @@ function removeAll(text: string, pattern: RegExp): string {
 
 // What is left of a comment that never closed: "<!-<!---->- end" loses "<!---->" and leaves an
 // opener with no "-->" after it.
-const COMMENT_MARK = /<!--|-->/g;
+const COMMENT_MARK = /<!--|--!?>/g;
 
 /** Comments, then tags, then any comment opener or closer left over, until none is left. */
 function removeMarkup(text: string): string {

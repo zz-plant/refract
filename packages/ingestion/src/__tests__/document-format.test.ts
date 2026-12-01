@@ -121,17 +121,26 @@ describe("normalizeDocument: markup that removal puts back together", () => {
   // A single pass removed "<b>" from "<<b>script>" and left "<script>", and removed "<!---->"
   // from "<!-<!---->-" and left "<!--" (CodeQL js/incomplete-multi-character-sanitization).
   const nested = "a <<b>script>alert(1)<</b>/script> b <!-<!---->- c <scr<i>ipt>x";
+  const LEFTOVER_MARKUP = /<\/?[a-zA-Z][^>]*>|<!--|--!?>/;
 
   it("leaves no tag or comment marker in HTML", () => {
     const out = normalizeDocument(`<p>${nested}</p>`, "html");
-    expect(out).not.toMatch(/<\/?[a-zA-Z][^>]*>|<!--|-->/);
+    expect(out).not.toMatch(LEFTOVER_MARKUP);
     expect(out).toContain("alert(1)");
   });
 
   it("leaves no tag or comment marker in Markdown", () => {
     const out = normalizeDocument(nested, "markdown");
-    expect(out).not.toMatch(/<\/?[a-zA-Z][^>]*>|<!--|-->/);
+    expect(out).not.toMatch(LEFTOVER_MARKUP);
     expect(out).toContain("alert(1)");
+  });
+
+  it('removes a comment that ends "--!>", as HTML parsers end it', () => {
+    expect(normalizeDocument("<p>a <!-- hidden --!> b</p>", "html")).toBe("a b\n");
+    // Rejoined into an opener that never closes, it hides the rest, as a browser would.
+    const out = normalizeDocument("<p>a <!-<!-- x --!>- b</p>", "html");
+    expect(out).toBe("a\n");
+    expect(out).not.toMatch(LEFTOVER_MARKUP);
   });
 
   it("keeps a lone angle bracket in prose", () => {
