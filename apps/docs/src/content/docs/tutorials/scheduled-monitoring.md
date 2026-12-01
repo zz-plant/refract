@@ -66,8 +66,10 @@ between runs — cached or committed — or every run is a first run and reports
 The [cron reference](../cron.md#scheduling-with-github-actions) has a complete
 workflow that does this.
 
-Refract spaces its requests to the MediaWiki API (100 ms apart by default) and retries
-a 429 or 503 after the server's `Retry-After`.
+On Wikimedia's wikis Refract sends at most 180 requests a minute, under the 200
+Wikimedia allows, and retries a 429 or 503 after the server's `Retry-After`. A scheduled
+job should name its operator: set `REFRACT_USER_AGENT` to a name and contact, such as
+`PolicyWatch/1.0 (https://example.org/watch; ops@example.org)`.
 
 ## Step 4: Set up notifications
 

@@ -1,11 +1,11 @@
 ---
 title: "Troubleshooting / FAQ"
-description: "Refract spaces its requests to the MediaWiki API (100 ms apart by default) and retries a 429 or 5xx up to three times, waiting for the server's…"
+description: "Wikimedia allows a client named only by its User-Agent 200 requests a minute, counted across all its wikis and APIs…"
 ---
 
 ## Rate limits
 
-Refract spaces its requests to the MediaWiki API (100 ms apart by default) and retries a `429` or `5xx` up to three times, waiting for the server's `Retry-After`. If you still see `429 Too Many Requests`, wait a few minutes before retrying: Wikimedia rate-limits by client, and a shared IP (a CI runner, a cloud host) can exhaust it for everyone on it. The CLI does not send `maxlag`; the `MediaWikiClient` library takes a `maxlag` option (`@refract-org/ingestion` 0.3.2+). `-c` / `--cache` avoids re-fetching, but needs `@refract-org/persistence`, which is only available from a source checkout.
+Wikimedia allows a client named only by its User-Agent 200 requests a minute, counted across all its wikis and APIs ([rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)). On those wikis Refract sends at most 180 a minute, counted across every page and wiki a command reads, and at most one every 100 ms: up to 180 requests go out in about 18 seconds, and a longer run waits for the next minute. Any other MediaWiki wiki gets the 100 ms spacing alone. A `429` or `5xx` is retried up to three times after the server's `Retry-After`, or after five seconds when a `429` names no wait. If you still see `429 Too Many Requests`, wait a few minutes before retrying: Wikimedia rate-limits by client, and a shared IP (a CI runner, a cloud host) can exhaust it for everyone on it. The CLI does not send `maxlag`; the `MediaWikiClient` library takes a `maxlag` option (`@refract-org/ingestion` 0.3.2+). Say who is running Refract with `--user-agent` or `REFRACT_USER_AGENT` ([global options](cli.md#global-options)): Wikimedia's [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy) asks for the operator's contact, and without one the CLI sends Refract's. `-c` / `--cache` avoids re-fetching, but needs `@refract-org/persistence`, which is only available from a source checkout.
 
 ## "Page too large" errors
 
@@ -107,9 +107,12 @@ persistent — clear it with `rm -rf ~/.wikihistory/` when disk space is tight.
 
 ### API rate limits
 
-Refract sends at most one request per 100 ms from a client (about 10 per second) and
-retries a `429` or `5xx` after the server's `Retry-After`. `maxlag` is a parameter a
-client chooses to send; the CLI does not send it, and library users can set it on
-`MediaWikiClient` (`@refract-org/ingestion` 0.3.2+). For non-Wikipedia MediaWiki instances, rate limits
-vary. If you hit 429 errors consistently, increase poll intervals or contact the
-wiki's administrator.
+The limits Refract keeps to are under [Rate limits](#rate-limits) above. Library users
+set them on `MediaWikiClient`: `minDelayMs` for the spacing, and `requestsPerMinute` for
+the minute's allowance, which defaults to 180 shared by every client of a Wikimedia wiki
+and to none elsewhere. A client signed in as an account Wikimedia allows more (2,000 a minute for an
+established editor) can raise it. `maxlag`
+is a parameter a client chooses to send; the CLI does not send it, and library users can
+set it on `MediaWikiClient` (`@refract-org/ingestion` 0.3.2+). For non-Wikipedia MediaWiki
+instances, rate limits vary. If you hit 429 errors consistently, increase poll intervals
+or contact the wiki's administrator.

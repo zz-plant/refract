@@ -137,8 +137,10 @@ changed — Refract flags this as a change in editorial emphasis.
 
 ## Troubleshooting
 
-- **Rate limits**: Wikipedia's API limits request frequency. Keep runs to a revision
-  range; Refract retries a `429` after the server's `Retry-After`.
+- **Rate limits**: Wikimedia allows a client 200 requests a minute across its wikis
+  ([rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)). Refract sends at most 180,
+  so a long history pauses each minute; keep runs to a revision range. A `429` is retried
+  after the server's `Retry-After`.
 - **Large pages**: Pages with thousands of revisions produce many events. Use
   `--from` / `--to` or `--since` to scope to a date range.
 - **Other wikis**: Point `--api` to any MediaWiki instance:

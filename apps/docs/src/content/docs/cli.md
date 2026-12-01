@@ -616,6 +616,13 @@ These options apply to most commands:
 | `--api-key <token>` | API key for bearer token auth |
 | `--api-user <user>` | Username for basic auth |
 | `--api-password <pass>` | Password for basic auth |
+| `--user-agent <string>` | Who is running Refract, on every command: a name and a contact, such as `MyTool/1.0 (https://example.org/mytool; me@example.org)`. Also read from `REFRACT_USER_AGENT`; the flag wins |
+
+Wikimedia's [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy)
+asks whoever runs a client to name it and give a URL or an email. Refract sends what you
+give, then its own name and version: `MyTool/1.0 (https://example.org/mytool; me@example.org) Refract/0.10.0`.
+Without `--user-agent` or `REFRACT_USER_AGENT` it sends Refract's own name and contact, as
+every other unnamed copy does. Printable ASCII only (after 0.10.0).
 
 Client-credential headers (`X-OAuth-Client-Id`, `X-OAuth-Client-Secret`) come from the
 `REFRACT_OAUTH_CLIENT_ID` and `REFRACT_OAUTH_CLIENT_SECRET` environment variables

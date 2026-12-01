@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { extractAuth } from "../index.js";
+import { cliUserAgent, extractAuth } from "../index.js";
+import { REFRACT_VERSION } from "../version.js";
 
 describe("extractAuth", () => {
   afterEach(() => {
@@ -24,5 +25,26 @@ describe("extractAuth", () => {
 
   it("passes explicit flags through", () => {
     expect(extractAuth({ apiKey: "token" })).toMatchObject({ apiKey: "token" });
+  });
+});
+
+describe("cliUserAgent", () => {
+  it("puts whoever runs the CLI first and Refract after, as Wikimedia's User-Agent policy asks", () => {
+    expect(cliUserAgent("  MyTool/1.0 (https://example.org/mytool; me@example.org) ")).toBe(
+      `MyTool/1.0 (https://example.org/mytool; me@example.org) Refract/${REFRACT_VERSION}`,
+    );
+  });
+
+  it("sends Refract's own name and contact, at this version, when nobody is named", () => {
+    for (const none of [undefined, "", "   "]) {
+      expect(cliUserAgent(none)).toBe(
+        `Refract/${REFRACT_VERSION} (https://github.com/refract-org/refract; refract@nextconsensus.com)`,
+      );
+    }
+  });
+
+  it("refuses text a header can't carry", () => {
+    expect(() => cliUserAgent("MyTool/1.0\r\nX-Injected: 1")).toThrow(/printable ASCII/);
+    expect(() => cliUserAgent("Tøol/1.0")).toThrow(/printable ASCII/);
   });
 });

@@ -126,7 +126,6 @@ export { type DocumentFormat, documentFormatOf, normalizeDocument } from "./docu
 export { GitRevisionSource, type GitRevisionSourceOptions } from "./git-source.js";
 export {
   computeFullHistoryTelemetry,
-  DEFAULT_USER_AGENT,
   type ExternalLinkUsage,
   type FullHistoryTelemetry,
   findRevertedStates,
@@ -150,7 +149,7 @@ export {
   yearlyPressure,
 } from "./mediawiki-client.js";
 export type { ProtectionLevel, ProtectionReasonCategory } from "./protection-log.js";
-export { RateLimiter } from "./rate-limiter.js";
+export { MinuteBudget, RateLimiter } from "./rate-limiter.js";
 export { SnapshotDirectorySource, type SnapshotItem, snapshotTimestamp } from "./snapshot-source.js";
 export type { StreamClientOptions, StreamEvent } from "./stream-client.js";
 export { WikimediaStreamClient } from "./stream-client.js";
@@ -175,4 +174,11 @@ export {
   wikidataEntityToEvents,
   wikidataStatementHistory,
 } from "./wikidata-mapper.js";
+export {
+  DEFAULT_USER_AGENT,
+  defaultUserAgent,
+  isWikimediaUrl,
+  setDefaultUserAgent,
+  WIKIMEDIA_REQUESTS_PER_MINUTE,
+} from "./wikimedia.js";
 export { XmlDumpRevisionSource } from "./xml-dump-source.js";
