@@ -1,7 +1,7 @@
 # Source change review
 
-Report: aacb23697fbaf0b4674eff15232a582f2a0e439c84ba7deee5b1c28e3a14b06c
-Analyzer: 0.11.0; scope: article revisions only.
+Report: 5e5fb2ca70a9def6aec8b4745c86e72b880f9b9de62d93c0bdc1f138c1ae860d
+Analyzer: 0.11.1; scope: article revisions only.
 
 ## Rivergate Library (fictional)
 
@@ -29,4 +29,4 @@ After:
 (empty)
 ```
 
-After inspecting the saved report: refract review --state-dir './review-state' --ack aacb23697fbaf0b4674eff15232a582f2a0e439c84ba7deee5b1c28e3a14b06c
+After inspecting the saved report: refract review --state-dir './review-state' --ack 5e5fb2ca70a9def6aec8b4745c86e72b880f9b9de62d93c0bdc1f138c1ae860d
