@@ -137,7 +137,8 @@ export function collect(entryFile: string, read: (file: string) => string = (f) 
     return cache.get(file)!;
   };
 
-  const declare = (file: string, exported: string, local: string) => {
+  // Not `declare`: Bun 1.3, which CI runs, drops a statement starting `declare(` as a TypeScript ambient declaration.
+  const declareExport = (file: string, exported: string, local: string) => {
     for (const { doc, text } of parsed(file)) {
       const m = DECLARATION.exec(text);
       if (!m || m[2] !== local) continue;
@@ -168,7 +169,7 @@ export function collect(entryFile: string, read: (file: string) => string = (f) 
         continue;
       }
       const file = join(dirname(entryFile), from.replace(/\.js$/, ".d.ts"));
-      for (const { local, exported } of names) declare(file, exported, local);
+      for (const { local, exported } of names) declareExport(file, exported, local);
       continue;
     }
     const m = DECLARATION.exec(text);
