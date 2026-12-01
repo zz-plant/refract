@@ -116,3 +116,25 @@ describe("normalizeDocument: wikitext and plain text", () => {
     expect(normalizeDocument("Line one.\r\nLine two.", "text")).toBe("Line one.\nLine two.");
   });
 });
+
+describe("normalizeDocument: markup that removal puts back together", () => {
+  // A single pass removed "<b>" from "<<b>script>" and left "<script>", and removed "<!---->"
+  // from "<!-<!---->-" and left "<!--" (CodeQL js/incomplete-multi-character-sanitization).
+  const nested = "a <<b>script>alert(1)<</b>/script> b <!-<!---->- c <scr<i>ipt>x";
+
+  it("leaves no tag or comment marker in HTML", () => {
+    const out = normalizeDocument(`<p>${nested}</p>`, "html");
+    expect(out).not.toMatch(/<\/?[a-zA-Z][^>]*>|<!--|-->/);
+    expect(out).toContain("alert(1)");
+  });
+
+  it("leaves no tag or comment marker in Markdown", () => {
+    const out = normalizeDocument(nested, "markdown");
+    expect(out).not.toMatch(/<\/?[a-zA-Z][^>]*>|<!--|-->/);
+    expect(out).toContain("alert(1)");
+  });
+
+  it("keeps a lone angle bracket in prose", () => {
+    expect(normalizeDocument("<p>if a < b then</p>", "html")).toBe("if a < b then\n");
+  });
+});
