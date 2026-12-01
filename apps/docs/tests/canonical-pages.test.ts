@@ -22,6 +22,9 @@ describe("canonical core guides", () => {
 		expect(readFileSync(join(DIST_DIR, "core-onboarding.svg"))).toEqual(
 			readFileSync(join(REPO_DIR, "docs/examples/onboarding.svg")),
 		);
+		expect(readFileSync(join(DIST_DIR, "pluto-events.ndjson"))).toEqual(
+			readFileSync(join(REPO_DIR, "docs/examples/pluto-events.ndjson")),
+		);
 	});
 
 	it("routes mapped guides locally and other source files to the repository", () => {

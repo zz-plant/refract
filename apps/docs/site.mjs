@@ -21,7 +21,12 @@ export const CORE_GUIDES = {
 // Engine output published at the site root, keyed by its file name there.
 export const CORE_ASSETS = {
 	"core-onboarding.svg": "docs/examples/onboarding.svg",
+	"pluto-events.ndjson": "docs/examples/pluto-events.ndjson",
 };
+
+// The home page's "Try it in your browser" link: the hosted viewer opened on
+// the captured Pluto events above, resolved from viewer/ to the site root.
+export const PLUTO_VIEWER_LINK = "viewer/?src=../pluto-events.ndjson";
 
 // One Open Graph card for every page, rendered at build time from the name
 // and description above.

@@ -50,7 +50,7 @@ src/content/docs/             # One Markdown page per URL (title + description f
   tutorials/                  # Tutorials
 src/content.config.ts         # docs collection, plus the core guides from ../../docs
 src/pages/[guide].astro       # /review/ and /usage/, from docs/review.md and docs/usage.md
-src/pages/*.ts                # social-card.png, core-onboarding.svg, sitemap.xml, llms.txt, llms-full.txt
+src/pages/*.ts                # social-card.png, core-onboarding.svg, pluto-events.ndjson, sitemap.xml, llms.txt, llms-full.txt
 src/llms.ts                   # Every page's title and Markdown, links made absolute
 src/route-data.ts             # JSON-LD, og:type, escaped titles
 src/styles/custom.css         # Theme tokens and home page cards

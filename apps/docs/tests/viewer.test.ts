@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BASE } from "../site.mjs";
+import { BASE, PLUTO_VIEWER_LINK, SITE_URL } from "../site.mjs";
 import { VIEWER_DIR } from "../viewer.mjs";
 import { DIST_DIR, findFiles } from "./site";
 
@@ -41,5 +41,23 @@ describe("Viewer", () => {
 		expect(code).toContain(`${VIEWER_BASE}sample-data.jsonl`);
 		expect(code).not.toMatch(/XMLHttpRequest|sendBeacon|WebSocket/);
 		expect(code.match(/\bfetch\(/g)).toHaveLength(1);
+	});
+
+	// The home page's first action opens the viewer on real captured events, so
+	// the link must reach a published copy of them.
+	it("opens from the home page on the published Pluto events", async () => {
+		const home = await readFile(join(DIST_DIR, "index.html"), "utf-8");
+		expect(home).toContain(`href="${PLUTO_VIEWER_LINK}"`);
+		const viewerUrl = new URL(PLUTO_VIEWER_LINK, SITE_URL);
+		const src = viewerUrl.searchParams.get("src") ?? "";
+		const eventsUrl = new URL(src, viewerUrl);
+		expect(eventsUrl.pathname.startsWith(BASE)).toBe(true);
+		const published = join(DIST_DIR, eventsUrl.pathname.slice(BASE.length));
+		expect(existsSync(published), published).toBe(true);
+		const lines = (await readFile(published, "utf-8")).trim().split("\n");
+		expect(lines.length).toBeGreaterThan(0);
+		for (const line of lines) {
+			expect(JSON.parse(line)).toHaveProperty("eventType");
+		}
 	});
 });
