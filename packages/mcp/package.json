@@ -19,8 +19,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@refract-org/evidence-graph": "^0.5.7",
-    "@refract-org/ingestion": "^0.7.0",
+    "@refract-org/evidence-graph": "^0.5.8",
+    "@refract-org/ingestion": "^0.7.1",
     "@refract-org/analyzers": "^0.8.0"
   },
   "devDependencies": {}

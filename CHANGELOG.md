@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.1 (2026-12-01)
 
 ### Fixed
 - **Editor names are redacted in summaries from other Wikipedias (#114).** `redactEditorIdentity` knew English and Arabic user namespaces, so `[[Benutzer:X]]`, `[[Usuario discusión:X]]`, `[[Spezial:Beiträge/X]]` and `[[UT:X]]` reached events with the name in them, and so did the editor a revert restored, which most editions' default summaries name in prose: "till senaste version av X", "a la última edición de X", "к версии X", "X による版". Over 3,000 revisions of one large article in each of 21 editions, 7,278 summaries named an editor whose name appears in that history; 3,428 still named one after redaction, and 206 do now. Russian is not in those counts, because Russian Wikipedia hides usernames from signed-out reads; its rollback and undo summaries are in the tests. What is left is mostly names typed into free prose, which redaction does not try to catch, and words that are also usernames.
