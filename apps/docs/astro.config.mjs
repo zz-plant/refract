@@ -111,6 +111,9 @@ export default defineConfig({
 					items: [
 						page("CLI", "cli"),
 						page("SDK / packages", "sdk"),
+						page("API: evidence-graph", "api/evidence-graph"),
+						page("API: ingestion", "api/ingestion"),
+						page("API: analyzers", "api/analyzers"),
 						page("Event schema", "schema"),
 						page("Event taxonomy", "events"),
 						page("Temporal model", "temporal-model"),

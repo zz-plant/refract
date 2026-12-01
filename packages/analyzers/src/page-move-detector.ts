@@ -96,6 +96,10 @@ export function windowPageMoves(
   });
 }
 
+/**
+ * A page_moved event for each move: the old title as before and the new as after, at the revision
+ * the move left.
+ */
 export function buildPageMoveEvents(moves: PageMoveRecord[]): EvidenceEvent[] {
   const events: EvidenceEvent[] = [];
 

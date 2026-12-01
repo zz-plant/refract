@@ -17,6 +17,10 @@ import { protectionLevel, protectionReasonCategory } from "./protection-log.js";
 import { RateLimiter } from "./rate-limiter.js";
 
 const DEFAULT_API_URL = "https://en.wikipedia.org/w/api.php";
+/**
+ * The User-Agent MediaWikiClient sends when none is given. Wikimedia asks automated clients to
+ * name themselves and a contact; pass your own for your deployment.
+ */
 export const DEFAULT_USER_AGENT = "Refract/0.1.0 (https://github.com/refract-org/refract; refract@nextconsensus.com)";
 const MAX_REVISIONS_PER_REQUEST = 500;
 /** The most revision IDs `revids=` takes in one request. */
@@ -214,6 +218,11 @@ interface CompareResponse {
   };
 }
 
+/**
+ * Reads a MediaWiki wiki's Action API: revisions with or without text, logs, talk pages, language
+ * links, diffs and account kinds. Requests share one rate limiter, retry on Retry-After and
+ * MediaWiki's not-now errors, and send `maxlag` when it is set.
+ */
 export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, MoveFetcher, KnowledgeSource {
   readonly sourceId = "mediawiki";
   readonly sourceName = "MediaWiki";

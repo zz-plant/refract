@@ -86,6 +86,10 @@ export function detectOperationalMarkers(text: string): string[] {
   return found;
 }
 
+/**
+ * The structural and operational markers found in a text, as detectStructuralMarkers and
+ * detectOperationalMarkers report them.
+ */
 export function detectMarkers(text: string): MarkerDetectionResult {
   return {
     structuralMarkers: detectStructuralMarkers(text),

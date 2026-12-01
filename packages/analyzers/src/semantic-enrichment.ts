@@ -84,6 +84,7 @@ const QUANTITATIVE_PATTERNS: Array<{ name: string; regex: RegExp; extract: (m: R
   },
 ];
 
+/** Counts of high-certainty, medium-certainty, low-certainty and hedging phrases in a text. */
 export function computeCertaintyProfile(text: string): CertaintyProfile {
   let high = 0,
     medium = 0,
@@ -96,6 +97,10 @@ export function computeCertaintyProfile(text: string): CertaintyProfile {
   return { high, medium, low, hedging };
 }
 
+/**
+ * Whether a change strengthened, weakened or left neutral a text's certainty, comparing two
+ * certainty profiles.
+ */
 export function computeDirectionSignal(
   beforeProfile: CertaintyProfile,
   afterProfile: CertaintyProfile,
@@ -110,6 +115,10 @@ export function computeDirectionSignal(
   return "neutral";
 }
 
+/**
+ * The numbers a text states in recognised forms: p-values, hazard ratios, sample sizes, intervals,
+ * percentages and counts.
+ */
 export function extractQuantitativeFindings(text: string): QuantitativeFinding[] {
   const findings: QuantitativeFinding[] = [];
   for (const { name, regex } of QUANTITATIVE_PATTERNS) {
@@ -121,6 +130,10 @@ export function extractQuantitativeFindings(text: string): QuantitativeFinding[]
   return findings;
 }
 
+/**
+ * minor, moderate or major by the longer of the before and after lengths (over 80 and over 200
+ * characters).
+ */
 export function computeEditMagnitude(beforeLength: number, afterLength: number) {
   const maxLen = Math.max(beforeLength, afterLength);
   if (maxLen > 200) return "major" as const;
@@ -128,6 +141,10 @@ export function computeEditMagnitude(beforeLength: number, afterLength: number) 
   return "minor" as const;
 }
 
+/**
+ * How a sentence changed: introduction or removal from the event type, else expansion,
+ * compression, refinement or rewrite from the before and after text.
+ */
 export function computeContentChange(eventType: string, before: string, after: string) {
   if (eventType === "sentence_first_seen") return "introduction" as const;
   if (eventType === "sentence_removed") return "removal" as const;
@@ -138,6 +155,10 @@ export function computeContentChange(eventType: string, before: string, after: s
   return "rewrite" as const;
 }
 
+/**
+ * Up to 15 distinct longer terms from a text (Latin words of six or more letters, Arabic-script
+ * words of four or more), common words left out.
+ */
 export function extractKeyTerms(text: string): string[] {
   const patterns = [
     /\b\w{6,}\b/g, // ASCII words 6+ chars (filters noise)

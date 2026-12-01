@@ -1,3 +1,7 @@
+/**
+ * Spaces calls at least `minDelayMs` apart (default 100): each acquire() waits for the next free
+ * slot.
+ */
 export class RateLimiter {
   private nextSlot: number;
 

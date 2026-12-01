@@ -43,6 +43,10 @@ function extractSignatures(text: string, options?: TalkParserOptions): { author?
   };
 }
 
+/**
+ * The threads of a talk page: each heading up to maxHeaderLevel (default 3) with its replies, and
+ * whether a resolved template ({{resolved}}, {{done}}, {{closed}}, {{archived}}) marks it.
+ */
 export function parseTalkThreads(wikitext: string, options?: TalkParserOptions): TalkThread[] {
   const maxHeaderLevel = options?.maxHeaderLevel ?? DEFAULT_MAX_HEADER_LEVEL;
   const resolvedPatterns = options?.resolvedPatterns ?? [DEFAULT_RESOLVED_PATTERN];
@@ -96,6 +100,10 @@ export function parseTalkThreads(wikitext: string, options?: TalkParserOptions):
   return threads;
 }
 
+/**
+ * Threads opened, replied to or archived between two parsed talk pages, matched by heading
+ * regardless of case.
+ */
 export function diffTalkThreads(before: TalkThread[], after: TalkThread[]): TalkThreadChange[] {
   const changes: TalkThreadChange[] = [];
   const beforeMap = new Map(before.map((t) => [t.heading.toLowerCase(), t]));
@@ -121,6 +129,10 @@ export function diffTalkThreads(before: TalkThread[], after: TalkThread[]): Talk
   return changes;
 }
 
+/**
+ * talk_thread_opened, talk_reply_added and talk_thread_archived events between two revisions of a
+ * talk page, from parseTalkThreads and diffTalkThreads.
+ */
 export function buildTalkThreadEvents(
   beforeWikitext: string,
   afterWikitext: string,

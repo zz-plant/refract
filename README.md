@@ -76,6 +76,31 @@ This reads the page's latest 20 revisions. Use a **page title**, not a URL. For 
 
 [Choose a history range and output mode](./docs/usage.md) · [Install compatibility](./COMPATIBILITY.md)
 
+## All commands
+
+| Command | What it answers |
+|---------|-----------------|
+| [`refract init`](./apps/docs/src/content/docs/cli.md#refract-init) | What does Refract report? Runs on a bundled fictional history, offline |
+| [`refract analyze`](./apps/docs/src/content/docs/cli.md#refract-analyze) | What changed across a page's history, as events |
+| [`refract review`](./apps/docs/src/content/docs/cli.md#refract-review) | What changed in my pages since I last acknowledged a review |
+| [`refract claim`](./apps/docs/src/content/docs/cli.md#refract-claim) | When did this passage appear, change or disappear |
+| [`refract field`](./apps/docs/src/content/docs/cli.md#refract-field) | How did an infobox or other template parameter change |
+| [`refract linksearch`](./apps/docs/src/content/docs/cli.md#refract-linksearch) | Which pages link to a domain, as a list for `--pages-file` |
+| [`refract snapshot`](./apps/docs/src/content/docs/cli.md#refract-snapshot) | What did the page say at the end of a date |
+| [`refract drift`](./apps/docs/src/content/docs/cli.md#refract-drift) | How did a page's governance signals (bots, protection, revert asymmetry) move |
+| [`refract export`](./apps/docs/src/content/docs/cli.md#refract-export) | The analysis as JSON, NDJSON, CSV, HTML or Parquet, optionally as a verification bundle |
+| [`refract verify`](./apps/docs/src/content/docs/cli.md#refract-verify) | Do a bundle's events, manifest hash, Merkle root and proofs agree |
+| [`refract delegation`](./apps/docs/src/content/docs/cli.md#refract-delegation) | Discrepancy records (STD-07) for another system to read |
+| [`refract watch`](./apps/docs/src/content/docs/cli.md#refract-watch) | New edits to a page, as they are polled |
+| [`refract stream`](./apps/docs/src/content/docs/cli.md#refract-stream) | Wikipedia edits live, from Wikimedia's event stream |
+| [`refract cron`](./apps/docs/src/content/docs/cli.md#refract-cron) | Did any page in a list gain events since the last run (exit 1 if so) |
+| [`refract visualize`](./apps/docs/src/content/docs/cli.md#refract-visualize) | The evidence graph as a Mermaid or DOT diagram |
+| [`refract explore`](./apps/docs/src/content/docs/cli.md#refract-explore) | A local browser view: timeline, evidence table and diffs |
+| [`refract diff`](./apps/docs/src/content/docs/cli.md#refract-diff) | How the same topic differs across language editions or wikis |
+| [`refract eval`](./apps/docs/src/content/docs/cli.md#refract-eval) | How the analyzers score on benchmark pages or ground truth |
+| [`refract classify`](./apps/docs/src/content/docs/cli.md#refract-classify) | What one observation boundary resolves to, by rule or an inference provider |
+| [`refract mcp`](./apps/docs/src/content/docs/cli.md#refract-mcp) | Refract's tools for an AI agent, over MCP |
+
 ## Try it offline
 
 `init` runs the analyzers on a bundled **fictional** library history and makes no wiki requests:

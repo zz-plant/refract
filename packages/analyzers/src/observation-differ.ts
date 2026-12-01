@@ -10,6 +10,10 @@ function eventKey(event: EvidenceEvent): string {
   return `${event.eventType}|${event.fromRevisionId}|${event.toRevisionId}|${event.section}`;
 }
 
+/**
+ * Which events of the current observation are new, which of the prior are gone, and which are in
+ * both, matched by event type, revision IDs and section.
+ */
 export function diffObservations(prior: EvidenceEvent[], current: EvidenceEvent[]): ObservationDiff {
   const priorKeys = new Set(prior.map(eventKey));
   const currentKeys = new Set(current.map(eventKey));

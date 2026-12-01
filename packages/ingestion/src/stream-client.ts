@@ -23,6 +23,10 @@ export interface StreamClientOptions {
   };
 }
 
+/**
+ * Reads Wikimedia's recent-changes event stream (server-sent events) and yields each article edit
+ * (namespace 0, not by a bot) on the wiki and title the optional filter names.
+ */
 export class WikimediaStreamClient {
   private streamUrl: string;
   private filter?: StreamClientOptions["filter"];

@@ -56,6 +56,10 @@ export interface SectionConfig {
   renameDetection?: "exact" | "similarity" | "none";
 }
 
+/**
+ * The analyzer thresholds used when no override is given: heuristic size bands, the edit-cluster
+ * window, talk-spike detection and the other settings in AnalyzerConfig. Frozen.
+ */
 export const DEFAULT_ANALYZER_CONFIG: AnalyzerConfig = Object.freeze({
   heuristic: {
     majorAdditionThreshold: 2000,

@@ -625,6 +625,7 @@ export interface HeadingPosition {
   heading: string;
 }
 
+/** Every section heading in the wikitext with its title and character position, in order. */
 export function extractHeadingMap(wikitext: string): HeadingPosition[] {
   // A heading is one line that opens with "==" and, after trailing whitespace,
   // closes with "=="; its title is what lies between the runs of "=", trimmed.
@@ -644,6 +645,10 @@ export function extractHeadingMap(wikitext: string): HeadingPosition[] {
   return headings;
 }
 
+/**
+ * The heading of the section that contains a character position in the wikitext, or null when it
+ * is in the lead.
+ */
 export function deriveSectionHeading(wikitext: string, position: number): string | null {
   let selected: string | null = null;
   for (const heading of extractHeadingMap(wikitext)) {
@@ -653,6 +658,10 @@ export function deriveSectionHeading(wikitext: string, position: number): string
   return selected;
 }
 
+/**
+ * How often the phrases occur in the wikitext, case-insensitively: the total count and how many
+ * phrases occur at all.
+ */
 export function countKeywordMentions(
   wikitext: string,
   phrases: string[],
@@ -677,6 +686,10 @@ export function countKeywordMentions(
   return { totalMentions, matchedPhrases };
 }
 
+/**
+ * The wikitext around the first phrase found, case-insensitively, up to radius characters each
+ * side; null when none is found.
+ */
 export function extractAnchorSnippet(wikitext: string, phrases: string[], radius = 200): string | null {
   const lowered = wikitext.toLowerCase();
   for (const phrase of phrases) {

@@ -6,6 +6,10 @@ const DEFAULT_WINDOW_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 
 export type TalkCorrelationOptions = AnalyzerConfig["talkCorrelation"];
 
+/**
+ * A talk_page_correlated event for each article revision with talk-page edits inside the window
+ * around it (AnalyzerConfig.talkCorrelation).
+ */
 export function correlateTalkRevisions(
   articleRevs: Revision[],
   talkRevs: Revision[],

@@ -11,6 +11,8 @@ Refract's SDK is a set of packages that compose into a pipeline: ingest → anal
 
 Packages are published on npm under the `@refract-org` scope, except `@refract-org/persistence`. All packages are ESM-only and written in TypeScript.
 
+Every export of the three libraries, with its declaration and doc comment, is in the generated API reference: [evidence-graph](api/evidence-graph.md), [ingestion](api/ingestion.md) and [analyzers](api/analyzers.md). This page shows how they fit together.
+
 ## Basic pipeline
 
 The events `refract analyze` produces, from revisions you fetch yourself. `buildRevisionEvents` and `annotateEvents` need `@refract-org/analyzers` 0.5.1 or later.

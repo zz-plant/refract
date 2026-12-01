@@ -13,6 +13,10 @@ export interface TalkActivityResult {
   movingAverage: number;
 }
 
+/**
+ * Days whose talk-page edit count reaches spikeFactor times the moving average (and never below a
+ * floor), as talk_activity_spike events, over a lookback window ending at referenceTime.
+ */
 export function detectTalkActivitySpikes(
   talkRevisions: Revision[],
   articleRevisions: Revision[],

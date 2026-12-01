@@ -27,6 +27,7 @@ import type { EvidenceEvent } from "./schemas/evidence.js";
  */
 
 export const REVISABLE_DELEGATION_SCHEMA_VERSION = "0.1.0";
+/** The address of the revisable delegation record standard (STD-07) that DelegationRecord follows. */
 export const REVISABLE_DELEGATION_STANDARD_URL =
   "https://ethotechnics.org/standards/std-07-revisable-delegation-record";
 
@@ -108,6 +109,10 @@ export function canonicalizeDelegationRecord(record: DelegationRecord): string {
   return JSON.stringify(sortDeep(rest));
 }
 
+/**
+ * The SHA-256, in hex, of a delegation record's canonical form (canonicalizeDelegationRecord): the
+ * value its integrity block carries.
+ */
 export function hashDelegationRecord(record: DelegationRecord): string {
   return createHash("sha256").update(canonicalizeDelegationRecord(record), "utf8").digest("hex");
 }

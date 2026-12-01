@@ -33,6 +33,10 @@ const TEMPLATE_TYPE_MAP: Record<string, TemplateType> = {
   "semi-protected": "protection",
 };
 
+/**
+ * The default TemplateTracker: extracts each revision's templates with their parameters,
+ * classifies each by kind, and diffs two revisions' templates into added, removed and unchanged.
+ */
 export const templateTracker: TemplateTracker = {
   /** Extract all unique templates from wikitext, classifying each by type. */
   extractTemplates(wikitext: string): Template[] {
@@ -182,6 +186,10 @@ export interface ParamChange {
   newValue?: string;
 }
 
+/**
+ * Parameters added, removed or changed in templates present in both revisions, matched by template
+ * name regardless of case.
+ */
 export function diffTemplateParams(before: Template[], after: Template[]): ParamChange[] {
   const changes: ParamChange[] = [];
   const beforeMap = new Map<string, Template>();
@@ -216,6 +224,10 @@ export function diffTemplateParams(before: Template[], after: Template[]): Param
   return changes;
 }
 
+/**
+ * A template_parameter_changed event for each parameter diffTemplateParams finds between two
+ * revisions' templates.
+ */
 export function buildParamChangeEvents(
   beforeTemplates: Template[],
   afterTemplates: Template[],

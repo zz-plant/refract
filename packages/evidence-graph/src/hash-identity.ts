@@ -10,6 +10,10 @@ import type { EvidenceEvent } from "./schemas/evidence.js";
  */
 export const CLAIM_IDENTITY_VERSION = "claimidentityv1";
 
+/**
+ * A claim's stable identity: the first 16 hex characters of a SHA-256 over the identity version,
+ * page title, page ID, section and lowercased, trimmed text, with the key it was computed from.
+ */
 export function createClaimIdentity(params: {
   text: string;
   section: string;
@@ -28,6 +32,11 @@ export function createClaimIdentity(params: {
   };
 }
 
+/**
+ * An event's ID: the first 16 hex characters of a SHA-256 over its type, revision IDs, section,
+ * before and after text, timestamp and deterministic facts. Fields outside that key, such as
+ * enrichment and actor cohorts, leave it unchanged.
+ */
 export function createEventIdentity(event: Omit<EvidenceEvent, "eventId" | "modelInterpretation">): string {
   const factsStr = (event.deterministicFacts ?? []).map((f) => `${f.fact}:${f.detail ?? ""}`).join("|");
   const identityKey = `${event.eventType}|${event.fromRevisionId}|${event.toRevisionId}|${event.section}|${event.before}|${event.after}|${event.timestamp}|${factsStr}`;
