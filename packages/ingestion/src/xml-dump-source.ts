@@ -107,6 +107,10 @@ function extractRevisions(pageXml: string, pageTitle: string, pageId: number, op
       pageTitle,
       timestamp: ts,
       ...(user !== undefined ? { user: decodeXmlEntities(user) } : {}),
+      // A logged-out edit names an <ip> rather than a <username>.
+      ...(user !== undefined && /<ip>/.test(between(xml, "<contributor>", "</contributor>")?.inner ?? "")
+        ? { actorClass: "ip" as const }
+        : {}),
       comment,
       content,
       size: bytes ? parseInt(bytes[1], 10) : Buffer.byteLength(content, "utf8"),

@@ -93,7 +93,9 @@ export async function runClaimHistory(
 ): Promise<ClaimHistoryResult> {
   if (!claimText.trim()) throw new Error("Supply nonempty passage text.");
   if ((options.locate || options.sample !== undefined) && range.source) {
-    throw new Error("--sample and --locate read the wiki's API; they cannot be used with --dump or --wayback.");
+    throw new Error(
+      "--sample and --locate read the wiki's API; they cannot be used with --dump, --wayback, --git or --snapshots.",
+    );
   }
   const client = new MediaWikiClient(apiUrl ? { apiUrl, auth } : auth ? { auth } : undefined);
   const revisions =

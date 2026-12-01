@@ -72,6 +72,16 @@ export interface FakeHistoryRevision {
   content: string;
   comment?: string;
   user?: string;
+  /** Served as the revision's `anon` flag: a logged-out edit shown by its IP. */
+  anon?: boolean;
+  /** Served as the revision's `temp` flag: a temporary account's edit. */
+  temp?: boolean;
+}
+
+/** What `list=users` says about an account, as `usprop=registration|groups` returns it. */
+export interface FakeUser {
+  registration?: string | null;
+  groups?: string[];
 }
 
 export interface FakeMediaWikiOptions {
@@ -87,6 +97,13 @@ export interface FakeMediaWikiOptions {
   pages?: Array<{ pageid: number; ns: number; title: string }>;
   /** Redirects a `titles=…&redirects=1` query follows, from title to title. */
   redirects?: Record<string, string>;
+  /**
+   * Accounts `list=users` finds, by name. Any other name is missing, and one
+   * that is not a valid username (an IP address) is invalid, as MediaWiki has it.
+   */
+  users?: Record<string, FakeUser>;
+  /** Make every `list=users` request fail, as a wiki that does not offer it would. */
+  usersUnavailable?: boolean;
 }
 
 /** What the fake saw since it was installed. */
@@ -105,6 +122,8 @@ function historyEntry(rev: FakeHistoryRevision, index: number, history: FakeHist
     comment: rev.comment ?? "",
     size: rev.content.length,
     minor: false,
+    ...(rev.anon ? { anon: true, userid: 0 } : {}),
+    ...(rev.temp ? { temp: true } : {}),
     ...(withContent ? { slots: { main: { content: rev.content } } } : { sha1: sha1Of(rev.content) }),
   };
 }
@@ -257,6 +276,20 @@ function respond(url: URL, options: FakeMediaWikiOptions): Response {
 
   if (!params.get("prop") && !list && params.get("titles")) {
     return json({ query: { pages: [resolvePage(params, options)] } });
+  }
+
+  if (list === "users") {
+    if (options.usersUnavailable) return json({ error: { code: "badvalue", info: "list=users is not offered here" } });
+    const names = (params.get("ususers") ?? "").split("|").filter(Boolean);
+    return json({
+      query: {
+        users: names.map((name) => {
+          if (name.includes(":") || /^\d{1,3}(\.\d{1,3}){3}$/.test(name)) return { name, invalid: true };
+          const user = options.users?.[name];
+          return user ? { name, userid: 1, registration: user.registration ?? null, groups: user.groups ?? ["*", "user"] } : { name, missing: true };
+        }),
+      },
+    });
   }
 
   if (list === "search") {

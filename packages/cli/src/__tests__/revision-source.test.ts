@@ -1,6 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { runAnalyze } from "../commands/analyze.js";
 import { runClaimHistory } from "../commands/claim.js";
@@ -30,11 +32,43 @@ ${revisionXml(400, 300, 4, SOURCED, "copyedit")}
 
 let dir: string;
 let dump: string;
+let repo: string;
+let snapshots: string;
 
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "refract-source-"));
   dump = join(dir, "export.xml");
   writeFileSync(dump, DUMP, "utf-8");
+
+  // A rendered page saved on two dates, the second compressed.
+  snapshots = join(dir, "snapshots");
+  mkdirSync(join(snapshots, "guidance"), { recursive: true });
+  writeFileSync(
+    join(snapshots, "guidance", "2026-01-10T09-00-00Z.html"),
+    "<nav><a href='/'>Home</a></nav><h1>Bridge guidance</h1><p>The bridge is inspected every two years.</p><h2>Closures</h2><p>Closures are announced one week ahead.</p>",
+  );
+  writeFileSync(
+    join(snapshots, "guidance", "2026-03-02T09-00-00Z.html.gz"),
+    gzipSync(
+      "<nav><a href='/'>Home</a> <a href='/news'>News</a></nav><h1>Bridge guidance</h1><p>The bridge is inspected every year.</p><h2>Closures</h2><p>Closures are announced two weeks ahead.</p>",
+    ),
+  );
+
+  // A Markdown file's history in a repository.
+  repo = join(dir, "repo");
+  mkdirSync(repo);
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: repo });
+  git("init", "-q");
+  git("config", "user.email", "test@example.org");
+  git("config", "user.name", "Test");
+  writeFileSync(join(repo, "policy.md"), "# Data policy\n\nWe keep logs for **30 days**.\n");
+  git("add", ".");
+  git("commit", "-qm", "first");
+  writeFileSync(
+    join(repo, "policy.md"),
+    "# Data policy\n\nWe keep logs for **90 days**.\n\n## Deletion\n\nOn request.\n",
+  );
+  git("commit", "-qam", "extend retention");
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 afterEach(() => {
@@ -43,11 +77,19 @@ afterEach(() => {
 });
 
 describe("revisionSourceFromOptions", () => {
-  it("names the dump or the archive, and refuses both", () => {
+  it("names the dump, the archive, the repository or the directory, and refuses two", () => {
     expect(revisionSourceFromOptions({})).toBeUndefined();
     expect(revisionSourceFromOptions({ dump: "x.xml" })).toEqual({ kind: "dump", path: "x.xml" });
     expect(revisionSourceFromOptions({ wayback: true })).toEqual({ kind: "wayback" });
-    expect(() => revisionSourceFromOptions({ dump: "x.xml", wayback: true })).toThrow(/not both/);
+    expect(revisionSourceFromOptions({ git: repo })).toEqual({ kind: "git", repo });
+    expect(revisionSourceFromOptions({ snapshots: snapshots })).toEqual({ kind: "snapshots", dir: snapshots });
+    expect(() => revisionSourceFromOptions({ dump: "x.xml", wayback: true })).toThrow(/not --dump and --wayback/);
+    expect(() => revisionSourceFromOptions({ git: repo, snapshots })).toThrow(/not --git and --snapshots/);
+  });
+
+  it("refuses a repository or a directory that is not there", () => {
+    expect(() => revisionSourceFromOptions({ git: snapshots })).toThrow(/not the top directory of a Git repository/);
+    expect(() => revisionSourceFromOptions({ snapshots: join(dir, "missing") })).toThrow(/not a directory/);
   });
 });
 
@@ -130,5 +172,75 @@ describe("analysis from a dump", () => {
     );
     expect(result.status).toBe("present");
     expect(result.revisions[0].revisionId).toBe(200);
+  });
+});
+
+describe("analysis from a document's history", () => {
+  const analyze = (source: Parameters<typeof runAnalyze>[11]["source"], page: string) =>
+    runAnalyze(
+      page,
+      "detailed",
+      undefined,
+      undefined,
+      undefined,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        source,
+        recordObservation: false,
+      },
+    );
+
+  it("reads saved copies of a page as sections, offline, with the same output on every run", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new Error("network used");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const first = await analyze({ kind: "snapshots", dir: snapshots }, "guidance");
+    const second = await analyze({ kind: "snapshots", dir: snapshots }, "guidance");
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(first.revisions.map((r) => r.timestamp)).toEqual(["2026-01-10T09:00:00.000Z", "2026-03-02T09:00:00.000Z"]);
+    const removed = first.events.filter((e) => e.eventType === "sentence_removed").map((e) => [e.section, e.before]);
+    expect(removed).toEqual(
+      expect.arrayContaining([
+        ["Bridge guidance", "The bridge is inspected every two years"],
+        ["Closures", "Closures are announced one week ahead."],
+      ]),
+    );
+    // No markup or navigation reaches an event.
+    expect(JSON.stringify(first.events)).not.toMatch(/<h1>|<nav>|Home|News/);
+    expect(JSON.stringify(second.events)).toBe(JSON.stringify(first.events));
+  });
+
+  it("reads a file's commits in a repository", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { events, revisions } = await analyze({ kind: "git", repo }, "policy.md");
+    expect(revisions.map((r) => r.revId)).toEqual([1, 2]);
+    expect(events.find((e) => e.eventType === "sentence_first_seen")?.after).toBe("We keep logs for 90 days");
+    expect(events.some((e) => e.section === "Deletion")).toBe(true);
+  });
+
+  it("tracks a passage through a file's commits", async () => {
+    const result = await runClaimHistory(
+      "policy.md",
+      "We keep logs",
+      false,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      {
+        source: { kind: "git", repo },
+      },
+    );
+    expect(result.status).toBe("modified");
+    expect(result.revisions.map((r) => r.revisionId)).toEqual([1, 2]);
   });
 });

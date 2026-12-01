@@ -1,4 +1,5 @@
-import type { DiffLine, DiffResult, Revision } from "@refract-org/evidence-graph";
+import type { ActorClass, DiffLine, DiffResult, Revision } from "@refract-org/evidence-graph";
+import { accountAgeAt, classifyListedUser, isIpAddress, type ListedUser, USERS_PER_REQUEST } from "./account-class.js";
 import type {
   AuthConfig,
   DiffFetcher,
@@ -87,12 +88,28 @@ interface RawRevision {
   minor?: boolean;
   user?: string;
   userhidden?: boolean;
+  /** A logged-out edit shown by its IP address. */
+  anon?: boolean;
+  /** An edit by a temporary account. */
+  temp?: boolean;
   sha1?: string;
   slots?: {
     main?: {
       content?: string;
     };
   };
+}
+
+/** What a revision's own flags say about its account: an IP edit or a temporary account, else nothing. */
+function flaggedActorClass(raw: RawRevision): { actorClass?: ActorClass } {
+  if (raw.userhidden) return {};
+  if (raw.anon) return { actorClass: "ip" };
+  if (raw.temp) return { actorClass: "temporary" };
+  return {};
+}
+
+interface UsersQueryResponse {
+  query?: { users?: ListedUser[] };
 }
 
 interface RevisionQueryResponse {
@@ -668,6 +685,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
       content,
       size: raw.size,
       minor: raw.minor ?? false,
+      ...flaggedActorClass(raw),
     };
   }
 
@@ -683,6 +701,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
       size: raw.size,
       minor: raw.minor ?? false,
       sha1: raw.sha1,
+      ...flaggedActorClass(raw),
     };
   }
 
@@ -823,6 +842,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
           content: canonicalRev.content,
           size: meta.size,
           minor: meta.minor,
+          ...(meta.actorClass ? { actorClass: meta.actorClass } : {}),
         });
       }
     }
@@ -854,6 +874,53 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
       },
     );
     return contents;
+  }
+
+  /**
+   * Each revision with the kind of account that made it (`actorClass`) and
+   * that account's age at the edit (`accountAge`), never the account's name.
+   *
+   * An IP edit is known from its revision's flag or its user's form, and gets
+   * no age. Every named account, temporary ones included, is looked up once in
+   * `list=users` (`usprop=registration|groups`, 50 names a request): its group
+   * says temporary, bot or registered, and its registration date gives the age.
+   * Nothing about an account's activity is read. A missing account, or one with
+   * no recorded registration, keeps what its revision's flags said and no age.
+   * Returns new revisions in the same order; a failed request throws.
+   */
+  async annotateAccountClasses(revisions: readonly Revision[]): Promise<Revision[]> {
+    const names = [
+      ...new Set(revisions.flatMap((r) => (r.user && r.actorClass !== "ip" && !isIpAddress(r.user) ? [r.user] : []))),
+    ].sort();
+    const accounts = new Map<string, ReturnType<typeof classifyListedUser>>();
+    for (let i = 0; i < names.length; i += USERS_PER_REQUEST) {
+      const params = new URLSearchParams({
+        action: "query",
+        list: "users",
+        ususers: names.slice(i, i + USERS_PER_REQUEST).join("|"),
+        usprop: "registration|groups",
+        format: "json",
+        formatversion: "2",
+      });
+      const data = await this.getJson<UsersQueryResponse>(`${this.apiUrl}?${params.toString()}`);
+      for (const user of data.query?.users ?? []) accounts.set(user.name, classifyListedUser(user));
+    }
+
+    return revisions.map((rev) => {
+      if (!rev.user) return rev;
+      if (rev.actorClass === "ip" || isIpAddress(rev.user)) {
+        const { accountAge: _age, ...rest } = rev;
+        return { ...rest, actorClass: "ip" as const };
+      }
+      const account = accounts.get(rev.user);
+      const actorClass = account?.actorClass ?? rev.actorClass;
+      const accountAge = account?.registration ? accountAgeAt(account.registration, rev.timestamp) : undefined;
+      return {
+        ...rev,
+        ...(actorClass ? { actorClass } : {}),
+        ...(accountAge ? { accountAge } : {}),
+      };
+    });
   }
 
   /**
@@ -1028,6 +1095,8 @@ export interface RevisionMetadata {
   size: number;
   minor: boolean;
   sha1?: string;
+  /** "ip" or "temporary" when the revision says so; see Revision.actorClass. */
+  actorClass?: ActorClass;
 }
 
 export interface MonthlyVelocityBucket {

@@ -121,6 +121,8 @@ export interface RevisionOptions {
   endRevId?: number;
 }
 
+export { accountAgeAt, classifyListedUser, isIpAddress, type ListedUser } from "./account-class.js";
+export { type DocumentFormat, documentFormatOf, normalizeDocument } from "./document-format.js";
 export { GitRevisionSource, type GitRevisionSourceOptions } from "./git-source.js";
 export {
   computeFullHistoryTelemetry,
@@ -149,7 +151,7 @@ export {
 } from "./mediawiki-client.js";
 export type { ProtectionLevel, ProtectionReasonCategory } from "./protection-log.js";
 export { RateLimiter } from "./rate-limiter.js";
-export { SnapshotDirectorySource, type SnapshotItem } from "./snapshot-source.js";
+export { SnapshotDirectorySource, type SnapshotItem, snapshotTimestamp } from "./snapshot-source.js";
 export type { StreamClientOptions, StreamEvent } from "./stream-client.js";
 export { WikimediaStreamClient } from "./stream-client.js";
 export { WaybackRevisionSource, type WaybackSourceOptions } from "./wayback-source.js";

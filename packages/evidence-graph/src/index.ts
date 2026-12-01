@@ -103,5 +103,13 @@ export type {
   ReportLayerLabel,
   TimelineEvent,
 } from "./schemas/report.js";
-export type { DiffLine, DiffResult, Revision, Section, SectionChange } from "./schemas/revision.js";
+export type {
+  AccountAge,
+  ActorClass,
+  DiffLine,
+  DiffResult,
+  Revision,
+  Section,
+  SectionChange,
+} from "./schemas/revision.js";
 export type { SourceAuthority, SourceLineage, SourceRecord, SourceReplacement, SourceType } from "./schemas/source.js";

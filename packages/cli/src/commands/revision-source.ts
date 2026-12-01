@@ -1,20 +1,46 @@
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 import type { Revision } from "@refract-org/evidence-graph";
-import { WaybackRevisionSource, XmlDumpRevisionSource } from "@refract-org/ingestion";
+import {
+  GitRevisionSource,
+  type RevisionSource,
+  SnapshotDirectorySource,
+  WaybackRevisionSource,
+  XmlDumpRevisionSource,
+} from "@refract-org/ingestion";
 
 /**
  * Where revisions come from when not the wiki's API: a MediaWiki XML export
- * file (`--dump`), or the Internet Archive's snapshots of the page (`--wayback`).
+ * file (`--dump`), the Internet Archive's snapshots of the page (`--wayback`),
+ * a file's history in a Git repository (`--git`), or a directory of dated
+ * copies of a document (`--snapshots`).
  */
-export type RevisionSourceSpec = { kind: "dump"; path: string } | { kind: "wayback" };
+export type RevisionSourceSpec =
+  | { kind: "dump"; path: string }
+  | { kind: "wayback" }
+  | { kind: "git"; repo: string }
+  | { kind: "snapshots"; dir: string };
 
-/** The source the `--dump` and `--wayback` options name, if either; both is an error. */
+/** The source the `--dump`, `--wayback`, `--git` and `--snapshots` options name, if any; more than one is an error. */
 export function revisionSourceFromOptions(opts: Record<string, unknown>): RevisionSourceSpec | undefined {
-  const dump = opts.dump as string | undefined;
-  const wayback = !!opts.wayback;
-  if (dump && wayback) throw new Error("Use --dump or --wayback, not both.");
-  if (dump) return { kind: "dump", path: dump };
-  if (wayback) return { kind: "wayback" };
-  return undefined;
+  const given: RevisionSourceSpec[] = [];
+  if (opts.dump) given.push({ kind: "dump", path: opts.dump as string });
+  if (opts.wayback) given.push({ kind: "wayback" });
+  if (opts.git) given.push({ kind: "git", repo: opts.git as string });
+  if (opts.snapshots) given.push({ kind: "snapshots", dir: opts.snapshots as string });
+  if (given.length > 1) {
+    throw new Error(
+      `Use one of --dump, --wayback, --git and --snapshots, not ${given.map((g) => `--${g.kind}`).join(" and ")}.`,
+    );
+  }
+  const spec = given[0];
+  if (spec?.kind === "git" && !existsSync(resolve(spec.repo, ".git")) && !existsSync(resolve(spec.repo, "HEAD"))) {
+    throw new Error(`--git: ${spec.repo} is not the top directory of a Git repository.`);
+  }
+  if (spec?.kind === "snapshots" && !(existsSync(spec.dir) && statSync(spec.dir).isDirectory())) {
+    throw new Error(`--snapshots: ${spec.dir} is not a directory.`);
+  }
+  return spec;
 }
 
 /**
@@ -55,10 +81,19 @@ export async function readRevisionsFromSource(
   range: SourceRange = {},
   apiUrl?: string,
 ): Promise<Revision[]> {
-  let source: XmlDumpRevisionSource | WaybackRevisionSource;
+  let source: RevisionSource;
   if (spec.kind === "dump") {
-    source = dumpSources.get(spec.path) ?? new XmlDumpRevisionSource(spec.path);
-    dumpSources.set(spec.path, source);
+    const dump = dumpSources.get(spec.path) ?? new XmlDumpRevisionSource(spec.path);
+    dumpSources.set(spec.path, dump);
+    source = dump;
+  } else if (spec.kind === "git") {
+    // The page argument is the file's path in the repository. Each commit that
+    // changed it is a revision, numbered 1, 2, ... oldest first.
+    source = new GitRevisionSource({ repoPath: spec.repo, normalize: true });
+  } else if (spec.kind === "snapshots") {
+    // The page argument names a subdirectory of copies, or else the directory
+    // itself holds them. Each file is a revision, dated by its name.
+    source = new SnapshotDirectorySource({ baseDir: spec.dir, normalize: true });
   } else {
     source = new WaybackRevisionSource();
   }
@@ -66,8 +101,8 @@ export async function readRevisionsFromSource(
   const since = range.since ? new Date(range.since) : undefined;
 
   // Each Wayback snapshot is a download, so with no ID bounds the limit is
-  // applied while reading, latest first when the latest are wanted. A dump is
-  // already in memory and is cut afterwards.
+  // applied while reading, latest first when the latest are wanted. A dump,
+  // a repository and a directory are read whole and cut afterwards.
   const bounded = range.fromRevId !== undefined || range.toRevId !== undefined;
   const options =
     spec.kind === "wayback" && !bounded && range.limit !== undefined

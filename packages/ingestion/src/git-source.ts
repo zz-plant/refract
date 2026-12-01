@@ -1,10 +1,17 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import type { Revision } from "@refract-org/evidence-graph";
+import { documentFormatOf, normalizeDocument } from "./document-format.js";
 import type { RevisionOptions, RevisionSource } from "./index.js";
 
 export interface GitRevisionSourceOptions {
   repoPath: string;
+  /**
+   * Put the file's text in the form the analyzers read, by the format its path
+   * gives (`documentFormatOf`): HTML and Markdown headings become sections and
+   * their markup is dropped. Off by default, which yields the file as committed.
+   */
+  normalize?: boolean;
 }
 
 /**
@@ -14,9 +21,11 @@ export interface GitRevisionSourceOptions {
  */
 export class GitRevisionSource implements RevisionSource {
   private repoPath: string;
+  private normalize: boolean;
 
   constructor(options: GitRevisionSourceOptions) {
     this.repoPath = options.repoPath;
+    this.normalize = options.normalize ?? false;
   }
 
   async *revisions(filePath: string, options?: RevisionOptions): AsyncIterable<Revision> {
@@ -66,6 +75,7 @@ export class GitRevisionSource implements RevisionSource {
         // File may not have existed or was deleted at this commit
         continue;
       }
+      if (this.normalize) content = normalizeDocument(content, documentFormatOf(filePath));
 
       yield {
         revId,

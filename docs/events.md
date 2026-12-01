@@ -124,6 +124,34 @@ change(s), or a time of day; and the mover's name before "moved page". The
 revert pattern, revision IDs and stated reason are kept. A name typed into
 free prose without one of those markers is not caught.
 
+### The kind of account behind an edit
+
+`actorCohort` says what kind of account made a change, and how old it was, but
+never who. On every event but `edit_cluster_detected`:
+
+| Field | Values | From |
+|---|---|---|
+| `actorClass` | `registered`, `ip`, `temporary`, `bot` | The revision's `anon` and `temp` flags; for a named account, its groups (`temp`, `bot`) in `list=users` |
+| `accountAge` | `under_a_day`, `under_a_week`, `under_a_month`, `older` | The account's registration date in `list=users`, against the edit's time |
+
+A `revert_detected` event also carries the reverted revision's as
+`revertedActorClass` and `revertedAccountAge`. An IP edit has no age. A field is
+absent when it is not known: an account `list=users` does not find, one with no
+recorded registration (accounts from before 2005), a hidden username, a dump
+(which marks IP edits and nothing else), a `--git` or `--snapshots` history, or
+a wiki that refuses the lookup, after which the analysis goes on with what the
+revisions' flags said.
+
+What is not emitted, or read: the account's name or IP address, its exact
+registration date, its edit count, its contributions, or anything else about
+what it did on another page. Every command that analyzes a page from the API
+(`analyze`, `export`, `explore`, `visualize`, `delegation`, `cron`, and the MCP
+`analyze`, `export` and `cron` tools) makes one `list=users` request per 50 accounts
+(`usprop=registration|groups`).
+The fields are metadata beside the event, so `eventId`s are the same with and
+without them. Library callers get them from
+`MediaWikiClient.annotateAccountClasses(revisions)` before `annotateEvents`.
+
 ## Talk page activity
 
 | Event type | Trigger |
@@ -197,6 +225,6 @@ Every event now carries deterministic enrichment fields computed from the `befor
 | `certaintyProfile` | `{ high: number, medium: number, low: number, hedging: number }` | Counts of certainty/hedging markers (English and Arabic) |
 | `directionSignal` | `"strengthening" \| "weakening" \| "neutral"` | Computed from certainty shift between before/after |
 | `quantitativeFindings` | `QuantitativeFinding[]` | Extracted numbers (p-values, hazard ratios, n-values, CIs) |
-| `actorCohort` | `ActorCohortSummary` | Ephemeral run-scoped pseudonymous actor labels (`Actor_1`, `Actor_2`) and distinct actor counts |
+| `actorCohort` | `ActorCohortSummary` | Ephemeral run-scoped pseudonymous actor labels (`Actor_1`, `Actor_2`), distinct actor counts, and the [kind and age of the account](#the-kind-of-account-behind-an-edit) behind the change |
 
 All fields are optional (`?`). Existing consumers ignore them. All computed deterministically — no model, no API, byte-reproducible.
