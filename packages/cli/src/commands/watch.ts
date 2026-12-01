@@ -30,6 +30,18 @@ export async function runWatch(
     if (running) return;
     running = true;
     try {
+      // The latest revision's metadata says whether anything is new: a few hundred bytes. Every
+      // poll used to download the latest five revisions with their text to learn that, a megabyte
+      // a minute on a long article that nobody had edited.
+      const [head] = await client.fetchRevisionMetadata(pageTitle, { limit: 1, direction: "older" });
+      if (!head || head.revId <= lastSeenRevId) return;
+
+      if (lastSeenRevId === 0) {
+        console.log(`[${new Date().toISOString()}] Initial watch — latest revision: ${head.revId} (${head.timestamp})`);
+        lastSeenRevId = head.revId;
+        return;
+      }
+
       // The latest five. "newer" with a limit returned the page's first five,
       // so a watch never saw a revision made after it started.
       const revisions = await client.fetchRevisions(pageTitle, { limit: 5, direction: "older" });
@@ -41,15 +53,6 @@ export async function runWatch(
 
       const newRevs = sortedRevs.filter((r) => r.revId > lastSeenRevId);
       if (newRevs.length === 0) return;
-
-      if (lastSeenRevId === 0) {
-        const latest = sortedRevs[sortedRevs.length - 1];
-        console.log(
-          `[${new Date().toISOString()}] Initial watch — latest revision: ${latest.revId} (${latest.timestamp})`,
-        );
-        lastSeenRevId = latest.revId;
-        return;
-      }
 
       for (const rev of newRevs) {
         const events: EvidenceEvent[] = [];
