@@ -22,7 +22,7 @@ All implement `RevisionSource`, so each composes with the analyzers the way the 
 - `GitRevisionSource` — a file's `git log --follow`, each commit as a revision; `normalize: true` puts HTML and Markdown in the form the analyzers read
 - `SnapshotDirectorySource` — a directory of timestamped snapshot files (`.gz` decompressed), or an explicit list in memory; `normalize: true` as above
 - `WaybackRevisionSource` — a URL's Internet Archive captures, via the CDX server, rate-limited (250ms by default)
-- `XmlDumpRevisionSource` — a MediaWiki XML dump file
+- `XmlDumpRevisionSource` — a MediaWiki XML export or dump: a path (`.gz` and `.bz2` decompressed as read) or a stream of its bytes. Files over 256 MB, compressed files and streams are read one revision at a time; `revisionsFromDumpStream` is the reader on its own
 
 ### Utilities
 

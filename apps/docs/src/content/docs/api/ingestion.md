@@ -184,6 +184,16 @@ so the retry went out immediately and was refused again.
 function retryAfterMs(header: string | null | undefined, now?: number): number | undefined;
 ```
 
+### revisionsFromDumpStream
+
+A page's revisions from a MediaWiki XML export read as a stream, in the order the export holds
+them. Other pages are passed over without being kept, and reading stops at the end of the page
+asked for, so memory holds one revision at a time whatever the size of the dump.
+
+```ts
+function revisionsFromDumpStream(chunks: DumpChunks, pageTitle: string, options?: RevisionOptions): AsyncGenerator<Revision>;
+```
+
 ### selectLongitudinalRevisions
 
 Deterministically select a longitudinal subset of revisions spanning the entire
@@ -542,16 +552,25 @@ class WikimediaStreamClient {
 
 ### XmlDumpRevisionSource
 
-Revisions from a MediaWiki XML export: a Special:Export file or an
-uncompressed dump. The whole file is read into memory once, on first use,
-and kept for later pages, so one instance can serve every page in it.
+Revisions from a MediaWiki XML export: a Special:Export file or a database dump, given as a path
+or as a stream of its uncompressed bytes (such as `process.stdin`).
+
+A plain file up to 256 MB is read into memory once, on first use, and kept for later pages, so
+one instance can serve every page in it. Anything else is read as a stream, one pass per page,
+holding one revision at a time: a larger file, a `.gz` file (decompressed here), a `.bz2` file
+(decompressed by the system's `bzip2`), or a stream. A stream can be read once, so it serves one
+page.
 
 ```ts
 class XmlDumpRevisionSource implements RevisionSource {
-    private filePath;
+    private input;
     private text;
-    constructor(filePath: string);
+    private streamRead;
+    constructor(input: string | DumpChunks);
     revisions(pageTitle: string, options?: RevisionOptions): AsyncIterable<Revision>;
+    /** Whether the input is a plain file small enough to hold in memory. */
+    private readsWhole;
+    private open;
 }
 ```
 
@@ -605,6 +624,14 @@ How a document's text is marked up.
 
 ```ts
 type DocumentFormat = "wikitext" | "html" | "markdown" | "text";
+```
+
+### DumpChunks
+
+A dump's bytes, or its text, in pieces of any size.
+
+```ts
+type DumpChunks = AsyncIterable<Uint8Array | string>;
 ```
 
 ### ExternalLinkUsage

@@ -42,7 +42,7 @@ refract analyze [page] [options]
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 | `--cache-dir <path>` | `~/.wikihistory` | Cache directory path |
 | `-r, --report` | off | Output `ObservationReport` instead of raw events |
-| `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
+| `--dump <path>` | — | Read revisions from a MediaWiki XML export or dump instead of the API; `-` reads standard input. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
 | `--git <repo>` | — | Read the history of a file in a Git repository instead of the API; the page argument is the file's path. See [other revision sources](#other-revision-sources) |
 | `--snapshots <dir>` | — | Read dated copies of a document from a directory instead of the API; the page argument names a subdirectory. See [other revision sources](#other-revision-sources) |
@@ -55,14 +55,22 @@ Also accepts the [analyzer options](#analyzer-options).
 wiki's API unless told otherwise.
 
 - `--dump <path>` reads a MediaWiki XML export: a file saved from
-  `Special:Export` with full history, or an uncompressed database dump. The
-  title is matched with underscores as spaces. Revision IDs, parent links,
+  `Special:Export` with full history, or a database dump. A `.gz` or `.bz2`
+  file is decompressed as it is read, `.bz2` by the system's `bzip2`. `-` reads
+  an uncompressed dump from standard input, which is how any other format gets
+  in: `7z x -so pages-meta-history1.xml-p1p857.7z | refract analyze "Anarchism" --dump -`.
+  The title is matched with underscores as spaces. Revision IDs, parent links,
   editors and edit summaries are the wiki's, and a revision whose text was
   deleted is skipped rather than read as a blank page. Nothing is fetched: the
   page's moves, protection log and talk page are not read, so their events do
   not appear. A dated file gives the same output on every run, however the
-  live wiki has changed since; with `--pages-file`, the file is read once for
-  every page in it. The file is read into memory whole.
+  live wiki has changed since. A plain file up to 256 MB is read into memory
+  whole, so with `--pages-file` it is read once for every page in it. A larger
+  file, a compressed one or standard input is read as a stream: one pass for
+  each page, holding one revision at a time and stopping at the end of the
+  page, so a dump of any size fits. Standard input serves one page. A
+  full-history dump is split into files by page ID; the page is in the file
+  whose range holds its ID.
 - `--wayback` reads the Internet Archive's snapshots of the page: the page
   argument as a URL, or the article's URL on the `--api` wiki. A snapshot's
   ID is its 14-digit timestamp (`20240101120000`), so `--from` and `--to` take
@@ -147,7 +155,7 @@ refract claim --pages-file <path> --text <text> [options]
 | `--to <revId>` | — | End revision ID; without `--from`, reads backward from it |
 | `--pages-file <path>` | — | Track the passage on each page in this file, one title per line; `#` starts a comment. Not with `--from` or `--to` |
 | `--batch-concurrency <n>` | `3` | Pages read at once with `--pages-file` |
-| `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
+| `--dump <path>` | — | Read revisions from a MediaWiki XML export or dump instead of the API; `-` reads standard input. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
 | `--git <repo>` | — | Read the history of a file in a Git repository instead of the API; the page argument is the file's path. See [other revision sources](#other-revision-sources) |
 | `--snapshots <dir>` | — | Read dated copies of a document from a directory instead of the API; the page argument names a subdirectory. See [other revision sources](#other-revision-sources) |
@@ -210,7 +218,7 @@ refract field --pages-file <path> --param <name> [options]
 | `--to <revId>` | — | End revision ID; without `--from`, reads backward from it |
 | `--pages-file <path>` | — | Track the field on each page in this file, one title per line. Not with `--from` or `--to` |
 | `--batch-concurrency <n>` | `3` | Pages read at once with `--pages-file` |
-| `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
+| `--dump <path>` | — | Read revisions from a MediaWiki XML export or dump instead of the API; `-` reads standard input. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
 | `--git <repo>` | — | Read the history of a file in a Git repository instead of the API; the page argument is the file's path. See [other revision sources](#other-revision-sources) |
 | `--snapshots <dir>` | — | Read dated copies of a document from a directory instead of the API; the page argument names a subdirectory. See [other revision sources](#other-revision-sources) |
@@ -450,7 +458,7 @@ refract export <page> [options]
 | `--flatten` | off | Flatten nested fields into columns (`csv`) |
 | `--pages-file <path>` | — | Export each page in this file, one title per line, as NDJSON. Needs `--format ndjson`; not with `--from`, `--to`, `--bundle`, `--manifest` or `--proof` |
 | `--batch-concurrency <n>` | `3` | Pages analyzed at once with `--pages-file` |
-| `--dump <path>` | — | Read revisions from a MediaWiki XML export file instead of the API. See [other revision sources](#other-revision-sources) |
+| `--dump <path>` | — | Read revisions from a MediaWiki XML export or dump instead of the API; `-` reads standard input. See [other revision sources](#other-revision-sources) |
 | `--wayback` | off | Read the page's Internet Archive snapshots instead of the API. See [other revision sources](#other-revision-sources) |
 | `--git <repo>` | — | Read the history of a file in a Git repository instead of the API; the page argument is the file's path. See [other revision sources](#other-revision-sources) |
 | `--snapshots <dir>` | — | Read dated copies of a document from a directory instead of the API; the page argument names a subdirectory. See [other revision sources](#other-revision-sources) |
