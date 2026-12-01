@@ -13,6 +13,10 @@ export interface EditCluster {
   eventCount: number;
 }
 
+/**
+ * An edit_cluster_detected event for each run of at least minSize revisions within windowMs of the
+ * run's first (AnalyzerConfig.editCluster), with its revision and editor counts.
+ */
 export function detectEditClusters(revisions: Revision[], options?: AnalyzerConfig["editCluster"]): EvidenceEvent[] {
   const windowMs = options?.windowMs ?? DEFAULT_WINDOW_MS;
   const minSize = options?.minSize ?? DEFAULT_MIN_CLUSTER_SIZE;

@@ -36,6 +36,10 @@ export interface ProtectionTracker {
   findLogsBetween(logs: ProtectionLogRecord[], fromTimestamp: string, toTimestamp: string): ProtectionLogRecord[];
 }
 
+/**
+ * The default ProtectionTracker: builds each page's protection state from protection log records,
+ * oldest first, and diffs two states.
+ */
 export const protectionTracker: ProtectionTracker = {
   buildState(logs: ProtectionLogRecord[]): Map<string, ProtectionState> {
     const state = new Map<string, ProtectionState>();

@@ -21,6 +21,7 @@ export interface ReplayManifest {
   manifestHash: string;
 }
 
+/** The SHA-256, in hex, of a string as UTF-8: how a Merkle leaf is hashed. */
 export function hashLeaf(input: string): string {
   return createHash("sha256").update(input, "utf8").digest("hex");
 }
@@ -31,6 +32,10 @@ function hashPair(a: string, b: string): string {
     .digest("hex");
 }
 
+/**
+ * Every level of a Merkle tree over these leaf hashes, leaves first and root last; pairs are
+ * hashed in sorted order, an odd hash is carried up unpaired, and no hashes give a root of "".
+ */
 export function buildMerkleTree(hashes: string[]): string[][] {
   if (hashes.length === 0) return [[""]];
   const levels: string[][] = [hashes];
@@ -50,6 +55,10 @@ export function buildMerkleTree(hashes: string[]): string[][] {
   return levels;
 }
 
+/**
+ * The sibling hashes that lead from one leaf to the root of a tree built by buildMerkleTree.
+ * Throws when the leaf index is out of range.
+ */
 export function getMerkleProof(levels: string[][], leafIndex: number): MerkleProof {
   const leafHash = levels[0][leafIndex];
   if (!leafHash) throw new Error(`Leaf index ${leafIndex} out of range`);
@@ -72,6 +81,7 @@ export function getMerkleProof(levels: string[][], leafIndex: number): MerklePro
   };
 }
 
+/** Whether a Merkle proof's leaf, hashed up through its siblings, reaches its root. */
 export function verifyMerkleProof(proof: MerkleProof): boolean {
   let hash = proof.leafHash;
   for (const sibling of proof.siblings) {
@@ -86,6 +96,10 @@ function eventHash(event: EvidenceEvent): string {
   return event.eventId ?? createEventIdentity(event);
 }
 
+/**
+ * A replay manifest for one analysis: SHA-256 hashes of the input revisions' text, each event's
+ * hash, their Merkle root, the analyzer versions, and a manifest hash over all of them.
+ */
 export function createReplayManifest(params: {
   pageTitle: string;
   analyzerVersions: Record<string, string>;
@@ -114,6 +128,10 @@ export function createReplayManifest(params: {
   return { ...partial, manifestHash };
 }
 
+/**
+ * The Merkle proof that the event at this index of a manifest's event hashes is under the
+ * manifest's root.
+ */
 export function singleEventProof(manifest: ReplayManifest, eventIndex: number): MerkleProof {
   const levels = buildMerkleTree(manifest.outputEventHashes);
   return getMerkleProof(levels, eventIndex);
@@ -148,6 +166,10 @@ export interface VerificationBundle {
   signature?: BundleSignature;
 }
 
+/**
+ * A verification bundle: the replay manifest for these revisions and events, the events
+ * themselves, and a Merkle proof for each event.
+ */
 export function createVerificationBundle(params: {
   pageTitle: string;
   analyzerVersions: Record<string, string>;
@@ -178,6 +200,12 @@ export interface VerificationBundleResult {
   }>;
 }
 
+/**
+ * Checks a verification bundle's internal consistency: its format, manifest hash, Merkle root,
+ * each event's hash against the manifest and against its own content, and the proof count. Returns
+ * the problems found rather than throwing; it does not authenticate the source or establish
+ * complete coverage.
+ */
 export function verifyVerificationBundle(bundle: VerificationBundle): VerificationBundleResult {
   const errors: string[] = [];
 

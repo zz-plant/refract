@@ -361,6 +361,11 @@ export function extractCitationAnchors(wikitext: string): CitationAnchors {
   return { byKey, citationsPerAnchor, normalizedProse: normalizeAnchor(prose) };
 }
 
+/**
+ * The default CitationTracker: extracts <ref> citations (with their URL, title and ref name) and
+ * short footnotes from wikitext, and diffs two revisions' citations into added, removed and
+ * replaced.
+ */
 export const citationTracker: CitationTracker = {
   extractCitations(wikitext: string): CitationRef[] {
     const refs: CitationRef[] = [];
@@ -448,6 +453,10 @@ function indexByKey(refs: CitationRef[]): Map<string, CitationRef> {
   return map;
 }
 
+/**
+ * Every source cited across these revisions, with when each was first and last seen and which
+ * source replaced which, keyed by buildSourceId.
+ */
 export function buildSourceLineage(revisions: { revId: number; timestamp: string; content: string }[]): {
   sources: SourceRecord[];
   lineage: SourceLineage[];
@@ -524,6 +533,10 @@ export function buildSourceLineage(revisions: { revId: number; timestamp: string
   return { sources, lineage };
 }
 
+/**
+ * A citation's source ID: the first 16 hex characters of a SHA-256 over its URL, else its ref
+ * name, else its raw text.
+ */
 export function buildSourceId(ref: CitationRef): string {
   if (ref.url) {
     return createHash("sha256").update(ref.url).digest("hex").slice(0, 16);
@@ -652,6 +665,10 @@ export function extractCitationIdentifiers(ref: CitationRef): {
   };
 }
 
+/**
+ * The kind of source a citation points to (academic, intergovernmental, ngo, government, news or
+ * unknown), from its identifiers, citation template and domain.
+ */
 export function classifyCitationSource(ref: CitationRef): SourceType {
   const url = ref.url?.toLowerCase() ?? "";
   const raw = ref.raw?.toLowerCase() ?? "";
@@ -691,6 +708,11 @@ function classifySourceType(ref: CitationRef): SourceType {
   return classifyCitationSource(ref);
 }
 
+/**
+ * A coarse authority band for a citation: high for academic, intergovernmental, government and NGO
+ * sources or .edu/.gov/.org links, medium for news or .com/.net, otherwise unrated. A category of
+ * the link, not a judgement of the source.
+ */
 export function classifyCitationAuthority(ref: CitationRef): SourceAuthority {
   const sourceType = classifyCitationSource(ref);
   if (sourceType === "academic" || sourceType === "intergovernmental") return "high";

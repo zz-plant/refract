@@ -28,6 +28,11 @@ const DEFAULT_MAJOR_REMOVAL = -2000;
 const DEFAULT_COSMETIC = 20;
 const DEFAULT_MINOR = 100;
 
+/**
+ * A rule-based kind for an edit (revert, vandalism, major addition or removal, sourcing, cosmetic,
+ * minor or unknown) from its edit summary and size change, with thresholds from
+ * AnalyzerConfig.heuristic.
+ */
 export function classifyHeuristic(
   comment: string,
   sizeDelta: number,

@@ -53,6 +53,10 @@ export function findIdentityReverts(revisions: readonly Revision[]): Map<number,
   return restores;
 }
 
+/**
+ * The default RevertDetector: matches revert patterns in edit summaries and finds runs of
+ * consecutive reverts.
+ */
 export const revertDetector: RevertDetector = {
   /** Check if an edit comment matches known revert patterns. */
   isRevert(comment: string, options?: { patterns?: RegExp[] }): boolean {

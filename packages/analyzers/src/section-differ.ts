@@ -1,6 +1,11 @@
 import type { Section, SectionChange } from "@refract-org/evidence-graph";
 import type { SectionDiffer } from "./index.js";
 
+/**
+ * The default SectionDiffer: extracts a revision's sections from its headings and diffs two
+ * revisions' sections into added, removed, moved, modified and unchanged, with renames under the
+ * chosen rename detection.
+ */
 export const sectionDiffer: SectionDiffer = {
   extractSections(wikitext: string): Section[] {
     const sections: Section[] = [];
@@ -208,6 +213,10 @@ export interface SectionLineage {
   isActive: boolean;
 }
 
+/**
+ * Each section heading's life across these revisions: when it was first and last seen, renames
+ * under the chosen rename detection, and whether it is in the latest revision.
+ */
 export function buildSectionLineage(
   revisions: Array<{ revId: number; timestamp: string; content: string }>,
   options?: { renameDetection?: "exact" | "similarity" | "none" },

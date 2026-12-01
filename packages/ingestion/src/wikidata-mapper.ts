@@ -52,6 +52,10 @@ export interface PageToEntityMap {
   entity?: WikidataEntity;
 }
 
+/**
+ * The Wikidata item ID (QID) that English Wikipedia's page properties give for a page title, or
+ * null when it has none or the request fails.
+ */
 export async function fetchWikidataId(pageTitle: string): Promise<string | null> {
   const params = new URLSearchParams({
     action: "query",
@@ -249,6 +253,10 @@ function sameQualifiers(a: Record<string, WikidataValue[]>, b: Record<string, Wi
   });
 }
 
+/**
+ * A page title with its Wikidata QID and entity, read from English Wikipedia and Wikidata; qid is
+ * "" when the page has no item.
+ */
 export async function mapPageToEntity(pageTitle: string): Promise<PageToEntityMap> {
   const qid = await fetchWikidataId(pageTitle);
   if (!qid) return { pageTitle, qid: "" };
@@ -256,6 +264,7 @@ export async function mapPageToEntity(pageTitle: string): Promise<PageToEntityMa
   return { pageTitle, qid, entity: entity ?? undefined };
 }
 
+/** mapPageToEntity for each title, at most `concurrency` (default 3) at a time, in the order given. */
 export async function mapPagesToEntities(pageTitles: string[], concurrency = 3): Promise<PageToEntityMap[]> {
   const results: PageToEntityMap[] = [];
   for (let i = 0; i < pageTitles.length; i += concurrency) {
@@ -266,6 +275,11 @@ export async function mapPagesToEntities(pageTitles: string[], concurrency = 3):
   return results;
 }
 
+/**
+ * Evidence events recording that a page is linked to a Wikidata entity and what the entity is an
+ * instance of. Both carry revision IDs of 0, since they come from Wikidata rather than a page
+ * revision.
+ */
 export function wikidataEntityToEvents(entity: WikidataEntity, _pageTitle: string): EvidenceEvent[] {
   const events: EvidenceEvent[] = [];
   const props = Object.keys(entity.claims).join(", ");

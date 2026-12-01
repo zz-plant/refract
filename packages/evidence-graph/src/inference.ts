@@ -76,6 +76,10 @@ export interface ActivitySpikeOutput {
   rationale?: string;
 }
 
+/**
+ * The yes-or-no question put to a model for one inference boundary (revert, sentence similarity,
+ * heuristic, template signal or activity spike), filled in from that boundary's input.
+ */
 export function buildInferencePrompt(boundary: InferenceBoundary, input: Record<string, unknown>): string {
   switch (boundary) {
     case "revert": {

@@ -58,18 +58,27 @@ export function isBotByHeuristic(user: string | undefined): boolean {
   return false;
 }
 
+/**
+ * Whether a revision's editor is a bot: from metadata where it says, else from the account name
+ * (isBotByHeuristic).
+ */
 export function isBot(rev: Revision, metadata?: Map<number, RevisionMetadata>): boolean {
   const m = metadata?.get(rev.revId);
   if (m && typeof m.isBot === "boolean") return m.isBot;
   return isBotByHeuristic(rev.user);
 }
 
+/** A revision's editor rights level from metadata, or null when the metadata has none. */
 export function rightsLevel(rev: Revision, metadata?: Map<number, RevisionMetadata>): string | null {
   const m = metadata?.get(rev.revId);
   if (m && m.rightsLevel) return m.rightsLevel;
   return null;
 }
 
+/**
+ * How many of these revisions were made by bots, and their share: from metadata where it says,
+ * else from the account name (isBot). hasBotData says whether any metadata said.
+ */
 export function computeBotShare(
   revisions: Revision[],
   metadata?: Map<number, RevisionMetadata>,
@@ -90,11 +99,19 @@ export function computeBotShare(
   return { total, bot, share: total > 0 ? bot / total : 0, hasBotData };
 }
 
+/**
+ * The share of edits made under protection: protectedEditCount over totalEdits, or 0 when there
+ * are none.
+ */
 export function computeProtectedEditShare(protectedEditCount: number, totalEdits: number): number {
   if (totalEdits <= 0) return 0;
   return protectedEditCount / totalEdits;
 }
 
+/**
+ * The revert rate of non-elevated accounts minus that of accounts at the elevated rights level, or
+ * null when no revision has rights metadata.
+ */
 export function computeRevertAsymmetry(
   revisions: Revision[],
   revertRevIds: Set<number>,
@@ -125,6 +142,11 @@ export function computeRevertAsymmetry(
   return otherRate - elevatedRate;
 }
 
+/**
+ * Governance figures for a window of revisions: bot share, protected-edit share, procedural depth,
+ * rule migrations and the revert asymmetry between elevated and other accounts (null without
+ * rights data).
+ */
 export function computeConstitutionalDriftWindow(input: ConstitutionalDriftInput): ConstitutionalDriftResult {
   const totalEdits = input.revisions.length;
   const bot = computeBotShare(input.revisions, input.metadata);
