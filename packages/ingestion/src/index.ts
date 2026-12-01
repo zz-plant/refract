@@ -195,4 +195,4 @@ export {
   setWikimediaRequestsPerMinute,
   WIKIMEDIA_REQUESTS_PER_MINUTE,
 } from "./wikimedia.js";
-export { XmlDumpRevisionSource } from "./xml-dump-source.js";
+export { type DumpChunks, revisionsFromDumpStream, XmlDumpRevisionSource } from "./xml-dump-source.js";

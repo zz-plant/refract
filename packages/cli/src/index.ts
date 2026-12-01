@@ -377,7 +377,10 @@ reviewCmd.action(async (page, opts) => {
 
 function withRevisionSource(cmd: Command): Command {
   return cmd
-    .option("--dump <path>", "read revisions from a MediaWiki XML export file instead of the API")
+    .option(
+      "--dump <path>",
+      "read revisions from a MediaWiki XML export or dump instead of the API (.gz and .bz2 read as they are; - for standard input)",
+    )
     .option("--wayback", "read the page's Internet Archive snapshots instead of the API (page title or URL)")
     .option(
       "--git <repo>",

@@ -83,7 +83,8 @@ export async function readRevisionsFromSource(
 ): Promise<Revision[]> {
   let source: RevisionSource;
   if (spec.kind === "dump") {
-    const dump = dumpSources.get(spec.path) ?? new XmlDumpRevisionSource(spec.path);
+    // "-" is the dump on standard input, already decompressed: 7z x -so dump.7z | refract … --dump -
+    const dump = dumpSources.get(spec.path) ?? new XmlDumpRevisionSource(spec.path === "-" ? process.stdin : spec.path);
     dumpSources.set(spec.path, dump);
     source = dump;
   } else if (spec.kind === "git") {
