@@ -61,12 +61,43 @@ const BLOCK_TAGS =
   "p|div|section|article|main|header|footer|aside|blockquote|pre|table|thead|tbody|tfoot|ul|ol|dl|figure|figcaption|address|details|summary|form|fieldset";
 const BLOCK_BOUNDARY = new RegExp(`<\\/?(?:${BLOCK_TAGS})\\b[^>]*>`, "gi");
 
+// Removing one tag or comment can join the text around it into another, so a single pass is not
+// enough: "<<b>script>" loses "<b>" and leaves "<script>", and "<!-<!---->-" leaves "<!--". Each
+// removal repeats until nothing changes. Each pass shortens the text, so the loop ends.
+// A comment ends at "-->" or, as HTML parsers also accept, "--!>".
+const COMMENT = /<!--[\s\S]*?--!?>/g;
+const TAG = /<\/?[a-zA-Z][^>]*>/g;
+
+function removeAll(text: string, pattern: RegExp): string {
+  let previous: string;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replace(pattern, "");
+  } while (current !== previous);
+  return current;
+}
+
+// What is left of a comment that never closed: "<!-<!---->- end" loses "<!---->" and leaves an
+// opener with no "-->" after it.
+const COMMENT_MARK = /<!--|--!?>/g;
+
+/** Comments, then tags, then any comment opener or closer left over, until none is left. */
+function removeMarkup(text: string): string {
+  let previous: string;
+  let current = text;
+  do {
+    previous = current;
+    current = removeAll(removeAll(removeAll(current, COMMENT), TAG), COMMENT_MARK);
+  } while (current !== previous);
+  return current;
+}
+
 function htmlToWikitext(html: string): string {
   // Decoded before the tags go: no reference decoded here makes a tag, since
   // `&lt;` and `&gt;` are kept, and the headings are then decoded the rest of
   // the way once.
-  return decodeEntities(html)
-    .replace(/<!--[\s\S]*?-->/g, "")
+  const markup = decodeEntities(removeAll(html, COMMENT))
     .replace(/<![^>]*>|<\?[^>]*>/g, "")
     .replace(HIDDEN_ELEMENTS, "")
     .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi, (_match, level: string, inner: string) =>
@@ -77,8 +108,8 @@ function htmlToWikitext(html: string): string {
     .replace(/<li\b[^>]*>/gi, "\n* ")
     .replace(/<(?:dt|dd|tr)\b[^>]*>/gi, "\n")
     .replace(/<\/(?:td|th)\s*>/gi, " ")
-    .replace(BLOCK_BOUNDARY, "\n\n")
-    .replace(/<\/?[a-zA-Z][^>]*>/g, "");
+    .replace(BLOCK_BOUNDARY, "\n\n");
+  return removeMarkup(markup);
 }
 
 function stripTags(html: string): string {
@@ -183,9 +214,7 @@ function markdownToWikitext(markdown: string): string {
 /** Markdown's inline marks removed, keeping the text they mark. */
 function inline(text: string): string {
   return decodeEntities(
-    text
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/<\/?[a-zA-Z][^>]*>/g, "")
+    removeMarkup(text)
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
       .replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1")
