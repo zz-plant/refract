@@ -84,7 +84,7 @@ the wiki says it does; Refract does not renew it.
 
 For a wiki with the OAuth extension, Refract can fetch and renew the token itself.
 Register a consumer for the client-credentials flow, then set its ID and secret
-(after 0.10.0):
+(0.11.0+):
 
 ```bash
 export REFRACT_WIKI_CLIENT_ID=...

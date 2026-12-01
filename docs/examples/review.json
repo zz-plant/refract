@@ -1,6 +1,6 @@
 {
   "format": "refract-review/v1",
-  "analyzerVersion": "0.10.0",
+  "analyzerVersion": "0.11.0",
   "depth": "detailed",
   "scope": "article_revisions",
   "pages": [
@@ -605,5 +605,5 @@
       ]
     }
   ],
-  "reportId": "64ef2e4535b821b376b65620029292b18bdc2c6fcedd9aa9e890ff5c0183db1a"
+  "reportId": "aacb23697fbaf0b4674eff15232a582f2a0e439c84ba7deee5b1c28e3a14b06c"
 }
