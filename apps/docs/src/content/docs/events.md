@@ -112,12 +112,19 @@ using popups". Wherever summary text reaches an event (`revert_detected`'s
 `after` and fact, `protection_summary`, `page_moved`'s `comment=`, and
 `talk_page_correlated`'s `talk_comment=`) and in the `editSummary` of
 `refract claim` and `wikidataStatementHistory` transitions, Refract replaces with `[editor]`: links to user, user talk and
-contributions pages (with any interwiki prefix, in English and Arabic);
-`{{u|…}}`-style user templates; IPv4 and IPv6 addresses; the name after "by"
-when "by" follows edit(s), revision(s) or version(s) (with or without an ID),
-change(s), or a time of day; and the mover's name before "moved page". The
-revert pattern, revision IDs and stated reason are kept. A name typed into
-free prose without one of those markers is not caught.
+contributions pages, with any interwiki prefix, under any of the names 34
+Wikipedia editions give those namespaces (`[[Benutzer:X]]`, `[[UT:X]]`,
+`[[Spezial:Beiträge/X]]`), including a link the 255-character summary limit cut
+off; temporary account names (`~2026-14190-71`); `{{u|…}}`-style user
+templates; IPv4 and IPv6 addresses; the name after "by" when "by" follows
+edit(s), revision(s) or version(s) (with or without an ID), change(s), or a
+time of day; the editor a default revert summary restored, in each edition's
+wording ("till senaste version av X", "к версии X", "X による版"); the editor in
+navigation popups' summaries; a bot's name opening its own summary; and the
+mover's name before "moved page". A link to a tool's page in its author's user
+space (`[[Benutzer:Aka/Tippfehler|Tippfehler entfernt]]`) keeps its label and
+loses the author. The revert pattern, revision IDs and stated reason are kept.
+A name typed into free prose without one of those markers is not caught.
 
 ## Talk page activity
 

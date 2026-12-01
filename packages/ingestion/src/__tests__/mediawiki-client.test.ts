@@ -11,6 +11,7 @@ import {
   defaultUserAgent,
   isWikimediaUrl,
   setDefaultUserAgent,
+  WIKIMEDIA_MAX_CONCURRENT,
   WIKIMEDIA_REQUESTS_PER_MINUTE,
 } from "../wikimedia.js";
 
@@ -599,5 +600,64 @@ describe("the default User-Agent", () => {
     expect(await sentUserAgent(new MediaWikiClient({ ...api, userAgent: "Mine/2.0 (me@example.org)" }))).toBe(
       "Mine/2.0 (me@example.org)",
     );
+  });
+});
+
+describe("MediaWikiClient requests in flight", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** A wiki that answers each request after 5 ms and records how many were open at once. */
+  function slowWiki() {
+    const state = { open: 0, most: 0, requests: 0 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        state.open++;
+        state.requests++;
+        state.most = Math.max(state.most, state.open);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        state.open--;
+        return jsonResponse(revisionsPage([1]));
+      }),
+    );
+    return state;
+  }
+  const unlimitedRate = { minDelayMs: 0, requestsPerMinute: Number.POSITIVE_INFINITY };
+
+  it("keeps every Wikimedia client in the process to 3 at once", async () => {
+    const wiki = slowWiki();
+    const clients = ["en.wikipedia.org", "de.wikipedia.org", "www.wikidata.org"].map(
+      (host) => new MediaWikiClient({ apiUrl: `https://${host}/w/api.php`, ...unlimitedRate }),
+    );
+    // Three pages at once, each asking for 8 batches in parallel: 24 requests wanted together.
+    await Promise.all(
+      clients.flatMap((client) => Array.from({ length: 8 }, (_, i) => client.fetchSections([i + 1], 0))),
+    );
+    expect(wiki.requests).toBe(24);
+    expect(wiki.most).toBe(WIKIMEDIA_MAX_CONCURRENT);
+  });
+
+  it("sets no such limit for another wiki, and lets a client set its own", async () => {
+    const wiki = slowWiki();
+    const elsewhere = new MediaWikiClient({ apiUrl: "https://wiki.example/w/api.php", ...unlimitedRate });
+    await Promise.all(Array.from({ length: 10 }, (_, i) => elsewhere.fetchSections([i + 1], 0)));
+    expect(wiki.most).toBe(10);
+
+    const own = slowWiki();
+    const capped = new MediaWikiClient({
+      apiUrl: "https://wiki.example/w/api.php",
+      maxConcurrent: 2,
+      ...unlimitedRate,
+    });
+    await Promise.all(Array.from({ length: 10 }, (_, i) => capped.fetchSections([i + 1], 0)));
+    expect(own.most).toBe(2);
+  });
+
+  it("gives back a response whose body can still be read after its turn ends", async () => {
+    slowWiki();
+    const client = new MediaWikiClient({ ...unlimitedRate });
+    expect(await client.fetchSections([1], 0)).toEqual(new Map([[1, "r1"]]));
   });
 });

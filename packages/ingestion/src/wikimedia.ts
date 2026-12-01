@@ -1,4 +1,4 @@
-import { MinuteBudget } from "./rate-limiter.js";
+import { ConcurrencyLimit, MinuteBudget } from "./rate-limiter.js";
 
 /**
  * The User-Agent sent when none is given and none has been set with setDefaultUserAgent. Wikimedia
@@ -63,6 +63,15 @@ export function isWikimediaUrl(url: string): boolean {
  * requests across its sites, so two clients on two language editions spend the same allowance.
  */
 export const wikimediaBudget = new MinuteBudget(WIKIMEDIA_REQUESTS_PER_MINUTE);
+
+/** Requests to Wikimedia's wikis in flight at once. Wikimedia asks automated clients for 3 or fewer. */
+export const WIKIMEDIA_MAX_CONCURRENT = 3;
+
+/**
+ * Every client of a Wikimedia wiki in this process takes turns from this, so parallel pages and
+ * parallel revision batches together keep to WIKIMEDIA_MAX_CONCURRENT requests in flight.
+ */
+export const wikimediaConcurrency = new ConcurrencyLimit(WIKIMEDIA_MAX_CONCURRENT);
 
 /**
  * Sets the requests a minute that clients of Wikimedia's wikis share, for an operator Wikimedia

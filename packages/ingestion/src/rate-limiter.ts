@@ -58,3 +58,26 @@ export class RateLimiter {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
+
+/**
+ * At most `max` calls running at once, counted across everything given the same limit; the rest
+ * wait in order for a call to finish.
+ */
+export class ConcurrencyLimit {
+  private running = 0;
+  private waiting: (() => void)[] = [];
+
+  constructor(public max: number) {}
+
+  async run<T>(task: () => Promise<T>): Promise<T> {
+    if (!(this.max >= 1) || !Number.isFinite(this.max)) return task();
+    while (this.running >= this.max) await new Promise<void>((resolve) => this.waiting.push(resolve));
+    this.running++;
+    try {
+      return await task();
+    } finally {
+      this.running--;
+      this.waiting.shift()?.();
+    }
+  }
+}

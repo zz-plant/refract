@@ -336,6 +336,21 @@ class ClientCredentialsGrant {
 }
 ```
 
+### ConcurrencyLimit
+
+At most `max` calls running at once, counted across everything given the same limit; the rest
+wait in order for a call to finish.
+
+```ts
+class ConcurrencyLimit {
+    max: number;
+    private running;
+    private waiting;
+    constructor(max: number);
+    run<T>(task: () => Promise<T>): Promise<T>;
+}
+```
+
 ### GitRevisionSource
 
 Ingests revisions of a file tracked in a Git repository.
@@ -378,6 +393,7 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
     readonly sourceId = "mediawiki";
     readonly sourceName = "MediaWiki";
     private rateLimiter;
+    private concurrency?;
     private userAgent;
     private apiUrl;
     private auth?;
@@ -398,6 +414,12 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
      *   no such limit. A number gives this client a budget of its own, for a
      *   wiki with a different allowance or a signed-in account Wikimedia
      *   allows more; Infinity removes the limit.
+     * @param options.maxConcurrent  Most requests in flight at once. Unset, a
+     *   client of a Wikimedia wiki shares WIKIMEDIA_MAX_CONCURRENT (3) with
+     *   every other such client in the process, so `concurrency` options and
+     *   pages read in parallel add up to no more than Wikimedia asks for; a
+     *   client of any other wiki has no such limit. A number gives this client
+     *   a limit of its own; Infinity removes it.
      * @param options.auth  Credentials for the wiki. `clientCredentials` signs
      *   in with OAuth 2's client-credentials flow: the client fetches a
      *   short-lived token and renews it, and Wikimedia counts its requests as
@@ -411,6 +433,7 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
         userAgent?: string;
         minDelayMs?: number;
         requestsPerMinute?: number;
+        maxConcurrent?: number;
         auth?: AuthConfig;
         maxlag?: number;
     });
@@ -450,6 +473,11 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
      */
     private getJson;
     private fetch;
+    /**
+     * One request, holding a turn from the concurrency limit until its body has arrived, so a slow
+     * download counts as in flight. Waits between attempts hold no turn.
+     */
+    private send;
     private sleep;
     revisions(pageTitle: string, options?: RevisionOptions): AsyncIterable<Revision>;
     private mapRevision;
@@ -653,6 +681,14 @@ asks automated clients to name themselves and a contact; pass your own for your 
 
 ```ts
 const DEFAULT_USER_AGENT = "Refract/0.1.0 (https://github.com/refract-org/refract; refract@nextconsensus.com)";
+```
+
+### WIKIMEDIA_MAX_CONCURRENT
+
+Requests to Wikimedia's wikis in flight at once. Wikimedia asks automated clients for 3 or fewer.
+
+```ts
+const WIKIMEDIA_MAX_CONCURRENT = 3;
 ```
 
 ### WIKIMEDIA_REQUESTS_PER_MINUTE
