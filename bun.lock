@@ -41,21 +41,21 @@
     },
     "packages/analyzers": {
       "name": "@refract-org/analyzers",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
-        "@refract-org/evidence-graph": "^0.5.8",
+        "@refract-org/evidence-graph": "^0.5.9",
       },
     },
     "packages/cli": {
       "name": "@refract-org/cli",
-      "version": "0.11.0",
+      "version": "0.11.1",
       "bin": {
         "refract": "dist/src/cli.js",
         "wikihistory": "dist/src/cli.js",
       },
       "dependencies": {
-        "@refract-org/analyzers": "^0.8.0",
-        "@refract-org/evidence-graph": "^0.5.8",
+        "@refract-org/analyzers": "^0.9.0",
+        "@refract-org/evidence-graph": "^0.5.9",
         "@refract-org/ingestion": "^0.7.1",
         "@refract-org/mcp": "^0.1.8",
         "commander": "^12.0.0",
@@ -69,26 +69,26 @@
       "name": "@refract-org/eval",
       "version": "0.2.4",
       "dependencies": {
-        "@refract-org/evidence-graph": "^0.5.8",
+        "@refract-org/evidence-graph": "^0.5.9",
       },
     },
     "packages/evidence-graph": {
       "name": "@refract-org/evidence-graph",
-      "version": "0.5.8",
+      "version": "0.5.9",
     },
     "packages/ingestion": {
       "name": "@refract-org/ingestion",
       "version": "0.7.1",
       "dependencies": {
-        "@refract-org/evidence-graph": "^0.5.8",
+        "@refract-org/evidence-graph": "^0.5.9",
       },
     },
     "packages/mcp": {
       "name": "@refract-org/mcp",
       "version": "0.1.8",
       "dependencies": {
-        "@refract-org/analyzers": "^0.8.0",
-        "@refract-org/evidence-graph": "^0.5.8",
+        "@refract-org/analyzers": "^0.9.0",
+        "@refract-org/evidence-graph": "^0.5.9",
         "@refract-org/ingestion": "^0.7.1",
       },
     },
