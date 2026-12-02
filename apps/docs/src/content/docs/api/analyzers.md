@@ -448,6 +448,13 @@ by up to three words: German puts the verb second after an opening phrase,
 and naming verbs such as "se denomina" and "on appelle" come first.
 Parentheticals are ignored when looking for the copula.
 
+`also` reads further openings (see DefinitionOpening): a subject named only
+in a parenthetical, a sentence that opens with a word derived from the
+subject, or the title followed by a verb that is not a copula. A sentence
+read without `also` is read the same with it, but the lead is searched in
+order, so an earlier sentence that only `also` reads is returned in place
+of a later one that is read without it.
+
 ```ts
 function definitionalSentence(wikitext: string, title: string, options?: DefinitionOptions): string | null;
 ```
@@ -463,6 +470,12 @@ copula. With `title`, the sentence also has to name the subject as
 definitionalSentence requires, and a subject that follows the verb is
 skipped, so "Se denomina anarquismo a la filosofía …" gives "a la filosofía
 …"; without it, such a subject is part of the head.
+
+With `title` and `also`, a sentence that would give null is read by the
+openings asked for (see DefinitionOpening); for `"verb"` the head starts at
+the verb: "Ecofeminism integrates feminism and political ecology." gives
+"integrates feminism and political ecology". A sentence that gives a head
+without `also` gives the same head with it.
 
 Compare heads with sameWording to tell whether a definition changed.
 
@@ -1073,6 +1086,14 @@ follows the verb; see definitionalSentence.
 const DEFINITION_COPULAS: Readonly<Record<WordingLanguage, readonly string[]>>;
 ```
 
+### DEFINITION_OPENINGS
+
+Every opening `also` takes.
+
+```ts
+const DEFINITION_OPENINGS: readonly DefinitionOpening[];
+```
+
 ### OPERATIONAL_MARKERS
 
 Phrases that signal a redirect to procedure, form, conduct, or venue.
@@ -1374,6 +1395,40 @@ interface DatedSnapshot<R extends SnapshotRevision> {
 }
 ```
 
+### DefinitionOpening
+
+Openings a definitional sentence can have besides "Subject is …", read only
+when asked for with `also`. Each is read only where the sentence would
+otherwise not be read at all, so asking for one never changes the head of a
+sentence that is read without it.
+
+- `"alias"`: the subject is named only in a parenthetical before the verb,
+  as an alternative name: "New Nationalism (or neo-nationalism) is a type
+  of nationalism …" on the page Neo-nationalism. Any language.
+- `"derived"`: the sentence opens, after an article at most, with a word
+  that has all of the subject word but its last letter, such as the "-ist"
+  beside an "-ism", and the copula follows within three more words:
+  "Fascist movements in Europe were the set of …" on the page Fascism in
+  Europe. English, and subject words of six letters or more. A derived
+  word later in the sentence does not count ("Both fascist Italy and Nazi
+  Germany were allied …"), nor a copula in a clause of its own ("Fascists
+  believe that liberal democracy is obsolete"). A sentence about the
+  subject's adherents is read as one about the subject: "Bundists were
+  active in …" on the page Bundism.
+- `"verb"`: the sentence has no copula, and opens with the page's title
+  followed directly by a verb in the third person singular:
+  "Ecofeminism integrates feminism and political ecology." English. The
+  verb is told by its ending, so a plural noun in its place is misread:
+  "Ecofeminism studies show …" would give "studies show …". The head
+  starts at the verb, since the verb is what the sentence says.
+
+These all take a sentence as defining its subject on weaker grounds than a
+copula after the subject's name, which is why none is read by default.
+
+```ts
+type DefinitionOpening = "alias" | "derived" | "verb";
+```
+
 ### DefinitionOptions
 
 ```ts
@@ -1382,6 +1437,8 @@ interface DefinitionOptions {
     lang?: string;
     /** Verbs to use in place of the language's list, for an edition this module has none for. */
     copulas?: readonly string[];
+    /** Further openings to read where the sentence is otherwise not read; see DefinitionOpening. None by default. */
+    also?: readonly DefinitionOpening[];
 }
 ```
 

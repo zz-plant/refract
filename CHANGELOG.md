@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **`definitionHead` and `definitionalSentence` take `also`, for three openings they do not read by default.** Both read a sentence as defining its subject when the subject's name comes before a copula. Read revision by revision, eight English Wikipedia articles had 62 distinct first sentences of 330 that gave no head, and some stood for years: one article has opened "Ecofeminism integrates feminism and political ecology." since 2024. `also` names the openings to read as well, each only where the sentence would otherwise give null, so a sentence read without it gives the same head with it:
+  - `"alias"`: the subject is named only in a parenthetical before the verb: "New Nationalism (or neo-nationalism) is a type of nationalism …" on Neo-nationalism. Any language.
+  - `"derived"`: the sentence opens with a word that has all of the subject word but its last letter, and the copula follows within three more words: "Fascist movements in Europe were the set of …" on Fascism in Europe. English.
+  - `"verb"`: the sentence has no copula and opens with the title and a verb in the third person singular: "Ecofeminism integrates …" gives "integrates feminism and political ecology". English.
+
+  With all three, 18 of those 62 are read: 12 by `alias`, 3 by `derived` and 3 by `verb`. The other 44 stay unread, among them "The European fascist ideologies present during the 20th century are numerous …", which no rule here tells from "Both fascist Italy and Nazi Germany were allied …". Over the 2,224 English and 2,249 German, Spanish and French sentences of ism.wiki's December 2026 release, and those 330, no head changes with `also` unset, and none that was read changes with it set. None is on by default, because each takes a sentence as being about the subject on weaker grounds: of 1,614 lead sentences in that release that are not read by default, `verb` reads 66, all of them the title and a verb but few of them definitions ("Capitalism has existed under many forms of government"), and it reads a plural noun after the title as a verb ("Ecofeminism studies show …"). `definitionalSentence` searches a lead in order, so with `also` it can return an earlier sentence than without. `DEFINITION_OPENINGS` lists all three; `DefinitionOpening` is the type.
+
 ## 0.11.1 (2026-12-01)
 
 ### Fixed

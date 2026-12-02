@@ -317,7 +317,7 @@ Key exports:
 - Privacy: `redactEditorIdentity` (removes editor names from summary text)
 - Parsers: `sanitizeWikitext`, `extractHeadingMap`, `extractWikilinks`, `extractCategories`, `countCitations`, `countCitationsByKind`, `matchShortFootnotes`, `countKeywordMentions`, `deriveSectionHeading`, `findSectionForText` and `buildSectionCharMap` (0.5.1+); `stripWikitext`, `stripWikitextSections`, `stripLead`, `stripSection`
 - **Passage histories and dates**: `claimHistory(revisions, text, { page })` (what `refract claim` and `get_statement_history` report), `findPassageMatch`, `nearestPassage`; `locateChange(candidates, isNew, fetchLeads, { k })` and `locateTransitions` (the edit inside a bracket that made a change); `snapshotAt(fetchers, title, date, { scope, section, excludeRevertedStates })` (what `refract snapshot` reports)
-- **Wording**: `sameWording`, `contentWords`, `definitionalSentence(wikitext, title, { lang })`, `definitionHead(sentence, { lang })`, `DEFINITION_COPULAS` (en, de, es, fr)
+- **Wording**: `sameWording`, `contentWords`, `definitionalSentence(wikitext, title, { lang })`, `definitionHead(sentence, { lang })`, `DEFINITION_COPULAS` (en, de, es, fr); `also: DEFINITION_OPENINGS` reads three further openings where a sentence is otherwise not read
 - Cross-revision: `correlateTalkRevisions`, `diffObservations`, `parseTalkThreads`, `diffTalkThreads`, `diffTemplateParams`, `diffCategories`, `diffWikilinks`
 - Clusters & activity: `detectEditClusters`, `detectTalkActivitySpikes`
 - **Semantic enrichment** (v0.5.0+): `computeCertaintyProfile`, `computeDirectionSignal`, `computeEditMagnitude`, `computeContentChange`, `extractKeyTerms`, `extractQuantitativeFindings`

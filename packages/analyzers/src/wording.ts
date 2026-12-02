@@ -90,11 +90,47 @@ export function sameWording(a: string, b: string, options: { lang?: string; thre
   return shared / wordsA.size >= threshold && shared / wordsB.size >= threshold;
 }
 
+/**
+ * Openings a definitional sentence can have besides "Subject is …", read only
+ * when asked for with `also`. Each is read only where the sentence would
+ * otherwise not be read at all, so asking for one never changes the head of a
+ * sentence that is read without it.
+ *
+ * - `"alias"`: the subject is named only in a parenthetical before the verb,
+ *   as an alternative name: "New Nationalism (or neo-nationalism) is a type
+ *   of nationalism …" on the page Neo-nationalism. Any language.
+ * - `"derived"`: the sentence opens, after an article at most, with a word
+ *   that has all of the subject word but its last letter, such as the "-ist"
+ *   beside an "-ism", and the copula follows within three more words:
+ *   "Fascist movements in Europe were the set of …" on the page Fascism in
+ *   Europe. English, and subject words of six letters or more. A derived
+ *   word later in the sentence does not count ("Both fascist Italy and Nazi
+ *   Germany were allied …"), nor a copula in a clause of its own ("Fascists
+ *   believe that liberal democracy is obsolete"). A sentence about the
+ *   subject's adherents is read as one about the subject: "Bundists were
+ *   active in …" on the page Bundism.
+ * - `"verb"`: the sentence has no copula, and opens with the page's title
+ *   followed directly by a verb in the third person singular:
+ *   "Ecofeminism integrates feminism and political ecology." English. The
+ *   verb is told by its ending, so a plural noun in its place is misread:
+ *   "Ecofeminism studies show …" would give "studies show …". The head
+ *   starts at the verb, since the verb is what the sentence says.
+ *
+ * These all take a sentence as defining its subject on weaker grounds than a
+ * copula after the subject's name, which is why none is read by default.
+ */
+export type DefinitionOpening = "alias" | "derived" | "verb";
+
+/** Every opening `also` takes. */
+export const DEFINITION_OPENINGS: readonly DefinitionOpening[] = ["alias", "derived", "verb"];
+
 export interface DefinitionOptions {
   /** The edition's language: "en" (default), "de", "es" or "fr". */
   lang?: string;
   /** Verbs to use in place of the language's list, for an edition this module has none for. */
   copulas?: readonly string[];
+  /** Further openings to read where the sentence is otherwise not read; see DefinitionOpening. None by default. */
+  also?: readonly DefinitionOpening[];
 }
 
 function copulaPattern(options: DefinitionOptions): RegExp {
@@ -122,6 +158,16 @@ function escapeRegExp(text: string): string {
  * unpaired one stays.
  */
 function withoutParentheticals(sentence: string): string {
+  return splitParentheticals(sentence).clean;
+}
+
+const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/**
+ * The sentence without its parentheticals, and each one removed with how much
+ * of the cleaned sentence came before it.
+ */
+function splitParentheticals(sentence: string): { clean: string; removed: { text: string; before: number }[] } {
   const closeOf = new Map<number, number>();
   const opens: number[] = [];
   for (let i = 0; i < sentence.length; i++) {
@@ -130,12 +176,14 @@ function withoutParentheticals(sentence: string): string {
   }
   let out = "";
   let at = 0;
+  const removed: { text: string; before: number }[] = [];
   for (const [open, close] of [...closeOf].sort((a, b) => a[0] - b[0])) {
     if (open < at) continue;
     out += `${sentence.slice(at, open)} `;
+    removed.push({ text: sentence.slice(open + 1, close), before: tidy(out).length });
     at = close + 1;
   }
-  return (out + sentence.slice(at)).replace(/\s+/g, " ").trim();
+  return { clean: tidy(out + sentence.slice(at)), removed };
 }
 
 /** The title word a definitional sentence has to name: the first word of three letters or more that is not an article, disambiguation removed. */
@@ -171,23 +219,110 @@ interface DefinitionParts {
 /** Participles after an English copula that make the sentence about the subject's origin or name, not a definition. */
 const NOT_DEFINING = /^\s*(?:derived|based|named|pronounced|taken|borrowed)\s+(?:from|on|upon|after|for|as)\b/i;
 
+/** What a definitional sentence is read against: the page's title, and the word of it the sentence has to name. */
+interface Subject {
+  word: string;
+  /** The title's words, folded, disambiguation removed. */
+  title: string[];
+}
+
+function subjectOf(title: string): Subject {
+  return {
+    word: subjectWord(title),
+    title: [...fold(withoutParentheticals(title)).matchAll(/[\p{L}\p{N}]+/gu)].map(([word]) => word),
+  };
+}
+
+/** The shortest subject word a derived form is read for: "fascis-" of "fascism" tells more than "wor-" of "work". */
+const DERIVED_SUBJECT_LETTERS = 6;
+
+/** How many words may stand between a derived subject and the copula: "Fascist movements in Europe were". */
+const DERIVED_PHRASE_WORDS = 3;
+/** Words that open a clause of their own, so that a copula after one is not the sentence's: "Fascists believe that liberal democracy is obsolete". */
+const CLAUSE_WORDS = new Set(
+  "that which who whose what how when where why whether if because while although it they".split(" "),
+);
+
+/**
+ * Whether the text before the verb is a short phrase that opens, after an article at most, with a word that
+ * has all of the subject word but its last letter: no more than three further words, none of them opening a
+ * clause, and no comma, semicolon or colon.
+ */
+function opensWithDerived(text: string, subject: string): boolean {
+  if (subject.length < DERIVED_SUBJECT_LETTERS || /[,;:]/.test(text)) return false;
+  const words = [...fold(text).matchAll(/[\p{L}\p{N}]+/gu)].map(([word]) => word);
+  if (ARTICLES.has(words[0] ?? "")) words.shift();
+  const [first, ...rest] = words;
+  if (!first?.startsWith(subject.slice(0, -1))) return false;
+  return rest.length <= DERIVED_PHRASE_WORDS && !rest.some((word) => CLAUSE_WORDS.has(word));
+}
+
+/**
+ * Words ending in "s" that can follow a subject and are not a verb in the third person singular: adverbs,
+ * prepositions, conjunctions and determiners.
+ */
+const NOT_A_VERB = new Set(
+  "always sometimes perhaps thus nevertheless nonetheless besides towards afterwards across versus plus minus unless less as whereas this its his".split(
+    " ",
+  ),
+);
+
+/**
+ * Where the text after the title starts, when the sentence opens with the title (after an article at most) and
+ * a third-person-singular verb follows it directly: lowercase letters ending in "s" but not "ss", with another
+ * word after it. Null otherwise.
+ */
+function verbAfterTitle(clean: string, title: readonly string[]): number | null {
+  if (title.length === 0) return null;
+  const words = [...clean.matchAll(/[\p{L}\p{N}]+/gu)];
+  const start = fold(words[0]?.[0] ?? "") !== title[0] && ARTICLES.has(fold(words[0]?.[0] ?? "")) ? 1 : 0;
+  if (words.length < start + title.length + 2) return null;
+  for (let i = 0; i < title.length; i++) if (fold(words[start + i][0]) !== title[i]) return null;
+  const last = words[start + title.length - 1];
+  const end = (last.index ?? 0) + last[0].length;
+  const verb = words[start + title.length];
+  // Only whitespace between the title and the verb: a comma, an apostrophe or a hyphen makes it something else.
+  if (!/^\s+$/.test(clean.slice(end, verb.index))) return null;
+  const word = verb[0];
+  if (!/^\p{Ll}{2,}s$/u.test(word) || word.endsWith("ss") || NOT_A_VERB.has(word)) return null;
+  return end;
+}
+
 function splitDefinition(
   sentence: string,
-  subject: string | undefined,
+  subject: Subject | undefined,
   copula: RegExp,
   lang: string,
+  also: readonly DefinitionOpening[] = [],
 ): DefinitionParts | null {
-  const clean = withoutParentheticals(sentence);
+  const { clean, removed } = splitParentheticals(sentence);
   const verb = copula.exec(clean);
-  if (!verb) return null;
+  if (!verb) {
+    // No copula at all: the title and another verb, when asked for.
+    if (lang !== "en" || subject === undefined || !also.includes("verb")) return null;
+    const at = verbAfterTitle(clean, subject.title);
+    return at === null ? null : { after: clean.slice(at), headStart: 0 };
+  }
   const after = clean.slice(verb.index + verb[0].length);
   // A passive "is derived from", "is based on" or "is named after" tells where the subject comes from, not what it is.
   if (lang === "en" && NOT_DEFINING.test(after)) return null;
-  if (subject === undefined || names(clean.slice(0, verb.index), subject)) return { after, headStart: 0 };
-  if (lang === "en") return null;
-  const words = [...after.matchAll(/\S+/g)].slice(0, SUBJECT_AFTER_VERB_WORDS);
-  const at = words.find(([word]) => names(word, subject));
-  return at ? { after, headStart: (at.index ?? 0) + at[0].length } : null;
+  const before = clean.slice(0, verb.index);
+  if (subject === undefined || names(before, subject.word)) return { after, headStart: 0 };
+  // The subject is not named before the verb. Outside English it can follow the verb, and is read there first,
+  // as it is without `also`: an opening asked for is tried only where the sentence would not be read at all.
+  if (lang !== "en") {
+    const words = [...after.matchAll(/\S+/g)].slice(0, SUBJECT_AFTER_VERB_WORDS);
+    const at = words.find(([word]) => names(word, subject.word));
+    if (at) return { after, headStart: (at.index ?? 0) + at[0].length };
+  }
+  if (
+    also.includes("alias") &&
+    removed.some((parenthetical) => parenthetical.before <= verb.index && names(parenthetical.text, subject.word))
+  )
+    return { after, headStart: 0 };
+  return lang === "en" && also.includes("derived") && opensWithDerived(before, subject.word)
+    ? { after, headStart: 0 }
+    : null;
 }
 
 /** Words that end in "." without ending a sentence. A single letter followed by "." (an initial, "z. B.") never ends one either. */
@@ -257,16 +392,23 @@ function sentences(line: string, lang: string): string[] {
  * by up to three words: German puts the verb second after an opening phrase,
  * and naming verbs such as "se denomina" and "on appelle" come first.
  * Parentheticals are ignored when looking for the copula.
+ *
+ * `also` reads further openings (see DefinitionOpening): a subject named only
+ * in a parenthetical, a sentence that opens with a word derived from the
+ * subject, or the title followed by a verb that is not a copula. A sentence
+ * read without `also` is read the same with it, but the lead is searched in
+ * order, so an earlier sentence that only `also` reads is returned in place
+ * of a later one that is read without it.
  */
 export function definitionalSentence(wikitext: string, title: string, options: DefinitionOptions = {}): string | null {
   const lang = options.lang ?? "en";
-  const subject = subjectWord(title);
+  const subject = subjectOf(title);
   const copula = copulaPattern(options);
   for (const line of stripLead(wikitext).split("\n")) {
     const prose = line.replace(/\s+/g, " ").trim();
     if (!LETTER_OR_DIGIT.test(prose) || /^[:*#;|!{]/.test(prose)) continue;
     for (const sentence of sentences(prose, lang)) {
-      if (splitDefinition(sentence, subject, copula, lang)) return sentence;
+      if (splitDefinition(sentence, subject, copula, lang, options.also)) return sentence;
     }
   }
   return null;
@@ -296,14 +438,21 @@ const HEAD_WORDS = 12;
  * skipped, so "Se denomina anarquismo a la filosofía …" gives "a la filosofía
  * …"; without it, such a subject is part of the head.
  *
+ * With `title` and `also`, a sentence that would give null is read by the
+ * openings asked for (see DefinitionOpening); for `"verb"` the head starts at
+ * the verb: "Ecofeminism integrates feminism and political ecology." gives
+ * "integrates feminism and political ecology". A sentence that gives a head
+ * without `also` gives the same head with it.
+ *
  * Compare heads with sameWording to tell whether a definition changed.
  */
 export function definitionHead(sentence: string, options: DefinitionOptions & { title?: string } = {}): string | null {
   const parts = splitDefinition(
     sentence,
-    options.title === undefined ? undefined : subjectWord(options.title),
+    options.title === undefined ? undefined : subjectOf(options.title),
     copulaPattern(options),
     options.lang ?? "en",
+    options.also,
   );
   if (!parts) return null;
   const words = parts.after

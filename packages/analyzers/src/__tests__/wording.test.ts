@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { contentWords, definitionalSentence, definitionHead, sameWording } from "../wording.js";
+import {
+  contentWords,
+  DEFINITION_OPENINGS,
+  type DefinitionOpening,
+  definitionalSentence,
+  definitionHead,
+  sameWording,
+} from "../wording.js";
 
 /** Trimmed lead sections of Wikipedia revisions (CC BY-SA 4.0), named by edition, title and revision ID. */
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf-8");
@@ -191,5 +198,200 @@ describe("sentence ends and non-defining copulas", () => {
     expect(definitionHead("Pluto is named after the Roman god of the underworld.")).toBeNull();
     // A participle that is part of a definition stays.
     expect(definitionHead("A sonnet is a poem based on fourteen lines.")).toBe("a poem based on fourteen lines");
+  });
+});
+
+describe("further openings, read only when asked for", () => {
+  const all = { also: DEFINITION_OPENINGS };
+  const only = (opening: DefinitionOpening) => ({ also: [opening] });
+
+  it("reads none of them by default", () => {
+    for (const [sentence, title] of [
+      ["New Nationalism (or neo-nationalism) is a type of nationalism that rose in the mid-2010s.", "Neo-nationalism"],
+      ["Fascist movements in Europe were the set of various fascist ideologies.", "Fascism in Europe"],
+      ["Ecofeminism integrates feminism and political ecology.", "Ecofeminism"],
+    ]) {
+      expect(definitionHead(sentence, { title })).toBeNull();
+      expect(definitionalSentence(sentence, title)).toBeNull();
+    }
+  });
+
+  it("alias: a subject named only in a parenthetical before the verb", () => {
+    const sentence = "New Nationalism (or neo-nationalism), is a type of nationalism that rose in the mid-2010s.";
+    expect(definitionHead(sentence, { title: "Neo-nationalism", ...only("alias") })).toBe(
+      "a type of nationalism that rose in the mid-2010s",
+    );
+    expect(definitionalSentence(sentence, "Neo-nationalism", only("alias"))).toBe(sentence);
+    // The other openings do not read it.
+    expect(definitionHead(sentence, { title: "Neo-nationalism", also: ["derived", "verb"] })).toBeNull();
+    // A parenthetical after the verb names nothing: the sentence is about something else.
+    expect(
+      definitionHead("Populism is a stance (compare neo-nationalism) that sets the people against an elite.", {
+        title: "Neo-nationalism",
+        ...only("alias"),
+      }),
+    ).toBeNull();
+    // Outside English too.
+    expect(
+      definitionHead("Die Herrschaftslosigkeit (auch Anarchismus) ist eine politische Ideenlehre.", {
+        title: "Anarchismus",
+        lang: "de",
+        ...only("alias"),
+      }),
+    ).toBe("eine politische ideenlehre");
+    // A sentence already read by its subject after the verb keeps that head: the subject in a parenthetical
+    // before the verb is tried only where nothing else reads the sentence.
+    const both = "Im engeren Sinn (auch Anarchismus genannt) ist der Anarchismus eine politische Ideenlehre.";
+    const without = definitionHead(both, { title: "Anarchismus", lang: "de" });
+    expect(without).toBe("eine politische ideenlehre");
+    expect(definitionHead(both, { title: "Anarchismus", lang: "de", ...only("alias") })).toBe(without);
+    expect(definitionHead(both, { title: "Anarchismus", lang: "de", also: DEFINITION_OPENINGS })).toBe(without);
+  });
+
+  it("derived: a sentence that opens with a word one letter off the subject, the copula close behind", () => {
+    const options = { title: "Fascism in Europe", ...only("derived") };
+    expect(
+      definitionHead("Fascist movements in Europe were the set of various fascist ideologies in Europe.", options),
+    ).toBe("the set of various fascist ideologies in europe");
+    expect(definitionHead("The Fascist movements were many.", options)).toBe("many");
+    // A derived word later in the sentence is not the sentence's subject.
+    expect(
+      definitionHead("Both fascist Italy (1922-1943) and Nazi Germany (1933-1945) were allied to each other.", options),
+    ).toBeNull();
+    expect(
+      definitionHead(
+        "Comparison of the political ideologies of Fascist Italy and Nazi Germany, which were allies.",
+        options,
+      ),
+    ).toBeNull();
+    // A copula in a clause of its own, or far from the opening, is not the sentence's.
+    expect(
+      definitionHead("Fascists believe that liberal democracy is obsolete.", { title: "Fascism", ...only("derived") }),
+    ).toBeNull();
+    expect(definitionHead("Fascists say it is obsolete.", { title: "Fascism", ...only("derived") })).toBeNull();
+    expect(
+      definitionHead("Fascist parties of the interwar years in Europe were many.", {
+        title: "Fascism",
+        ...only("derived"),
+      }),
+    ).toBeNull();
+    expect(definitionHead("Fascists, like others, were many.", { title: "Fascism", ...only("derived") })).toBeNull();
+    // A short subject word has no telling stem, and other languages are not read this way.
+    expect(definitionHead("Deists were many.", { title: "Deism", ...only("derived") })).toBeNull();
+    expect(
+      definitionHead("Anarchisten sind Anhänger einer Ideenlehre.", {
+        title: "Anarchismus",
+        lang: "de",
+        ...only("derived"),
+      }),
+    ).toBeNull();
+  });
+
+  it("verb: the title, then a verb in the third person singular, in a sentence with no copula", () => {
+    const options = { title: "Ecofeminism", ...only("verb") };
+    expect(definitionHead("Ecofeminism integrates feminism and political ecology.", options)).toBe(
+      "integrates feminism and political ecology",
+    );
+    expect(definitionalSentence("Ecofeminism integrates feminism and political ecology.", "Ecofeminism", options)).toBe(
+      "Ecofeminism integrates feminism and political ecology.",
+    );
+    // A parenthetical after the title is passed over, and a title of several words is matched whole.
+    expect(
+      definitionHead("Buddhist modernism (also called modern Buddhism) consists of new forms of Buddhism.", {
+        title: "Buddhist modernism",
+        ...only("verb"),
+      }),
+    ).toBe("consists of new forms of buddhism");
+    expect(
+      definitionHead("Buddhist thought consists of many schools.", { title: "Buddhist modernism", ...only("verb") }),
+    ).toBeNull();
+    // Something other than a verb after the title.
+    expect(definitionHead("Ecofeminism selva integrates feminism and political ecology.", options)).toBeNull();
+    expect(definitionHead("Ecofeminism, to its critics, constitutes a rejection of both.", options)).toBeNull();
+    expect(definitionHead("Ecofeminism's roots lie in the 1970s.", options)).toBeNull();
+    expect(definitionHead("Ecofeminism always opposed both.", options)).toBeNull();
+    expect(definitionHead("Ecofeminism Studies show nothing.", options)).toBeNull();
+    expect(definitionHead("Ecofeminism s a movement.", options)).toBeNull();
+    // The title has to open the sentence.
+    expect(definitionHead("Today ecofeminism integrates feminism and political ecology.", options)).toBeNull();
+    // A sentence with a copula is not read this way, whether or not it names the subject.
+    expect(definitionHead("Ecofeminist thinkers are many.", options)).toBeNull();
+    // Without a title there is no subject to open with.
+    expect(definitionHead("Ecofeminism integrates feminism and political ecology.", only("verb"))).toBeNull();
+    // English only.
+    expect(
+      definitionHead("Anarchismus bedeutet Herrschaftslosigkeits.", {
+        title: "Anarchismus",
+        lang: "de",
+        ...only("verb"),
+      }),
+    ).toBeNull();
+  });
+
+  it("verb: misreads a plural noun after the title as a verb, which is why it is not read by default", () => {
+    expect(
+      definitionHead("Ecofeminism studies show nothing of the kind.", { title: "Ecofeminism", ...only("verb") }),
+    ).toBe("studies show nothing of the kind");
+  });
+
+  it("leaves unread what is not about the subject, whatever is asked for", () => {
+    for (const [sentence, title] of [
+      [
+        'As both "conservatism" and "liberalism" have had different meanings over time and across countries, the term "liberal conservatism" has been used in quite different senses.',
+        "Liberal conservatism",
+      ],
+      ["The European fascist ideologies present during the 20th century are numerous.", "Fascism in Europe"],
+      ["Ecofeminist thinkers draw on the concept of gender to analyse the natural world.", "Ecofeminism"],
+      ["Lime (from Arabic and French lim) is a term referring to a citrus fruit.", "Anarcho-syndicalism"],
+      ["This is not a real thing.", "Liberal conservatism"],
+      ["There are many types and traditions of anarchism.", "Anarchism"],
+    ]) {
+      expect(definitionHead(sentence, { title, ...all })).toBeNull();
+    }
+    // A passive about the subject's name stays unread through an alias as it does without one.
+    expect(
+      definitionHead("New Nationalism (or neo-nationalism) is named after an older movement.", {
+        title: "Neo-nationalism",
+        ...all,
+      }),
+    ).toBeNull();
+  });
+
+  it("gives the same head, with or without them, for every sentence read without them", () => {
+    for (const [sentence, options] of [
+      ["Anarchism is a political philosophy and movement that is sceptical of authority.", { title: "Anarchism" }],
+      ["Pluto (minor-planet number 134340) is a dwarf planet in the Kuiper belt.", { title: "Pluto" }],
+      ["Fascism holds that liberal democracy is obsolete.", { title: "Fascism" }],
+      ["Se denomina anarquismo a la filosofía política.", { title: "Anarquismo", lang: "es" }],
+      ["Im engeren Sinn ist der Anarchismus eine Ideenlehre.", { title: "Anarchismus", lang: "de" }],
+      ["It is a planet.", {}],
+    ] as const) {
+      const head = definitionHead(sentence, options);
+      expect(head).not.toBeNull();
+      expect(definitionHead(sentence, { ...options, ...all })).toBe(head);
+    }
+  });
+
+  it("finds the same sentence in every real lead with them as without", () => {
+    for (const [name, lang, title] of [
+      ["en-anarchism-1387138923-lead.wiki", "en", "Anarchism"],
+      ["pluto-1387362520-lead.wiki", "en", "Pluto"],
+      ["de-anarchismus-270500816-lead.wiki", "de", "Anarchismus"],
+      ["de-konjunktur-270138150-lead.wiki", "de", "Konjunktur"],
+      ["es-anarquismo-176196524-lead.wiki", "es", "Anarquismo"],
+      ["fr-anarchisme-241510641-lead.wiki", "fr", "Anarchisme"],
+    ]) {
+      const without = definitionalSentence(fixture(name), title, { lang });
+      expect(without, name).not.toBeNull();
+      expect(definitionalSentence(fixture(name), title, { lang, ...all }), name).toBe(without);
+    }
+  });
+
+  it("returns an earlier sentence that only an opening reads in place of a later one read without it", () => {
+    const lead = "Ecofeminism integrates feminism and political ecology. Ecofeminism is a branch of feminism.";
+    expect(definitionalSentence(lead, "Ecofeminism")).toBe("Ecofeminism is a branch of feminism.");
+    expect(definitionalSentence(lead, "Ecofeminism", only("verb"))).toBe(
+      "Ecofeminism integrates feminism and political ecology.",
+    );
   });
 });
