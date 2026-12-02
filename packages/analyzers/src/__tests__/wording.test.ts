@@ -239,6 +239,13 @@ describe("further openings, read only when asked for", () => {
         ...only("alias"),
       }),
     ).toBe("eine politische ideenlehre");
+    // A sentence already read by its subject after the verb keeps that head: the subject in a parenthetical
+    // before the verb is tried only where nothing else reads the sentence.
+    const both = "Im engeren Sinn (auch Anarchismus genannt) ist der Anarchismus eine politische Ideenlehre.";
+    const without = definitionHead(both, { title: "Anarchismus", lang: "de" });
+    expect(without).toBe("eine politische ideenlehre");
+    expect(definitionHead(both, { title: "Anarchismus", lang: "de", ...only("alias") })).toBe(without);
+    expect(definitionHead(both, { title: "Anarchismus", lang: "de", also: DEFINITION_OPENINGS })).toBe(without);
   });
 
   it("derived: a sentence that opens with a word one letter off the subject, the copula close behind", () => {

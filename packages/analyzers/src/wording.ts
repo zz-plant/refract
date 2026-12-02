@@ -308,17 +308,21 @@ function splitDefinition(
   if (lang === "en" && NOT_DEFINING.test(after)) return null;
   const before = clean.slice(0, verb.index);
   if (subject === undefined || names(before, subject.word)) return { after, headStart: 0 };
-  // The subject is not named before the verb. What follows is read only when asked for.
+  // The subject is not named before the verb. Outside English it can follow the verb, and is read there first,
+  // as it is without `also`: an opening asked for is tried only where the sentence would not be read at all.
+  if (lang !== "en") {
+    const words = [...after.matchAll(/\S+/g)].slice(0, SUBJECT_AFTER_VERB_WORDS);
+    const at = words.find(([word]) => names(word, subject.word));
+    if (at) return { after, headStart: (at.index ?? 0) + at[0].length };
+  }
   if (
     also.includes("alias") &&
     removed.some((parenthetical) => parenthetical.before <= verb.index && names(parenthetical.text, subject.word))
   )
     return { after, headStart: 0 };
-  if (lang === "en")
-    return also.includes("derived") && opensWithDerived(before, subject.word) ? { after, headStart: 0 } : null;
-  const words = [...after.matchAll(/\S+/g)].slice(0, SUBJECT_AFTER_VERB_WORDS);
-  const at = words.find(([word]) => names(word, subject.word));
-  return at ? { after, headStart: (at.index ?? 0) + at[0].length } : null;
+  return lang === "en" && also.includes("derived") && opensWithDerived(before, subject.word)
+    ? { after, headStart: 0 }
+    : null;
 }
 
 /** Words that end in "." without ending a sentence. A single letter followed by "." (an initial, "z. B.") never ends one either. */
