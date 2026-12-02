@@ -25,6 +25,7 @@ bun add @refract-org/analyzers
 - `stripWikitext`, `stripWikitextSections`, `stripLead`, `stripSection(wikitext, heading)` — a page's prose, whole, section by section, its lead, or one section with its subsections
 - `contentWords`, `sameWording(a, b, { lang, threshold })` — a symmetric wording test: each phrase shares at least 80% of its content words with the other
 - `definitionalSentence(wikitext, title, { lang })`, `definitionHead(sentence, { lang })`, `DEFINITION_COPULAS` — the lead sentence that defines the subject, and the dozen words after its copula, in English, German, Spanish and French
+- `{ also: ["alias", "derived", "verb"] }` (`DEFINITION_OPENINGS`) on either — openings read only when asked for, and only where the sentence is otherwise not read: a subject named only in a parenthetical, a sentence that opens with a word derived from the subject, and the title followed by a verb that is not a copula
 
 ### Builders
 

@@ -209,10 +209,11 @@ export {
   stripWikitext,
   stripWikitextSections,
 } from "./wikitext-parser.js";
-export type { DefinitionOptions, WordingLanguage } from "./wording.js";
+export type { DefinitionOpening, DefinitionOptions, WordingLanguage } from "./wording.js";
 export {
   contentWords,
   DEFINITION_COPULAS,
+  DEFINITION_OPENINGS,
   definitionalSentence,
   definitionHead,
   sameWording,
