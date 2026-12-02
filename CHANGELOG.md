@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 (2026-12-02)
 
 ### Added
 - **`definitionHead` and `definitionalSentence` take `also`, for three openings they do not read by default.** Both read a sentence as defining its subject when the subject's name comes before a copula. Read revision by revision, eight English Wikipedia articles had 62 distinct first sentences of 330 that gave no head, and some stood for years: one article has opened "Ecofeminism integrates feminism and political ecology." since 2024. `also` names the openings to read as well, each only where the sentence would otherwise give null, so a sentence read without it gives the same head with it:
@@ -9,6 +9,14 @@
   - `"verb"`: the sentence has no copula and opens with the title and a verb in the third person singular: "Ecofeminism integrates …" gives "integrates feminism and political ecology". English.
 
   With all three, 18 of those 62 are read: 12 by `alias`, 3 by `derived` and 3 by `verb`. The other 44 stay unread, among them "The European fascist ideologies present during the 20th century are numerous …", which no rule here tells from "Both fascist Italy and Nazi Germany were allied …". Over the 2,224 English and 2,249 German, Spanish and French sentences of ism.wiki's December 2026 release, and those 330, no head changes with `also` unset, and none that was read changes with it set. None is on by default, because each takes a sentence as being about the subject on weaker grounds: of 1,614 lead sentences in that release that are not read by default, `verb` reads 66, all of them the title and a verb but few of them definitions ("Capitalism has existed under many forms of government"), and it reads a plural noun after the title as a verb ("Ecofeminism studies show …"). `definitionalSentence` searches a lead in order, so with `also` it can return an earlier sentence than without. `DEFINITION_OPENINGS` lists all three; `DefinitionOpening` is the type.
+
+### Fixed
+- **Work that was done once per event, per page or per poll is done once (#137).** The results are the same; only the time and the requests change.
+  - `createVerificationBundle` built the Merkle tree again for each event's proof. 8,000 events took 37 s and take 15 ms. Proofs are unchanged.
+  - The sentence differ normalized the whole page for each sentence it placed in a section. A 201-revision history with 8 blank-and-revert pairs builds its 25,389 events in 5.5 s, from 28.3 s. `claimHistory` strips each revision once, not twice.
+  - `detectTextPropagation` tried every target position for every source token. Two 200 KB texts with nothing in common take 72 ms, from 3.5 s, with the same spans.
+  - `refract watch` downloaded the latest five revisions with their text on every poll. It reads one revision's metadata, and fetches text when the latest revision has moved.
+  - `refract review` wrote its whole state file after each page. It writes it once a run, and not at all when nothing changed.
 
 ## 0.11.1 (2026-12-01)
 

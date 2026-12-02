@@ -22,7 +22,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@refract-org/evidence-graph": "^0.5.8"
+    "@refract-org/evidence-graph": "^0.5.9"
   },
   "devDependencies": {}
 }
