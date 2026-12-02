@@ -717,16 +717,31 @@ export function findSectionForText(
   sectionCharMap?: SectionOffset[],
 ): string {
   const page = preStripped !== undefined && sectionCharMap ? undefined : stripWikitextWithSections(wikitext);
-  const stripped = normalizeForSearch(preStripped ?? page?.text ?? "");
-  const sections = sectionCharMap ?? page?.sections ?? [];
-  const targetIdx = stripped.indexOf(normalizeForSearch(plainText).trim());
+  return sectionLocator({ text: preStripped ?? page?.text ?? "", sections: sectionCharMap ?? page?.sections ?? [] })(
+    plainText,
+  );
+}
 
-  if (targetIdx < 0) return "(lead)";
+/**
+ * findSectionForText for many pieces of text on one stripped page. The page is
+ * put into its searched form (lowercased, whitespace runs single spaces) on the
+ * first lookup and kept. findSectionForText does that on every call, so naming
+ * the section of each of a blanked page's 2,000 sentences normalized the whole
+ * page 2,000 times, which was most of the time an analysis of such a history took.
+ */
+export function sectionLocator(page: StrippedWikitext): (plainText: string) => string {
+  let searched: string | undefined;
+  return (plainText) => {
+    searched ??= normalizeForSearch(page.text);
+    const targetIdx = searched.indexOf(normalizeForSearch(plainText).trim());
 
-  for (let i = sections.length - 1; i >= 0; i--) {
-    if (sections[i].charOffset <= targetIdx) return sections[i].section;
-  }
-  return "(lead)";
+    if (targetIdx < 0) return "(lead)";
+
+    for (let i = page.sections.length - 1; i >= 0; i--) {
+      if (page.sections[i].charOffset <= targetIdx) return page.sections[i].section;
+    }
+    return "(lead)";
+  };
 }
 
 /**

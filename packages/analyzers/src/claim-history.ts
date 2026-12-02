@@ -2,7 +2,7 @@ import type { ClaimState, Revision } from "@refract-org/evidence-graph";
 import { redactEditorIdentity } from "@refract-org/evidence-graph";
 import { type BatchFetcher, locateChange } from "./locate-change.js";
 import { findIdentityReverts, revertDetector } from "./revert-detector.js";
-import { findSectionForText, stripWikitext } from "./wikitext-parser.js";
+import { sectionLocator, stripWikitext, stripWikitextWithSections } from "./wikitext-parser.js";
 
 export interface ClaimHistoryVariant {
   revisionId: number;
@@ -167,7 +167,9 @@ export function claimHistory(
       latestMatch = "unavailable";
       continue;
     }
-    const plainText = stripWikitext(rev.content);
+    // Stripped once: the passage is looked for in the text, and its section named from the same page.
+    const page = stripWikitextWithSections(rev.content);
+    const plainText = page.text;
     const match = findPassageMatch(text, plainText);
     const foundText = match.text;
     latestMatch = match.kind;
@@ -191,7 +193,7 @@ export function claimHistory(
       }
 
       lastKnownText = foundText;
-      const section = findSectionForText(rev.content, foundText);
+      const section = sectionLocator(page)(foundText);
       variants.push({
         revisionId: rev.revId,
         timestamp: rev.timestamp,

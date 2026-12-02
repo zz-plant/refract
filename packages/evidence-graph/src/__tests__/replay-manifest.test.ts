@@ -289,3 +289,14 @@ describe("verifyVerificationBundle binds events and proofs to the manifest", () 
     expect(verifyVerificationBundle(bundle).valid).toBe(true);
   });
 });
+
+describe("createVerificationBundle proofs", () => {
+  // Odd counts leave a node without a sibling at some level, which is where a shared tree could differ.
+  it.each([1, 2, 3, 7, 64, 129])("gives each of %i events the proof singleEventProof gives it", async (count) => {
+    const { singleEventProof } = await import("../replay-manifest.js");
+    const events = Array.from({ length: count }, (_, i) => ({ ...event, toRevisionId: i + 2, after: `reverted ${i}` }));
+    const bundle = createVerificationBundle({ pageTitle: "Test", analyzerVersions: {}, revisions: [rev], events });
+    expect(bundle.proofs).toEqual(events.map((_, i) => singleEventProof(bundle.manifest, i)));
+    expect(verifyVerificationBundle(bundle).valid).toBe(true);
+  });
+});
