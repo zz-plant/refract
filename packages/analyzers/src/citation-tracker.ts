@@ -135,13 +135,10 @@ const SHORT_FOOTNOTE_TEMPLATES = new Set([
 ]);
 const TEMPLATE_NAME_CHAR = /[A-Za-z]/;
 
-/**
- * Each sfn- or harv-family template (`{{sfn|Smith|2001|p=4}}`,
- * `{{harvnb|Smith|2001}}`) outside a `<ref>…</ref>`, in order. One inside a
- * reference is that reference's text and is already counted with it.
- */
-export function matchShortFootnotes(text: string): Array<{ name: string; raw: string; start: number; end: number }> {
-  const refSpans = matchRefTags(text);
+function matchShortFootnotesWithSpans(
+  text: string,
+  refSpans: ReadonlyArray<{ start: number; end: number }>,
+): Array<{ name: string; raw: string; start: number; end: number }> {
   const found: Array<{ name: string; raw: string; start: number; end: number }> = [];
   let from = 0;
   let span = 0;
@@ -179,6 +176,16 @@ export function matchShortFootnotes(text: string): Array<{ name: string; raw: st
     from = p;
   }
   return found;
+}
+
+/**
+ * Each sfn- or harv-family template (`{{sfn|Smith|2001|p=4}}`,
+ * `{{harvnb|Smith|2001}}`) outside a `<ref>…</ref>`, in order. One inside a
+ * reference is that reference's text and is already counted with it.
+ */
+export function matchShortFootnotes(text: string): Array<{ name: string; raw: string; start: number; end: number }> {
+  if (!text.includes("{{")) return [];
+  return matchShortFootnotesWithSpans(text, matchRefTags(text));
 }
 
 /**
@@ -370,8 +377,9 @@ export const citationTracker: CitationTracker = {
   extractCitations(wikitext: string): CitationRef[] {
     const refs: CitationRef[] = [];
     const seen = new Set<string>();
+    const refTags = matchRefTags(wikitext);
 
-    for (const tag of matchRefTags(wikitext)) {
+    for (const tag of refTags) {
       const attrs = tag.attrs;
       const content = tag.content.trim();
 
@@ -408,10 +416,12 @@ export const citationTracker: CitationTracker = {
 
     // A shortened footnote is matched between revisions by its whole text,
     // as an unnamed <ref> is; the same footnote cited twice is one citation.
-    for (const sfn of matchShortFootnotes(wikitext)) {
-      if (seen.has(sfn.raw)) continue;
-      seen.add(sfn.raw);
-      refs.push({ raw: sfn.raw });
+    if (wikitext.includes("{{")) {
+      for (const sfn of matchShortFootnotesWithSpans(wikitext, refTags)) {
+        if (seen.has(sfn.raw)) continue;
+        seen.add(sfn.raw);
+        refs.push({ raw: sfn.raw });
+      }
     }
 
     return refs;

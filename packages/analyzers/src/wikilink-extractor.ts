@@ -3,9 +3,9 @@ import type { DeterministicFact, EvidenceEvent } from "@refract-org/evidence-gra
 const WIKILINK_REGEX = /\[\[([^\]]+?)(?:\|([^\]]*))?\]\]/g;
 
 const EXCLUDED_PREFIXES = [
-  "File:",
-  "Image:",
-  "Category:",
+  "file:",
+  "image:",
+  "category:",
   "wikipedia:",
   "w:",
   "mediawiki:",
@@ -25,18 +25,29 @@ const EXCLUDED_PREFIXES = [
 
 /** Extract all unique internal wikilinks from wikitext, excluding file/category namespaces. */
 export function extractWikilinks(wikitext: string): string[] {
+  if (!wikitext.includes("[[")) return [];
   const links: string[] = [];
   const seen = new Set<string>();
+  WIKILINK_REGEX.lastIndex = 0;
   let match: RegExpExecArray | null;
 
   // biome-ignore lint/suspicious/noAssignInExpressions: Standard regex loop pattern
   while ((match = WIKILINK_REGEX.exec(wikitext)) !== null) {
     const target = match[1].trim();
+    const lowered = target.toLowerCase();
 
-    const isExcluded = EXCLUDED_PREFIXES.some((prefix) => target.toLowerCase().startsWith(prefix.toLowerCase()));
-    if (isExcluded) continue;
+    if (lowered.includes(":")) {
+      let excluded = false;
+      for (let i = 0; i < EXCLUDED_PREFIXES.length; i++) {
+        if (lowered.startsWith(EXCLUDED_PREFIXES[i])) {
+          excluded = true;
+          break;
+        }
+      }
+      if (excluded) continue;
+    }
 
-    const normalized = target.toLowerCase().replace(/_/g, " ");
+    const normalized = lowered.includes("_") ? lowered.replaceAll("_", " ") : lowered;
     if (seen.has(normalized)) continue;
     seen.add(normalized);
     links.push(normalized);

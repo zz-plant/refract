@@ -486,110 +486,205 @@ function wordSetOverlapRatio(wordsA: Set<string>, wordsB: Set<string>): number {
   return intersection / union;
 }
 
+const SENTENCE_SPLIT = /(?:[.!?]\s+|[。！？؟]\s*|\n{2,})/;
+
+interface PreparedSentence {
+  trimmed: string;
+  norm: string;
+  words: Set<string>;
+  wordList: string[];
+  exactKey: string;
+}
+
+const MAX_SENTENCE_POOL = 8192;
+
+function prepareSentences(plain: string, pool?: Map<string, PreparedSentence>): PreparedSentence[] {
+  const raw = plain.split(SENTENCE_SPLIT);
+  const prepared: PreparedSentence[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const trimmed = raw[i].trim();
+    if (trimmed.length <= 20) continue;
+    const cached = pool?.get(trimmed);
+    if (cached) {
+      prepared.push(cached);
+      continue;
+    }
+    const norm = trimmed.toLowerCase().replace(/\s+/g, " ");
+    const words = new Set(norm.split(" ").filter(Boolean));
+    const wordList = [...words].sort();
+    const entry: PreparedSentence = {
+      trimmed,
+      norm,
+      words,
+      wordList,
+      exactKey: wordList.join(" "),
+    };
+    if (pool) {
+      if (pool.size >= MAX_SENTENCE_POOL) pool.clear();
+      pool.set(trimmed, entry);
+    }
+    prepared.push(entry);
+  }
+  return prepared;
+}
+
+/**
+ * Exact prefix-filtering inverted index for Jaccard similarity >= threshold.
+ *
+ * For two non-empty sorted word sets A (size a) and B (size b),
+ * |A ∩ B| / (a + b - |A ∩ B|) >= t implies |A ∩ B| >= t * a and |A ∩ B| >= t * b.
+ * Therefore A's first (a - ceil(t * a) + 1) words and B's first (b - ceil(t * b) + 1)
+ * words must share at least one word under the same total order.
+ */
+function buildPrefixIndex(
+  beforePrepared: readonly PreparedSentence[],
+  threshold: number,
+  matchedBeforeIndices: ReadonlySet<number>,
+): Map<string, number[]> {
+  const index = new Map<string, number[]>();
+  for (let i = 0; i < beforePrepared.length; i++) {
+    if (matchedBeforeIndices.has(i)) continue;
+    const wordList = beforePrepared[i].wordList;
+    const len = wordList.length;
+    if (len === 0) continue;
+    const minOverlap = Math.max(1, Math.min(len, Math.ceil(threshold * len - 1e-9)));
+    const prefixLen = len - minOverlap + 1;
+    for (let k = 0; k < prefixLen; k++) {
+      const w = wordList[k];
+      const list = index.get(w);
+      if (list) list.push(i);
+      else index.set(w, [i]);
+    }
+  }
+  return index;
+}
+
 /** Compute sentence-level diffs between two revisions (additions, removals, modifications). */
 function diffSentences(
   before: Revision,
   after: Revision,
   getStripped: (rev: Revision) => string,
+  getPrepared: (rev: Revision) => PreparedSentence[],
   getSectionOf: (rev: Revision) => (plainText: string) => string,
   allSeenSentences: Set<string>,
   similarityThreshold: number,
   isBrief: boolean,
   extraFacts: DeterministicFact[],
 ): EvidenceEvent[] {
-  const events: EvidenceEvent[] = [];
-
   const beforePlain = getStripped(before);
   const afterPlain = getStripped(after);
+  const afterPrepared = getPrepared(after);
 
-  // A blank line ends a paragraph, and stripWikitext leaves one where each
-  // heading stood, so a sentence cannot run from one block or section into the
-  // next when the first ends without punctuation, as a list or a caption does.
-  const sentenceSplit = /(?:[.!?]\s+|[。！？؟]\s*|\n{2,})/;
-  const beforeSentences = beforePlain.split(sentenceSplit).filter((s) => s.trim().length > 20);
-  const afterSentences = afterPlain.split(sentenceSplit).filter((s) => s.trim().length > 20);
+  if (beforePlain === afterPlain) {
+    for (let i = 0; i < afterPrepared.length; i++) {
+      const norm = afterPrepared[i].norm;
+      if (norm) allSeenSentences.add(norm);
+    }
+    return [];
+  }
+
+  const events: EvidenceEvent[] = [];
+  const beforePrepared = getPrepared(before);
 
   const sectionBefore = getSectionOf(before);
   const sectionAfter = getSectionOf(after);
 
   const matchedBeforeIndices = new Set<number>();
 
-  // Precompute trimmed strings, normalized strings, word sets, and an O(1) bucket index
-  // for exact word-set matches (where wordOverlapRatio === 1.0, the mathematical maximum).
-  const beforeTrimmedList: string[] = new Array(beforeSentences.length);
-  const beforeNormList: string[] = new Array(beforeSentences.length);
-  const beforeWordsList: Set<string>[] = new Array(beforeSentences.length);
-  const exactWordSetBuckets = new Map<string, number[]>();
-
-  for (let i = 0; i < beforeSentences.length; i++) {
-    const bt = beforeSentences[i].trim();
-    beforeTrimmedList[i] = bt;
-    const norm = bt.toLowerCase().replace(/\s+/g, " ");
-    beforeNormList[i] = norm;
-    const words = new Set(norm.split(" ").filter(Boolean));
-    beforeWordsList[i] = words;
-    if (words.size > 0) {
-      const key = [...words].sort().join(" ");
-      const bucket = exactWordSetBuckets.get(key);
-      if (bucket) bucket.push(i);
-      else exactWordSetBuckets.set(key, [i]);
+  // O(1) bucket index for exact word-set matches (wordOverlapRatio === 1.0) with cursor.
+  const exactWordSetBuckets = new Map<string, { indices: number[]; cursor: number }>();
+  for (let i = 0; i < beforePrepared.length; i++) {
+    const bp = beforePrepared[i];
+    if (bp.wordList.length > 0) {
+      const bucket = exactWordSetBuckets.get(bp.exactKey);
+      if (bucket) bucket.indices.push(i);
+      else exactWordSetBuckets.set(bp.exactKey, { indices: [i], cursor: 0 });
     }
   }
 
-  for (const sentence of afterSentences) {
-    const trimmed = sentence.trim();
-    if (!trimmed) continue;
+  // Built lazily on the first fuzzy lookup (only when an after-sentence misses exact buckets).
+  let prefixIndex: Map<string, number[]> | undefined;
+  let seenStamp: Int32Array | undefined;
+  let queryStamp = 0;
 
-    const normAfter = trimmed.toLowerCase().replace(/\s+/g, " ");
-    const afterWords = new Set(normAfter.split(" ").filter(Boolean));
+  for (let j = 0; j < afterPrepared.length; j++) {
+    const ap = afterPrepared[j];
+    const trimmed = ap.trimmed;
+    const normAfter = ap.norm;
+    const afterWords = ap.words;
+    const afterLen = ap.wordList.length;
 
     let bestMatchIdx = -1;
     let bestRatio = 0;
-    let bestBeforeSentence = "";
 
-    if (afterWords.size > 0) {
-      const key = [...afterWords].sort().join(" ");
-      const bucket = exactWordSetBuckets.get(key);
+    if (afterLen > 0) {
+      const bucket = exactWordSetBuckets.get(ap.exactKey);
       if (bucket) {
-        while (bucket.length > 0) {
-          const candidateIdx = bucket[0];
-          if (matchedBeforeIndices.has(candidateIdx)) {
-            bucket.shift();
-            continue;
-          }
+        while (bucket.cursor < bucket.indices.length) {
+          const candidateIdx = bucket.indices[bucket.cursor++];
+          if (matchedBeforeIndices.has(candidateIdx)) continue;
           bestMatchIdx = candidateIdx;
           bestRatio = 1;
-          bestBeforeSentence = beforeTrimmedList[candidateIdx];
-          bucket.shift();
           break;
         }
       }
     }
 
-    if (bestMatchIdx < 0) {
-      for (let i = 0; i < beforeSentences.length; i++) {
-        if (matchedBeforeIndices.has(i)) continue;
-        const beforeTrimmed = beforeTrimmedList[i];
-        if (!beforeTrimmed) continue;
-        const ratio = wordSetOverlapRatio(beforeWordsList[i], afterWords);
-        if (ratio > bestRatio) {
-          bestRatio = ratio;
-          bestMatchIdx = i;
-          bestBeforeSentence = beforeTrimmed;
+    if (bestMatchIdx < 0 && beforePrepared.length > 0 && afterLen > 0) {
+      if (similarityThreshold > 0) {
+        if (!prefixIndex) {
+          prefixIndex = buildPrefixIndex(beforePrepared, similarityThreshold, matchedBeforeIndices);
+          seenStamp = new Int32Array(beforePrepared.length);
+        }
+        const stamps = seenStamp as Int32Array;
+        queryStamp++;
+        const minB = Math.ceil(similarityThreshold * afterLen - 1e-9);
+        const maxB = Math.floor(afterLen / similarityThreshold + 1e-9);
+        const minOverlapA = Math.max(1, Math.min(afterLen, Math.ceil(similarityThreshold * afterLen - 1e-9)));
+        const prefixLenA = afterLen - minOverlapA + 1;
+
+        for (let k = 0; k < prefixLenA; k++) {
+          const posting: number[] | undefined = prefixIndex.get(ap.wordList[k]);
+          if (!posting) continue;
+          for (let p = 0; p < posting.length; p++) {
+            const idx = posting[p];
+            if (stamps[idx] === queryStamp || matchedBeforeIndices.has(idx)) continue;
+            stamps[idx] = queryStamp;
+            const bWords = beforePrepared[idx].words;
+            const bLen = bWords.size;
+            if (bLen < minB || bLen > maxB) continue;
+            const minAB = afterLen < bLen ? afterLen : bLen;
+            const maxAB = afterLen > bLen ? afterLen : bLen;
+            if (minAB < bestRatio * maxAB - 1e-12) continue;
+            const ratio = wordSetOverlapRatio(bWords, afterWords);
+            if (ratio > bestRatio || (ratio === bestRatio && (bestMatchIdx < 0 || idx < bestMatchIdx))) {
+              bestRatio = ratio;
+              bestMatchIdx = idx;
+            }
+          }
+        }
+      } else {
+        for (let i = 0; i < beforePrepared.length; i++) {
+          if (matchedBeforeIndices.has(i)) continue;
+          const ratio = wordSetOverlapRatio(beforePrepared[i].words, afterWords);
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestMatchIdx = i;
+          }
         }
       }
     }
 
     if (bestMatchIdx >= 0 && bestRatio >= similarityThreshold) {
       matchedBeforeIndices.add(bestMatchIdx);
-      if (beforeNormList[bestMatchIdx] !== normAfter) {
+      if (beforePrepared[bestMatchIdx].norm !== normAfter) {
         const section = sectionAfter(trimmed);
         events.push({
           eventType: "sentence_modified",
           fromRevisionId: before.revId,
           toRevisionId: after.revId,
           section,
-          before: isBrief ? "" : bestBeforeSentence,
+          before: isBrief ? "" : beforePrepared[bestMatchIdx].trimmed,
           after: isBrief ? "" : trimmed,
           deterministicFacts: [
             { fact: "sentence_modified", detail: `sentence_length=${trimmed.length}` },
@@ -616,10 +711,9 @@ function diffSentences(
     }
   }
 
-  for (let i = 0; i < beforeSentences.length; i++) {
+  for (let i = 0; i < beforePrepared.length; i++) {
     if (matchedBeforeIndices.has(i)) continue;
-    const trimmed = beforeTrimmedList[i];
-    if (!trimmed) continue;
+    const trimmed = beforePrepared[i].trimmed;
     const section = sectionBefore(trimmed);
     events.push({
       eventType: "sentence_removed",
@@ -634,8 +728,8 @@ function diffSentences(
     });
   }
 
-  for (const s of afterSentences) {
-    const normalized = s.trim().toLowerCase().replace(/\s+/g, " ");
+  for (let i = 0; i < afterPrepared.length; i++) {
+    const normalized = afterPrepared[i].norm;
     if (normalized) allSeenSentences.add(normalized);
   }
 
@@ -665,6 +759,8 @@ export function buildRevisionEvents(
   const events: EvidenceEvent[] = [];
   const allSeenSentences = new Set<string>();
   const strippedCache = new Map<number, StrippedWikitext>();
+  const sentencesCache = new Map<number, PreparedSentence[]>();
+  const sentencePool = new Map<string, PreparedSentence>();
   const parsedCache = new Map<number, ParsedContent>();
 
   const getStrippedPage = (rev: Revision): StrippedWikitext => {
@@ -675,6 +771,13 @@ export function buildRevisionEvents(
     return result;
   };
   const getStripped = (rev: Revision): string => getStrippedPage(rev).text;
+  const getPrepared = (rev: Revision): PreparedSentence[] => {
+    const cached = sentencesCache.get(rev.revId);
+    if (cached) return cached;
+    const result = prepareSentences(getStripped(rev), sentencePool);
+    sentencesCache.set(rev.revId, result);
+    return result;
+  };
   // One locator per revision, kept as long as its stripped text: a revision is the "after" of one
   // pair and the "before" of the next, and both name sections in it.
   const locatorCache = new Map<number, (plainText: string) => string>();
@@ -749,6 +852,7 @@ export function buildRevisionEvents(
         before,
         after,
         getStripped,
+        getPrepared,
         getSectionOf,
         allSeenSentences,
         similarityThreshold,
@@ -759,6 +863,7 @@ export function buildRevisionEvents(
 
     if (before.revId !== after.revId) {
       strippedCache.delete(before.revId);
+      sentencesCache.delete(before.revId);
       locatorCache.delete(before.revId);
       parsedCache.delete(before.revId);
       anchorCache.delete(before.revId);
@@ -875,20 +980,18 @@ export function annotateActorCohorts(events: EvidenceEvent[], revisions: readonl
  * Modifies the events in place and returns the same array.
  */
 export function annotateEvents(events: EvidenceEvent[], revisions?: readonly Revision[]): EvidenceEvent[] {
-  for (const e of events) {
-    (e as unknown as Record<string, unknown>).schemaVersion = EVENT_SCHEMA_VERSION;
-  }
-
   for (const event of events) {
-    const text = event.after || event.before || "";
-    event.editMagnitude = computeEditMagnitude((event.before || "").length, (event.after || "").length);
-    event.contentChange = computeContentChange(event.eventType, event.before || "", event.after || "");
+    (event as unknown as Record<string, unknown>).schemaVersion = EVENT_SCHEMA_VERSION;
+    const before = event.before || "";
+    const after = event.after || "";
+    const text = after || before;
+    event.editMagnitude = computeEditMagnitude(before.length, after.length);
+    event.contentChange = computeContentChange(event.eventType, before, after);
     event.keyTerms = extractKeyTerms(text);
-    event.certaintyProfile = computeCertaintyProfile(text);
-    event.directionSignal = computeDirectionSignal(
-      computeCertaintyProfile(event.before || ""),
-      computeCertaintyProfile(event.after || ""),
-    );
+    const beforeProfile = computeCertaintyProfile(before);
+    const afterProfile = computeCertaintyProfile(after);
+    event.certaintyProfile = after ? afterProfile : beforeProfile;
+    event.directionSignal = computeDirectionSignal(beforeProfile, afterProfile);
     event.quantitativeFindings = extractQuantitativeFindings(text);
   }
 

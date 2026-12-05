@@ -1,6 +1,9 @@
 import type { Section, SectionChange } from "@refract-org/evidence-graph";
 import type { SectionDiffer } from "./index.js";
 
+const TEXT_ENCODER = new TextEncoder();
+const HEADER_REGEX = /^(=+)([^=]+)\1$/;
+
 /**
  * The default SectionDiffer: extracts a revision's sections from its headings and diffs two
  * revisions' sections into added, removed, moved, modified and unchanged, with renames under the
@@ -10,13 +13,9 @@ export const sectionDiffer: SectionDiffer = {
   extractSections(wikitext: string): Section[] {
     const sections: Section[] = [];
     const lines = wikitext.split("\n");
-    // Same pattern and fix as buildSectionCharMap in wikitext-parser.ts: the
-    // title is matched whole and trimmed below, so no whitespace is split
-    // between quantifiers.
-    const headerRegex = /^(=+)([^=]+)\1$/;
 
     // Pre-compute byte offsets of each line from a single TextEncoder pass
-    const bytes = new TextEncoder().encode(wikitext);
+    const bytes = TEXT_ENCODER.encode(wikitext);
     const lineByteOffsets = [0];
     for (let i = 0, lineIdx = 0; i < bytes.length; i++) {
       if (bytes[i] === 0x0a) {
@@ -35,7 +34,9 @@ export const sectionDiffer: SectionDiffer = {
     }> = [];
 
     for (let i = 0; i < lines.length; i++) {
-      const match = headerRegex.exec(lines[i]);
+      const line = lines[i];
+      if (line.charCodeAt(0) !== 61) continue;
+      const match = HEADER_REGEX.exec(line);
       if (match) {
         headerMatches.push({
           index: i,

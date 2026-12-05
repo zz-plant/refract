@@ -369,23 +369,29 @@ const FILE_LINK_OPENER = new RegExp(`^\\[\\[\\s*(?:${FILE_NAMESPACE_NAMES.join("
  */
 function removeFileLinks(text: string): string {
   if (!text.includes("[[")) return text;
-  const closeOf = new Map<number, number>();
   const openers: number[] = [];
+  const ranges: Array<[number, number]> = [];
   for (let i = 0; i < text.length - 1; i++) {
-    if (text[i] === "[" && text[i + 1] === "[") {
+    const ch = text.charCodeAt(i);
+    if (ch === 91 && text.charCodeAt(i + 1) === 91) {
       openers.push(i);
       i++;
-    } else if (text[i] === "]" && text[i + 1] === "]" && openers.length > 0) {
-      closeOf.set(openers.pop() as number, i);
+    } else if (ch === 93 && text.charCodeAt(i + 1) === 93 && openers.length > 0) {
+      const open = openers.pop() as number;
+      const colon = text.indexOf(":", open + 2);
+      if (colon >= 0 && colon < open + 24 && FILE_LINK_OPENER.test(text.slice(open, open + 24))) {
+        ranges.push([open, i]);
+      }
       i++;
     }
   }
+  if (ranges.length === 0) return text;
+  if (ranges.length > 1) ranges.sort((a, b) => a[0] - b[0]);
   let out = "";
   let at = 0;
-  for (const [open, close] of [...closeOf].sort((a, b) => a[0] - b[0])) {
+  for (let r = 0; r < ranges.length; r++) {
+    const [open, close] = ranges[r];
     if (open < at) continue;
-    // A namespace name and its colon are short; reading a bounded prefix keeps each check constant-time.
-    if (!FILE_LINK_OPENER.test(text.slice(open, open + 24))) continue;
     out += text.slice(at, open);
     at = close + 2;
   }
@@ -413,14 +419,29 @@ const TAG_SHAPE = /^<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*|\/)?$/;
  * removing tags until none is left would give, in one linear pass.
  */
 function removeHtmlTags(text: string): string {
-  if (!text.includes("<")) return text;
+  let nextLt = text.indexOf("<");
+  if (nextLt < 0) return text;
+  let nextGt = text.indexOf(">");
+  if (nextGt < 0) return text;
+
   const parts: string[] = [];
   const opens: number[] = [];
   let from = 0;
-  for (const { index } of text.matchAll(/[<>]/g)) {
+  while (nextLt >= 0 || nextGt >= 0) {
+    let index: number;
+    let isLt: boolean;
+    if (nextLt >= 0 && (nextGt < 0 || nextLt < nextGt)) {
+      index = nextLt;
+      isLt = true;
+      nextLt = text.indexOf("<", index + 1);
+    } else {
+      index = nextGt;
+      isLt = false;
+      nextGt = text.indexOf(">", index + 1);
+    }
     if (index > from) parts.push(text.slice(from, index));
     from = index + 1;
-    if (text[index] === "<") {
+    if (isLt) {
       opens.push(parts.length);
       parts.push("<");
       continue;
@@ -508,20 +529,28 @@ export interface StrippedSection {
  */
 export function stripWikitextSections(wikitext: string): StrippedSection[] {
   const headings: Array<{ section: string; level: number }> = [];
-  const marked = wikitext
-    .replaceAll(HEADING_MARK, "")
-    .split("\n")
-    .map((line) => {
+  const cleaned = wikitext.includes(HEADING_MARK) ? wikitext.replaceAll(HEADING_MARK, "") : wikitext;
+  let marked = cleaned;
+  if (cleaned.charCodeAt(0) === 61 || cleaned.includes("\n=")) {
+    const lines = cleaned.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.charCodeAt(0) !== 61) continue;
       const match = HEADING_LINE.exec(line);
-      if (!match) return line;
+      if (!match) continue;
       headings.push({ section: match[2].trim(), level: match[1].length });
-      return `${HEADING_MARK}${headings.length - 1}${HEADING_MARK}`;
-    })
-    .join("\n");
+      lines[i] = `${HEADING_MARK}${headings.length - 1}${HEADING_MARK}`;
+    }
+    if (headings.length > 0) marked = lines.join("\n");
+  }
 
-  // split() with one capture group alternates prose and heading index.
-  const parts = stripMarkup(marked).split(HEADING_MARKS);
+  const stripped = stripMarkup(marked);
   const block = (part: string) => part.replace(/\n{3,}/g, "\n\n").trim();
+  if (headings.length === 0) {
+    return [{ section: "(lead)", level: 1, text: block(stripped) }];
+  }
+  // split() with one capture group alternates prose and heading index.
+  const parts = stripped.split(HEADING_MARKS);
   const sections: StrippedSection[] = [{ section: "(lead)", level: 1, text: block(parts[0]) }];
   for (let i = 2; i < parts.length; i += 2) sections.push({ ...headings[Number(parts[i - 1])], text: block(parts[i]) });
   return sections;
@@ -567,28 +596,40 @@ function normalizeForSearch(text: string): string {
 
 function stripMarkup(wikitext: string): string {
   let text = wikitext;
-  text = text.replace(/<!--[\s\S]*?-->/g, "");
-  text = text.replace(/<ref\b[^>]*\/\s*>/gi, "");
-  text = text.replace(/<ref\b[^>]*>[\s\S]*?<\/ref\s*>/gi, "");
-  text = removeHtmlTags(text);
-  // French Wikipedia writes an apostrophe before bold text as {{'}}, which
-  // renders "'"; removed with the other templates, L{{'}}'''anarchisme'''
-  // read "Lanarchisme".
-  text = text.replaceAll("{{'}}", "'");
-  text = removeTemplates(text, "");
-  text = removeFileLinks(text);
-  text = text.replace(/'''(.+?)'''/g, "$1");
-  text = text.replace(/''(.+?)''/g, "$1");
-  // A category tag is page metadata, not prose. Left in, its name joined the next
-  // sentence. A visible link to a category, [[:Category:X]], has its own syntax.
-  text = text.replace(CATEGORY_TAG, "");
-  // An interlanguage link points at another edition of the wiki; its label is a
-  // language code, not prose. Left in, "de:Pluto (Zwergplanet)" landed in sentence
-  // events. A visible interlanguage link, [[:de:Pluto]], keeps its leading colon and
-  // stays; namespaces such as [[Wikipedia:Notability]] are capitalised, not codes.
-  text = text.replace(/\[\[[a-z][a-z0-9_-]*:[^\]]*\]\]/g, "");
-  text = text.replace(/\[\[([^\]|]+?)\]\]/g, "$1");
-  text = text.replace(/\[\[[^\]]+?\|([^\]]+?)\]\]/g, "$1");
+  if (text.includes("<!--")) {
+    text = removeComments(text, "");
+  }
+  if (text.includes("<")) {
+    text = text.replace(/<ref\b[^>]*\/\s*>/gi, "");
+    text = text.replace(/<ref\b[^>]*>[\s\S]*?<\/ref\s*>/gi, "");
+    text = removeHtmlTags(text);
+  }
+  if (text.includes("{{")) {
+    // French Wikipedia writes an apostrophe before bold text as {{'}}, which
+    // renders "'"; removed with the other templates, L{{'}}'''anarchisme'''
+    // read "Lanarchisme".
+    text = text.replaceAll("{{'}}", "'");
+    text = removeTemplates(text, "");
+  }
+  if (text.includes("[[")) {
+    text = removeFileLinks(text);
+  }
+  if (text.includes("''")) {
+    text = text.replace(/'''(.+?)'''/g, "$1");
+    text = text.replace(/''(.+?)''/g, "$1");
+  }
+  if (text.includes("[[")) {
+    // A category tag is page metadata, not prose. Left in, its name joined the next
+    // sentence. A visible link to a category, [[:Category:X]], has its own syntax.
+    text = text.replace(CATEGORY_TAG, "");
+    // An interlanguage link points at another edition of the wiki; its label is a
+    // language code, not prose. Left in, "de:Pluto (Zwergplanet)" landed in sentence
+    // events. A visible interlanguage link, [[:de:Pluto]], keeps its leading colon and
+    // stays; namespaces such as [[Wikipedia:Notability]] are capitalised, not codes.
+    text = text.replace(/\[\[[a-z][a-z0-9_-]*:[^\]]*\]\]/g, "");
+    text = text.replace(/\[\[([^\]|]+?)\]\]/g, "$1");
+    text = text.replace(/\[\[[^\]]+?\|([^\]]+?)\]\]/g, "$1");
+  }
   return decodeEntities(text);
 }
 

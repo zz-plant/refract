@@ -140,40 +140,33 @@ function parseParams(raw: string): Record<string, string> {
 
 function splitParams(raw: string): string[] {
   const parts: string[] = [];
-  let current = "";
+  let segStart = 0;
   let braceDepth = 0;
   let linkDepth = 0;
 
   for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i];
-    const next = raw[i + 1];
-
-    if (ch === "{" && next === "{") {
+    const ch = raw.charCodeAt(i);
+    if (ch === 123 && raw.charCodeAt(i + 1) === 123) {
       braceDepth++;
-      current += "{{";
       i++;
-    } else if (ch === "}" && next === "}" && braceDepth > 0) {
+    } else if (ch === 125 && raw.charCodeAt(i + 1) === 125 && braceDepth > 0) {
       braceDepth--;
-      current += "}}";
       i++;
-    } else if (ch === "[" && next === "[" && linkDepth === 0) {
+    } else if (ch === 91 && raw.charCodeAt(i + 1) === 91 && linkDepth === 0) {
       linkDepth++;
-      current += "[[";
       i++;
-    } else if (ch === "]" && next === "]" && linkDepth > 0) {
+    } else if (ch === 93 && raw.charCodeAt(i + 1) === 93 && linkDepth > 0) {
       linkDepth--;
-      current += "]]";
       i++;
-    } else if (ch === "|" && braceDepth === 0 && linkDepth === 0) {
-      parts.push(current.trim());
-      current = "";
-    } else {
-      current += ch;
+    } else if (ch === 124 && braceDepth === 0 && linkDepth === 0) {
+      parts.push(raw.slice(segStart, i).trim());
+      segStart = i + 1;
     }
   }
 
-  if (current.trim()) {
-    parts.push(current.trim());
+  const tail = raw.slice(segStart).trim();
+  if (tail) {
+    parts.push(tail);
   }
 
   return parts;

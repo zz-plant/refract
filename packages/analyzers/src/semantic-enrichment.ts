@@ -84,16 +84,38 @@ const QUANTITATIVE_PATTERNS: Array<{ name: string; regex: RegExp; extract: (m: R
   },
 ];
 
+const HIGH_ANY = new RegExp(CERTAINTY_PATTERNS.high.map((r) => `(?:${r.source})`).join("|"), "i");
+const MEDIUM_ANY = new RegExp(CERTAINTY_PATTERNS.medium.map((r) => `(?:${r.source})`).join("|"), "i");
+const LOW_ANY = new RegExp(CERTAINTY_PATTERNS.low.map((r) => `(?:${r.source})`).join("|"), "i");
+const HEDGING_ANY = new RegExp(CERTAINTY_PATTERNS.hedging.map((r) => `(?:${r.source})`).join("|"), "i");
+
+const HAS_DIGIT = /\d/;
+const ENGLISH_TERM_RE = /\b\w{6,}\b/g;
+const ARABIC_TERM_RE = /[\u0600-\u06FF]{4,}/g;
+const ENGLISH_STOP =
+  /^(which|that|this|these|those|their|with|from|have|been|were|about|after|before|during|between|through|because|however|although|therefore|nevertheless|furthermore|additionally|importantly|significantly|typically|generally|usually|commonly|frequently|approximately|estimated|reported|published|described|identified|demonstrated|confirmed|suggested|indicated|appeared|appears|showed|shows|found|finding|findings|noted|noting|observed|observing|concluded|concluding|compared|comparing|included|including|excluded|excluding|received|receiving|treated|treating|followed|following)/;
+const ARABIC_STOP =
+  /^(?:الذي|التي|الذين|اللذين|اللاتي|هناك|كانت|يكون|تكون|بينما|عندما|حيثما|كذلك|أيضا|أيضاً|خلال|حوالي|بسبب|بدون|جميع)$/;
+
 /** Counts of high-certainty, medium-certainty, low-certainty and hedging phrases in a text. */
 export function computeCertaintyProfile(text: string): CertaintyProfile {
-  let high = 0,
-    medium = 0,
-    low = 0,
-    hedging = 0;
-  for (const p of CERTAINTY_PATTERNS.high) high += (text.match(p) || []).length;
-  for (const p of CERTAINTY_PATTERNS.medium) medium += (text.match(p) || []).length;
-  for (const p of CERTAINTY_PATTERNS.low) low += (text.match(p) || []).length;
-  for (const p of CERTAINTY_PATTERNS.hedging) hedging += (text.match(p) || []).length;
+  if (!text) return { high: 0, medium: 0, low: 0, hedging: 0 };
+  let high = 0;
+  let medium = 0;
+  let low = 0;
+  let hedging = 0;
+  if (HIGH_ANY.test(text)) {
+    for (const p of CERTAINTY_PATTERNS.high) if (p.test(text)) high++;
+  }
+  if (MEDIUM_ANY.test(text)) {
+    for (const p of CERTAINTY_PATTERNS.medium) if (p.test(text)) medium++;
+  }
+  if (LOW_ANY.test(text)) {
+    for (const p of CERTAINTY_PATTERNS.low) if (p.test(text)) low++;
+  }
+  if (HEDGING_ANY.test(text)) {
+    for (const p of CERTAINTY_PATTERNS.hedging) if (p.test(text)) hedging++;
+  }
   return { high, medium, low, hedging };
 }
 
@@ -120,10 +142,13 @@ export function computeDirectionSignal(
  * percentages and counts.
  */
 export function extractQuantitativeFindings(text: string): QuantitativeFinding[] {
+  if (!text || !HAS_DIGIT.test(text)) return [];
   const findings: QuantitativeFinding[] = [];
   for (const { name, regex } of QUANTITATIVE_PATTERNS) {
-    const matches = text.matchAll(regex);
-    for (const m of matches) {
+    regex.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    // biome-ignore lint/suspicious/noAssignInExpressions: Standard regex exec loop
+    while ((m = regex.exec(text)) !== null) {
       findings.push({ type: name, value: m[0], raw: m[0] });
     }
   }
@@ -160,24 +185,31 @@ export function computeContentChange(eventType: string, before: string, after: s
  * words of four or more), common words left out.
  */
 export function extractKeyTerms(text: string): string[] {
-  const patterns = [
-    /\b\w{6,}\b/g, // ASCII words 6+ chars (filters noise)
-    /[\u0600-\u06FF]{4,}/g, // Arabic script terms 4+ chars (roots/nouns carry denser morphology)
-  ];
+  if (text.length < 4) return [];
   const terms = new Set<string>();
-  const englishStop =
-    /^(which|that|this|these|those|their|with|from|have|been|were|about|after|before|during|between|through|because|however|although|therefore|nevertheless|furthermore|additionally|importantly|significantly|typically|generally|usually|commonly|frequently|approximately|estimated|reported|published|described|identified|demonstrated|confirmed|suggested|indicated|appeared|appears|showed|shows|found|finding|findings|noted|noting|observed|observing|concluded|concluding|compared|comparing|included|including|excluded|excluding|received|receiving|treated|treating|followed|following)/;
-  const arabicStop =
-    /^(?:الذي|التي|الذين|اللذين|اللاتي|هناك|كانت|يكون|تكون|بينما|عندما|حيثما|كذلك|أيضا|أيضاً|خلال|حوالي|بسبب|بدون|جميع)$/;
-  for (const p of patterns) {
-    for (const m of text.matchAll(p)) {
-      const term = m[0].toLowerCase();
-      if (!englishStop.test(term) && !arabicStop.test(term)) {
-        terms.add(term);
-      }
+  let m: RegExpExecArray | null;
+
+  ENGLISH_TERM_RE.lastIndex = 0;
+  // biome-ignore lint/suspicious/noAssignInExpressions: Standard regex exec loop
+  while ((m = ENGLISH_TERM_RE.exec(text)) !== null) {
+    const term = m[0].toLowerCase();
+    if (!ENGLISH_STOP.test(term)) {
+      terms.add(term);
+      if (terms.size === 15) return [...terms];
     }
   }
-  return [...terms].slice(0, 15); // Limit to top 15
+
+  ARABIC_TERM_RE.lastIndex = 0;
+  // biome-ignore lint/suspicious/noAssignInExpressions: Standard regex exec loop
+  while ((m = ARABIC_TERM_RE.exec(text)) !== null) {
+    const term = m[0];
+    if (!ARABIC_STOP.test(term)) {
+      terms.add(term);
+      if (terms.size === 15) return [...terms];
+    }
+  }
+
+  return [...terms];
 }
 
 /**
@@ -284,8 +316,10 @@ export function enrichEvidenceEvent(
   const editMagnitude = computeEditMagnitude(before.length, after.length);
   const contentChange = computeContentChange(event.eventType, before, after);
   const keyTerms = extractKeyTerms(text);
-  const certaintyProfile = computeCertaintyProfile(text);
-  const directionSignal = computeDirectionSignal(computeCertaintyProfile(before), computeCertaintyProfile(after));
+  const beforeProfile = computeCertaintyProfile(before);
+  const afterProfile = computeCertaintyProfile(after);
+  const certaintyProfile = after ? afterProfile : beforeProfile;
+  const directionSignal = computeDirectionSignal(beforeProfile, afterProfile);
   const quantitativeFindings = extractQuantitativeFindings(text);
 
   const sourceSnapshotHash = computeSourceSnapshotHash(event);
