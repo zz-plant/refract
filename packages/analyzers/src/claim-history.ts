@@ -280,15 +280,15 @@ export function claimHistory(
   };
 }
 
+const PASSAGE_SENTENCE_SPLIT = /(?<=[.!?])\s+|\n+/;
+const PASSAGE_NON_WORD = /[^\p{L}\p{N}]+/u;
+
 /**
  * Where a passage appears in a page's plain text: the sentence that contains
  * it (`exact`), the whole text when it crosses sentences, or the sentence
  * carrying at least 70% of its words longer than three characters
  * (`partial`, for a passage of three such words or more).
  */
-const PASSAGE_SENTENCE_SPLIT = /(?<=[.!?])\s+|\n+/;
-const PASSAGE_NON_WORD = /[^\p{L}\p{N}]+/u;
-
 export function findPassageMatch(
   claimText: string,
   plainText: string,

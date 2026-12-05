@@ -597,7 +597,7 @@ function normalizeForSearch(text: string): string {
 function stripMarkup(wikitext: string): string {
   let text = wikitext;
   if (text.includes("<!--")) {
-    text = text.replace(/<!--[\s\S]*?-->/g, "");
+    text = removeComments(text, "");
   }
   if (text.includes("<")) {
     text = text.replace(/<ref\b[^>]*\/\s*>/gi, "");
