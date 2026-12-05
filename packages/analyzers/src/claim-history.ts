@@ -286,6 +286,9 @@ export function claimHistory(
  * carrying at least 70% of its words longer than three characters
  * (`partial`, for a passage of three such words or more).
  */
+const PASSAGE_SENTENCE_SPLIT = /(?<=[.!?])\s+|\n+/;
+const PASSAGE_NON_WORD = /[^\p{L}\p{N}]+/u;
+
 export function findPassageMatch(
   claimText: string,
   plainText: string,
@@ -296,25 +299,48 @@ export function findPassageMatch(
   const normalize = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
   const query = normalize(claimText);
   if (!query) return { kind: "none", text: "" };
-  const candidates = plainText.split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
-  const exact = candidates.find((text) => normalize(text).includes(query));
-  if (exact) return { kind: "exact", text: exact.trim() };
-  // An exact passage can cross sentence boundaries.
-  if (normalize(plainText).includes(query)) return { kind: "exact", text: plainText.trim() };
-  const words = [...new Set(query.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 3))];
+
+  const normalizedPlain = normalize(plainText);
+  if (normalizedPlain.includes(query)) {
+    const candidates = plainText.split(PASSAGE_SENTENCE_SPLIT).filter(Boolean);
+    const exact = candidates.find((text) => normalize(text).includes(query));
+    if (exact) return { kind: "exact", text: exact.trim() };
+    // An exact passage can cross sentence boundaries.
+    return { kind: "exact", text: plainText.trim() };
+  }
+
+  const words = [...new Set(query.split(PASSAGE_NON_WORD).filter((word) => word.length > 3))];
+  if (words.length < 3) return { kind: "none", text: "" };
+
+  const candidates = plainText.split(PASSAGE_SENTENCE_SPLIT).filter(Boolean);
+  const minRequired = Math.ceil(words.length * 0.7 - 1e-9);
   let best = "";
   let overlap = 0;
-  for (const candidate of candidates) {
-    const tokens = new Set(normalize(candidate).split(/[^\p{L}\p{N}]+/u));
-    const count = words.filter((word) => tokens.has(word)).length;
+  for (let i = 0; i < candidates.length; i++) {
+    const candidate = candidates[i];
+    const needed = Math.max(minRequired, overlap + 1);
+    const maxMisses = words.length - needed;
+    const lower = candidate.toLowerCase();
+    let misses = 0;
+    for (let w = 0; w < words.length; w++) {
+      if (!lower.includes(words[w])) {
+        misses++;
+        if (misses > maxMisses) break;
+      }
+    }
+    if (misses > maxMisses) continue;
+
+    const tokens = new Set(lower.split(PASSAGE_NON_WORD));
+    let count = 0;
+    for (let w = 0; w < words.length; w++) {
+      if (tokens.has(words[w])) count++;
+    }
     if (count > overlap) {
       overlap = count;
       best = candidate.trim();
     }
   }
-  return words.length >= 3 && overlap >= words.length * 0.7
-    ? { kind: "partial", text: best }
-    : { kind: "none", text: "" };
+  return overlap >= words.length * 0.7 ? { kind: "partial", text: best } : { kind: "none", text: "" };
 }
 
 /**
@@ -331,17 +357,37 @@ export function nearestPassage(
   const words = [
     ...new Set(
       normalize(claimText)
-        .split(/[^\p{L}\p{N}]+/u)
+        .split(PASSAGE_NON_WORD)
         .filter((word) => word.length > 3),
     ),
   ];
   if (words.length === 0) return undefined;
+  const minRequired = Math.ceil(words.length * 0.5 - 1e-9);
   let best: { text: string; wordOverlap: number } | undefined;
-  for (const candidate of plainText.split(/(?<=[.!?])\s+|\n+/).filter(Boolean)) {
-    const tokens = new Set(normalize(candidate).split(/[^\p{L}\p{N}]+/u));
-    const share = words.filter((word) => tokens.has(word)).length / words.length;
-    if (share >= 0.5 && (!best || share > best.wordOverlap))
+  let bestCount = 0;
+  for (const candidate of plainText.split(PASSAGE_SENTENCE_SPLIT).filter(Boolean)) {
+    const needed = Math.max(minRequired, bestCount);
+    const maxMisses = words.length - needed;
+    const lower = candidate.toLowerCase();
+    let misses = 0;
+    for (let w = 0; w < words.length; w++) {
+      if (!lower.includes(words[w])) {
+        misses++;
+        if (misses > maxMisses) break;
+      }
+    }
+    if (misses > maxMisses) continue;
+
+    const tokens = new Set(lower.split(PASSAGE_NON_WORD));
+    let count = 0;
+    for (let w = 0; w < words.length; w++) {
+      if (tokens.has(words[w])) count++;
+    }
+    const share = count / words.length;
+    if (share >= 0.5 && (!best || share > best.wordOverlap)) {
+      bestCount = count;
       best = { text: candidate.trim(), wordOverlap: Math.round(share * 1000) / 1000 };
+    }
   }
   return best;
 }
