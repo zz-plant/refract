@@ -1,6 +1,18 @@
 # Changelog
 
+## 0.12.2 (2026-12-08)
+
+0.12.1 never reached npm, so this release is the first to publish its changes. Its tag was made, but its CLI depended on `@refract-org/analyzers@^0.9.1` while analyzers stayed at 0.9.0, so `bun install` failed before anything was published (fixed in #143). From 0.12.1 until now, the docs told readers to install a CLI npm did not have.
+
+### Fixed
+- **The MCP server runs the same analyzers as the CLI.** `@refract-org/mcp` 0.1.8 on npm declares `@refract-org/analyzers@^0.8.0`, so installing the CLI from npm installed a second copy of analyzers, 0.8.0, under mcp, and the tools `refract mcp` serves ran that copy. #143 moved the range to `^0.9.1` without a new version, and publishing skips a version already on npm, so mcp is 0.1.9 now and the CLI depends on `^0.1.9`.
+
 ## 0.12.1 (2026-12-05)
+
+Tagged, not published to npm; see 0.12.2.
+
+### Changed
+- **Analysis is faster, with the same output (#140).** Over 120 revisions of about 90 KB each, `buildRevisionEvents` takes 978 ms, from 2,532 ms, and `annotateEvents` 246 ms, from 742 ms. The sentence differ keeps each revision's prepared sentences and finds similar sentences through an index; certainty profiles, quantitative findings and key terms skip text that cannot match; and the wikilink, wikitext, citation, section, template and passage extractors do less repeated work. Every output hash matched before and after.
 
 ## 0.12.0 (2026-12-02)
 
