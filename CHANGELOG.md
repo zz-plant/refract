@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **`--from` and `--to` refuse anything but a revision ID.** They were read with `parseInt`, which takes the leading digits of any string, so `refract claim "Intellia Therapeutics" --text FDA --from 2026-10-01` read the page from revision 2026: its 50 oldest revisions, from 2018, reported as the latest. A value that is not a positive integer now exits 1 with "expected a revision ID", and a date is told to use a revision ID or `--since`. This covers `analyze`, `claim`, `field`, `export`, `explore`, `review --from`, and `drift --from-revision`/`--to-revision`.
+
 ## 0.12.1 (2026-12-05)
 
 ## 0.12.0 (2026-12-02)
