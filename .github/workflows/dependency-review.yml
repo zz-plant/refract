@@ -4,11 +4,17 @@ on:
     paths:
       - bun.lock
       - package.json
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Cancel a superseded pull request run; let every run on main finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 jobs:
   dependency-review:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # This job has never passed in this repository: the org has the dependency
     # graph disabled, so the action errors in seconds with "Dependency review
     # is not supported on this repository" — on every manifest-touching PR
@@ -19,4 +25,4 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/dependency-review-action@v5
