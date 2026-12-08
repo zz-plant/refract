@@ -33,6 +33,7 @@ import { runVisualize } from "./commands/visualize.js";
 import { runWatch } from "./commands/watch.js";
 import { INFERENCE_BOUNDARIES, OpenAICompatibleProvider } from "./inference-provider.js";
 import { bold, cyan, dim, formatEvent, gray, green, heading, red, success } from "./render.js";
+import { parseRevisionId } from "./revision-option.js";
 import { REFRACT_VERSION } from "./version.js";
 
 function withGlobal(cmd: Command, includeCacheDir = true): Command {
@@ -189,8 +190,8 @@ const analyzeCmd = program
   .command("analyze [page]")
   .description("analyze full edit history of a page")
   .option("-d, --depth <depth>", "analysis depth: brief, detailed, forensic", "detailed")
-  .option("--from <revId>", "start revision ID")
-  .option("--to <revId>", "end revision ID")
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--since <timestamp>", "re-observe from ISO timestamp")
   .option("-c, --cache", "cache revisions in SQLite (~/.wikihistory/refract.db); needs Bun and a source checkout")
   .option("--pages-file <path>", "batch file of page titles (one per line)")
@@ -313,7 +314,7 @@ const reviewCmd = program
   .description("inspect source changes since the last acknowledged review")
   .option("--pages-file <path>", "watchlist: one page title per line")
   .option("--state-dir <path>", "review state and saved reports (default ~/.refract/review)")
-  .option("--from <id>", "initial comparison baseline; does not mark it reviewed", Number)
+  .option("--from <id>", "initial comparison baseline; does not mark it reviewed", parseRevisionId)
   .option("--limit <n>", "new revisions per page per run (default 200); repeat to resume", Number)
   .option("--ack <report-id>", "acknowledge an inspected saved report without fetching")
   .option("--format <format>", "markdown or json", "markdown")
@@ -445,8 +446,8 @@ const claimCmd = program
   .description("track a specific claim across revisions")
   .option("-t, --text <text>", "claim text to track (required)")
   .option("--limit <n>", "max revisions to fetch (default: 50, or the whole range with --from and --to)", parseInt)
-  .option("--from <revId>", "start revision ID", parseInt)
-  .option("--to <revId>", "end revision ID", parseInt)
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--pages-file <path>", "track the passage on each page in this file (one title per line)")
   .option("--batch-concurrency <n>", "max pages read at once with --pages-file (default: 3)", parseInt)
   .option("-j, --json", "print the result as JSON instead of text")
@@ -501,8 +502,8 @@ const fieldCmd = program
   .option("-p, --param <name>", "parameter to track (required), e.g. result")
   .option("--template <name>", "read the parameter only from this template, e.g. 'Infobox military conflict'")
   .option("--limit <n>", "max revisions to fetch (default: 50, or the whole range with --from and --to)", parseInt)
-  .option("--from <revId>", "start revision ID", parseInt)
-  .option("--to <revId>", "end revision ID", parseInt)
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--pages-file <path>", "track the field on each page in this file (one title per line)")
   .option("--batch-concurrency <n>", "max pages read at once with --pages-file (default: 3)", parseInt)
   .option("-j, --json", "print the result as JSON instead of text");
@@ -609,8 +610,8 @@ snapshotCmd.action(async (page, opts) => {
 const driftCmd = program
   .command("drift <page>")
   .description("observe constitutional-drift signals over a page's revision history")
-  .option("--from-revision <revId>", "start revision ID", parseInt)
-  .option("--to-revision <revId>", "end revision ID", parseInt)
+  .option("--from-revision <revId>", "start revision ID", parseRevisionId)
+  .option("--to-revision <revId>", "end revision ID", parseRevisionId)
   .option("--revision-limit <n>", "max revisions to fetch (default: 500)", parseInt)
   .option("-f, --format <format>", "output format: ndjson, json, markdown", "ndjson");
 withGlobal(driftCmd);
@@ -634,8 +635,8 @@ const exportCmd = program
   .option("--manifest", "export as replay manifest listing all hashes")
   .option("--proof", "export as self-contained verification bundle with Merkle proofs")
   .option("--sign-key <path>", "sign the --proof bundle's manifest hash with this Ed25519 private key (PEM)")
-  .option("--from <revId>", "start revision ID", parseInt)
-  .option("--to <revId>", "end revision ID", parseInt)
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--since <timestamp>", "re-observe from ISO timestamp")
   .option("--flatten", "flatten nested fields into flat columns (for csv format)")
   .option("--pages-file <path>", "export each page in this file (one title per line) as NDJSON with pageTitle added")
@@ -802,8 +803,8 @@ const exploreCmd = program
   .description("start local web explorer with timeline, evidence table, and diff viewer")
   .option("-p, --port <n>", "server port (default: 8899)", parseInt)
   .option("--no-open", "don't open browser automatically")
-  .option("--from <revId>", "start revision ID", Number)
-  .option("--to <revId>", "end revision ID", Number)
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--since <timestamp>", "start timestamp")
   .option("--depth <depth>", "brief, detailed, forensic", "detailed")
   .option("-c, --cache", "reuse a continuous fixed range from the local cache; needs Bun and a source checkout");
