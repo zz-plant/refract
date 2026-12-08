@@ -66,7 +66,7 @@ The consumers outside this repository are NextConsensus and ism.wiki, listed in
 ## Last run
 
 2026-12-08, against `f07e1c1`: clean in this repository, and both external
-consumers are on the newest versions npm serves. Two known drifts are
-documented in `COMPATIBILITY.md`: CLI 0.12.1 and analyzers 0.9.1 are tagged but
-not on npm, and npm's mcp 0.1.8 declares a different analyzers range from this
-tree's. The audit is recurring; run it again after each release.
+consumers were on the newest versions npm served. It found CLI 0.12.1 and
+analyzers 0.9.1 missing from npm and npm's mcp 0.1.8 declaring an older
+analyzers range; 0.12.2 (#147) fixed both that day. The audit is recurring; run
+it again after each release.

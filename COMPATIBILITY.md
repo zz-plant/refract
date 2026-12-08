@@ -27,36 +27,25 @@ as this tree. `publish.yml` publishes in the order the script prints.
 |---|---|---|---|
 | `@refract-org/evidence-graph` | 0.5.9 | 0.5.9 | every package; NextConsensus; ism.wiki; `apps/ui` (types only, from this tree) |
 | `@refract-org/ingestion` | 0.7.1 | 0.7.1 | mcp, cli; NextConsensus; ism.wiki |
-| `@refract-org/analyzers` | 0.9.1 | **0.9.0** | mcp, cli; NextConsensus; ism.wiki |
-| `@refract-org/mcp` | 0.1.8 | 0.1.8, with a different manifest (below) | cli |
+| `@refract-org/analyzers` | 0.9.1 | 0.9.1 | mcp, cli; NextConsensus; ism.wiki |
+| `@refract-org/mcp` | 0.1.9 | 0.1.9 | cli |
 | `@refract-org/eval` | 0.2.4 | 0.2.4 | cli (optional) |
-| `@refract-org/cli` | 0.12.1 | **0.12.0** | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
+| `@refract-org/cli` | 0.12.2 | 0.12.2 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
 | `@refract-org/persistence` | 0.1.1 | private | cli `--cache` from a source checkout |
 
-The npm column is what the registry served on that date. On 2026-12-08,
-`npm install @refract-org/cli@0.12.0` into an empty directory resolves, and
-`refract --version` prints 0.12.0.
+The npm column is what the registry served on that date, after 0.12.2 was
+published. On 2026-12-08, `npx @refract-org/cli@0.12.2 --version` prints 0.12.2,
+and `npm install @refract-org/cli@0.12.2` into an empty directory installs one
+copy of analyzers, 0.9.1.
 
-**0.12.1 is tagged but not on npm.** The v0.12.1 release commit (#141, 2026-12-05)
-moved the CLI's range to `@refract-org/analyzers@^0.9.1` and left analyzers at
-0.9.0, so `bun install --frozen-lockfile` failed in `publish.yml` and nothing was
-published; the GitHub release and tag were made. #143 fixed the ranges on main on
-2026-12-07, but the tag still points at #141's commit, and `scripts/release-tag.ts`
-treats a tag already on the remote at a commit carrying that version as released,
-so a run of `publish.yml` from main does nothing. 0.12.1 reaches npm only if the
-tag is moved to a commit that installs, or the next release (0.12.2) ships it.
-Until then, the commands the docs pin, such as `npm install -g @refract-org/cli@0.12.1`
-in the quickstart, fail with a 404, and analyzers 0.9.1 (#140, speed only) is not
-on npm either.
-
-**npm's mcp 0.1.8 declares `@refract-org/analyzers@^0.8.0`; this tree's 0.1.8
-declares `^0.9.1`.** #143 changed the range without bumping mcp's version, and
-`check:release --registry` compares `src/` only, so it reports mcp 0.1.8 as
-already published and `publish.yml` would skip it. On npm, installing CLI 0.12.0
-installs analyzers 0.9.0 for the CLI and a second copy, 0.8.0, under mcp, so the
-tools `refract mcp` serves run analyzers 0.8.0. Publishing CLI 0.12.1 or later
-without bumping mcp keeps that split. Bumping mcp to 0.1.9 in the next release
-gives npm the tree's range.
+0.12.1 was tagged on 2026-12-05 but never reached npm: its CLI asked for
+`@refract-org/analyzers@^0.9.1` while analyzers was still 0.9.0, so
+`bun install --frozen-lockfile` failed in `publish.yml`. #143 fixed the ranges,
+and 0.12.2 published its changes. Until 0.12.2, npm's mcp 0.1.8 declared
+`@refract-org/analyzers@^0.8.0`, so `refract mcp` installed from npm ran a second
+copy of analyzers, 0.8.0; mcp 0.1.9 declares `^0.9.1`. `check:release --registry`
+compares a published version's `src/` and not its manifest, so a range changed
+without a version bump is not caught by it.
 
 The 0.6.0 tag published
 `evidence-graph`, `ingestion` and `analyzers` and then failed on `mcp`, so
@@ -71,8 +60,8 @@ that only analyzers 0.5.0 has.
 
 | Repo/Dir | Depends On | Current Version | Update When |
 |---|---|---|---|
-| NextConsensus (`nextconsensus`, one repository; its app is at `apps/workbench`) | `@refract-org/analyzers@^0.9.0`, `@refract-org/evidence-graph@^0.5.9`, `@refract-org/ingestion@^0.7.1`, imported only through `tools/lib/wikipedia-provenance-adapter.mts` (`apps/workbench` also declares analyzers `^0.9.0`); scripts run `@refract-org/cli@^0.12.0` through `tools/lib/refract-cli.mjs` | 0.9.0 / 0.5.9 / 0.7.1 in its lockfile, CLI ^0.12.0 (2026-12-08): the newest on npm | any library release, and any CLI minor release its scripts should reach. Its ranges already accept analyzers 0.9.1 and CLI 0.12.1; a lockfile refresh picks them up once they are on npm. See [docs/refract-and-nextconsensus.md](./docs/refract-and-nextconsensus.md) |
-| ism.wiki (`ism-wiki`) | `@refract-org/analyzers@0.9.0`, `@refract-org/evidence-graph@0.5.9`, `@refract-org/ingestion@0.7.1`, pinned exactly and imported across `src/` | 0.9.0 / 0.5.9 / 0.7.1 (2026-12-08): the newest on npm | any library release. Pinned exactly, so analyzers 0.9.1 needs its `package.json` changed once 0.9.1 is on npm |
+| NextConsensus (`nextconsensus`, one repository; its app is at `apps/workbench`) | `@refract-org/analyzers@^0.9.0`, `@refract-org/evidence-graph@^0.5.9`, `@refract-org/ingestion@^0.7.1`, imported only through `tools/lib/wikipedia-provenance-adapter.mts` (`apps/workbench` also declares analyzers `^0.9.0`); scripts run `@refract-org/cli@^0.12.0` through `tools/lib/refract-cli.mjs` | 0.9.0 / 0.5.9 / 0.7.1 in its lockfile, CLI ^0.12.0 (2026-12-08) | any library release, and any CLI minor release its scripts should reach. Its ranges accept analyzers 0.9.1 and CLI 0.12.2; a lockfile refresh picks up analyzers 0.9.1, which is faster with the same output (#140). See [docs/refract-and-nextconsensus.md](./docs/refract-and-nextconsensus.md) |
+| ism.wiki (`ism-wiki`) | `@refract-org/analyzers@0.9.0`, `@refract-org/evidence-graph@0.5.9`, `@refract-org/ingestion@0.7.1`, pinned exactly and imported across `src/` | 0.9.0 / 0.5.9 / 0.7.1 (2026-12-08) | any library release. One patch behind on analyzers: 0.9.1 is faster with the same output (#140), and reaching it means changing the exact pin |
 | `demo-data/` (monorepo) | JSONL format matching evidence-graph types | — | EvidenceEvent schema change |
 | `apps/ui` (monorepo) | `EventType` and `EvidenceEvent` imported from `packages/evidence-graph` as types only | this tree | checked on every evidence-graph change by `viewer.yml` |
 | `clients/python` (monorepo) | Wraps `@refract-org/cli` via subprocess | this tree | checked on every CLI, schema or `docs/examples` change by `python.yml` |
@@ -112,7 +101,7 @@ As documented in `schema.md`:
 
 | refract CLI | `@refract-org/evidence-graph` | `EVENT_SCHEMA_VERSION` |
 |---|---|---|
-| 0.12.0–0.12.1 (0.12.1 not on npm) | 0.5.9 | `"0.5.0"` |
+| 0.12.0–0.12.2 (0.12.1 never on npm) | 0.5.9 | `"0.5.0"` |
 | 0.11.1 | 0.5.8 | `"0.5.0"` |
 | 0.10.0–0.11.0 | 0.5.7 | `"0.5.0"` |
 | 0.8.0–0.9.1 | 0.5.6 | `"0.5.0"` |
@@ -146,8 +135,9 @@ in this repository or no longer exist, so it covers `apps/ui`, `apps/docs`,
   `EventType`. 15 of them open with a `#` comment line, which its `AGENTS.md` allows.
 - NextConsensus and ism.wiki depend on the newest library versions npm serves.
 
-Known drift, not fixed by the audit: CLI 0.12.1 and analyzers 0.9.1 are not on
-npm, and npm's mcp 0.1.8 manifest differs from this tree's (both above).
+The audit found CLI 0.12.1 and analyzers 0.9.1 missing from npm, and npm's mcp
+0.1.8 declaring an older analyzers range than this tree's. 0.12.2 (#147),
+published the same day, fixed both.
 
 To run it again: compare the version matrix with `npm view @refract-org/<name> version`,
 read the two consumers' `package.json` and lockfiles, run the checks listed here,

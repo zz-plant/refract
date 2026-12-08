@@ -213,7 +213,7 @@ When consuming Refract events across different package versions, the `schemaVers
 
 | refract CLI | `@refract-org/evidence-graph` | `EVENT_SCHEMA_VERSION` | Key changes |
 |------------|------------------------------|-----------------------|-------------|
-| 0.12.0–0.12.1 | 0.5.9 | `"0.5.0"` | No `EventType` changes; verification bundles build their Merkle tree once, with the same proofs |
+| 0.12.0–0.12.2 | 0.5.9 | `"0.5.0"` | No `EventType` changes; verification bundles build their Merkle tree once, with the same proofs |
 | 0.11.1 | 0.5.8 | `"0.5.0"` | No `EventType` changes; editor names are redacted in summaries from other Wikipedias, which changes the text and `eventId` of some events there |
 | 0.10.0–0.11.0 | 0.5.7 | `"0.5.0"` | No `EventType` changes; optional `actorClass` and `accountAge` say what kind of account made a change, never who; `eventId`s do not change |
 | 0.8.0–0.9.1 | 0.5.6 | `"0.5.0"` | No `EventType` changes; editor names are removed from summary text, citation events count shortened footnotes, and from 0.9.0 `protection_changed` carries the level and a reason category as facts |
