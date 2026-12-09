@@ -93,9 +93,8 @@ describe("splitSentences", () => {
       "The novel was written by J. R. R. Tolkien over many years.",
       "It sold widely.",
     ]);
-    expect(
-      splitSentences("The bill passed the U.S. Senate in a close vote. It then went to the House."),
-    ).toHaveLength(2);
+    const bill = "The bill passed the U.S. Senate in a close vote. It then went to the House.";
+    expect(splitSentences(bill)).toHaveLength(2);
   });
 
   it("leaves out sentences shorter than minLength", () => {

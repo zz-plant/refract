@@ -47,7 +47,23 @@ export interface DiffPart {
 }
 
 /** Words (with inner apostrophes, hyphens and dots) and single punctuation marks, each with the space before it. */
-const tokens = (s: string) => s.match(/\s*(?:[\p{L}\p{N}]+(?:['’.\-–][\p{L}\p{N}]+)*|\S)/gu) ?? [];
+function tokens(s: string): string[] {
+  // Split on the spaces first: one pattern with leading \s* rescans every run of spaces it can't end a token in.
+  const out: string[] = [];
+  let space = "";
+  for (const chunk of s.split(/(\s+)/)) {
+    if (!chunk) continue;
+    if (/^\s/.test(chunk)) {
+      space = chunk;
+      continue;
+    }
+    for (const t of chunk.match(/[\p{L}\p{N}]+(?:['’.\-–][\p{L}\p{N}]+)*|\S/gu) ?? []) {
+      out.push(space + t);
+      space = "";
+    }
+  }
+  return out;
+}
 
 /** A word-level diff from one sentence to the next: longest common subsequence of words, runs merged. */
 export function wordDiff(before: string, after: string): DiffPart[] {
