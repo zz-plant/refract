@@ -131,8 +131,12 @@ function normalizeLevel(raw: string): ProtectionLevel | undefined {
   return undefined;
 }
 
-/** `[edit=autoconfirmed:move=sysop]`, `[edit=sysop]`, `[create=sysop]`: the restriction lists log text carries. */
-const RESTRICTION_LIST = /\[((?:edit|move|create|upload)=[^\]]*)\]/gi;
+/**
+ * `[edit=autoconfirmed:move=sysop]`, `[edit=sysop]`, `[create=sysop]`: the
+ * restriction lists log text carries. A list stops at the next `[`, so text
+ * that opens many lists and closes none is read in one pass.
+ */
+const RESTRICTION_LIST = /\[((?:edit|move|create|upload)=[^[\]]*)\]/gi;
 
 function restrictionsIn(text: string): Map<string, string> {
   const restrictions = new Map<string, string>();

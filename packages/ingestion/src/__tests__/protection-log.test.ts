@@ -308,6 +308,14 @@ describe("protectionLevel", () => {
     expect(protectionLevel({ comment: "[edit=sysop]", description: "[edit=autoconfirmed] (indefinite)" })).toBe("semi");
   });
 
+  it("reads text that opens many lists and closes none in one pass", () => {
+    const comment = "[edit=".repeat(50_000);
+    const started = performance.now();
+    expect(protectionLevel({ comment })).toBeUndefined();
+    expect(protectionExpiry({ comment })).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
   it("leaves a level it does not know unread", () => {
     expect(protectionLevel({ comment: "", details: [{ type: "edit", level: "autoreview" }] })).toBeUndefined();
   });
