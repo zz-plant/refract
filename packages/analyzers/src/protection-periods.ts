@@ -8,7 +8,7 @@
  * in any order, always give the same periods.
  */
 
-/** A protection log entry as `periods` reads it: `fetchProtectionLogs` gives this, with `level` and `expiry`. */
+/** A protection log entry as `protectionPeriods` reads it: `fetchProtectionLogs` gives this, with `level` and `expiry`. */
 export interface ProtectionPeriodEntry {
   timestamp: string;
   /** "move_prot" carries protection to a moved page's new title and is skipped. */
