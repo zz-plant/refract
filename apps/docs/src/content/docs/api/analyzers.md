@@ -177,6 +177,24 @@ Build evidence events for wikilink additions and removals between revisions.
 function buildWikilinkEvents(beforeWikitext: string, afterWikitext: string, fromRevId: number, toRevId: number, section: string, timestamp: string, extraFacts?: DeterministicFact[]): EvidenceEvent[];
 ```
 
+### changedSpan
+
+The one stretch of words a change took out and the one it put in, or null
+when it changed more than one stretch, or nothing. Punctuation alone between
+two changed stretches doesn't part them, and each stretch is given as its
+words, without the punctuation between or around them. With `maxWords` or
+`maxChars`, a longer stretch on either side is null.
+
+```ts
+function changedSpan(before: string, after: string, options?: {
+    maxWords?: number;
+    maxChars?: number;
+}): {
+    del: string;
+    add: string;
+} | null;
+```
+
 ### citationDomain
 
 The host a URL names, lowercased and without a leading "www.", or undefined when it does not parse.
@@ -365,6 +383,21 @@ function computeStructuralDiffs(before: Revision, after: Revision, beforeParsed:
     renameDetection?: "exact" | "similarity" | "none";
     similarityThreshold?: number;
 }, getAnchors?: (rev: Revision) => CitationAnchors): EvidenceEvent[];
+```
+
+### contentWordOverlap
+
+Dice's coefficient over two texts' content words (see contentWords), with
+the words only one of them has, in their text's order.
+
+```ts
+function contentWordOverlap(a: string, b: string, options?: {
+    lang?: string;
+}): {
+    score: number;
+    onlyA: string[];
+    onlyB: string[];
+};
 ```
 
 ### contentWords
@@ -556,6 +589,15 @@ Compares two texts to detect borrowed spans and measure verbatim/near-verbatim p
 
 ```ts
 function detectTextPropagation(sourceText: string, targetText: string, options?: PropagationOptions): TextPropagationResult;
+```
+
+### diceCoefficient
+
+Dice's coefficient of two sets of words: twice the words both have over the
+words each has. 0 when both are empty.
+
+```ts
+function diceCoefficient(a: ReadonlySet<string>, b: ReadonlySet<string>): number;
 ```
 
 ### diffCategories
@@ -887,6 +929,25 @@ function pageMovesFromEditSummaries(revisions: readonly {
 }[]): PageMoveRecord[];
 ```
 
+### pairRewordings
+
+Each sentence taken out paired with the added sentence that rewords it,
+closest pairs first: a pair counts when the two share at least `minScore`
+(default 0.5) of their content words by Dice's coefficient. What pairs with
+nothing stays added or taken out. Pairs come in the order of the sentences
+taken out.
+
+```ts
+function pairRewordings(change: SentenceChange, options?: {
+    minScore?: number;
+    lang?: string;
+}): {
+    reworded: Rewording[];
+    added: string[];
+    removed: string[];
+};
+```
+
 ### parseContent
 
 Extract the sections, citations, wikilinks, categories and templates the diffs compare.
@@ -923,6 +984,21 @@ second, are left out.
 
 ```ts
 function protectionPeriods(entries: readonly ProtectionPeriodEntry[]): ProtectionPeriod[];
+```
+
+### recurrences
+
+Wordings in a sequence (oldest first) that recur after a different one came
+between, most returns first. Two wordings are one when `same` says so; by
+default sameWording at its own threshold.
+
+```ts
+function recurrences(seq: readonly {
+    text: string;
+    revId: number;
+}[], options?: {
+    same?: (a: string, b: string) => boolean;
+}): Recurrence[];
 ```
 
 ### rightsLevel
@@ -965,6 +1041,21 @@ its length; `refract field` passes values read from wiki revisions here.
 function sanitizeWikitext(value: string): string;
 ```
 
+### sentenceDiff
+
+Every sentence `after` added to `before` and every one it took out, in their
+order; both empty when the passage held. Two sentences are one when
+sameWording says so at `threshold` (default 0.9), so a copyedit isn't a
+change, and two sentences merged into one, or one split into two, aren't
+either.
+
+```ts
+function sentenceDiff(before: readonly string[], after: readonly string[], options?: {
+    threshold?: number;
+    lang?: string;
+}): SentenceChange;
+```
+
 ### snapshotAt
 
 What a page said at the end of a date: the latest revision at or before
@@ -984,6 +1075,17 @@ Reads no network itself: `fetchers` supply the revisions and the text.
 
 ```ts
 function snapshotAt<R extends SnapshotRevision>(fetchers: SnapshotFetchers<R>, title: string, date: string, options?: SnapshotAtOptions<R>): Promise<DatedSnapshot<R> | null>;
+```
+
+### splitSentences
+
+A paragraph's sentences, not broken after an abbreviation or an initial,
+trimmed. Those shorter than `minLength` (default 1) are left out.
+
+```ts
+function splitSentences(paragraph: string, options?: {
+    minLength?: number;
+}): string[];
 ```
 
 ### stripLead
@@ -1036,6 +1138,14 @@ kept before.
 
 ```ts
 function windowPageMoves(moves: PageMoveRecord[], firstRevTimestamp: string, lastRevTimestamp: string): PageMoveRecord[];
+```
+
+### wordDiff
+
+A word-level diff from one sentence to the next: longest common subsequence of words, runs merged.
+
+```ts
+function wordDiff(before: string, after: string): DiffPart[];
 ```
 
 ### wordOverlapRatio
@@ -1463,6 +1573,18 @@ interface DefinitionOptions {
 }
 ```
 
+### DiffPart
+
+One run of a word diff.
+
+```ts
+interface DiffPart {
+    op: "same" | "del" | "add";
+    /** Includes the space before it, if any. */
+    text: string;
+}
+```
+
 ### DriftRateInput
 
 ```ts
@@ -1709,6 +1831,20 @@ interface ProtectionTracker {
 }
 ```
 
+### Recurrence
+
+A wording that came back after a different one replaced it.
+
+```ts
+interface Recurrence {
+    text: string;
+    /** How many times it came back. */
+    times: number;
+    /** The revision each return began at. */
+    revIds: number[];
+}
+```
+
 ### RegisteredAnalyzer
 
 A registered analyzer function that processes revisions and emits events.
@@ -1803,6 +1939,17 @@ interface RevisionMetadata {
 }
 ```
 
+### Rewording
+
+A sentence taken out and the added one that rewords it.
+
+```ts
+interface Rewording {
+    from: string;
+    to: string;
+}
+```
+
 ### SectionDiffer
 
 ```ts
@@ -1857,6 +2004,17 @@ interface SemanticEnrichmentResult {
     quantitativeFindings: QuantitativeFinding[];
     /** Strictly typed provenance block carrying the Merkle root of source + parameters. */
     provenance: FactProvenance;
+}
+```
+
+### SentenceChange
+
+The sentences one version of a passage added, and the ones it took out.
+
+```ts
+interface SentenceChange {
+    added: string[];
+    removed: string[];
 }
 ```
 
