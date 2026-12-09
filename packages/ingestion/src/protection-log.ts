@@ -131,8 +131,12 @@ function normalizeLevel(raw: string): ProtectionLevel | undefined {
   return undefined;
 }
 
-/** `[edit=autoconfirmed:move=sysop]`, `[edit=sysop]`, `[create=sysop]`: the restriction lists log text carries. */
-const RESTRICTION_LIST = /\[((?:edit|move|create|upload)=[^\]]*)\]/gi;
+/**
+ * `[edit=autoconfirmed:move=sysop]`, `[edit=sysop]`, `[create=sysop]`: the
+ * restriction lists log text carries. A list stops at the next `[`, so text
+ * that opens many lists and closes none is read in one pass.
+ */
+const RESTRICTION_LIST = /\[((?:edit|move|create|upload)=[^[\]]*)\]/gi;
 
 function restrictionsIn(text: string): Map<string, string> {
   const restrictions = new Map<string, string>();
@@ -170,6 +174,79 @@ export function protectionLevel(entry: {
     const level = restrictions.get("edit") ?? restrictions.get("create");
     if (level) return normalizeLevel(level);
     if (restrictions.size > 0) return undefined;
+  }
+  return undefined;
+}
+
+const MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+
+/**
+ * An expiry as a log entry writes it, as an ISO time: an ISO timestamp in
+ * `details`, or "10:53, 20 May 2013" and "04:16, November 5, 2007" in older
+ * text. Null for "infinite" or "indefinite"; undefined if unreadable.
+ */
+function expiryOf(raw: string): string | null | undefined {
+  const s = raw.trim();
+  if (/^(?:infinite|infinity|indefinite|never)$/i.test(s)) return null;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const t = Date.parse(s);
+    return Number.isNaN(t) ? undefined : new Date(t).toISOString();
+  }
+  const m = /^(\d{1,2}):(\d{2}),\s*(?:(\d{1,2})\s+([a-z]+)|([a-z]+)\s+(\d{1,2}),?)\s+(\d{4})$/i.exec(s);
+  if (!m) return undefined;
+  const month = MONTHS.indexOf((m[4] ?? m[5]).toLowerCase());
+  if (month === -1) return undefined;
+  return new Date(Date.UTC(Number(m[7]), month, Number(m[3] ?? m[6]), Number(m[1]), Number(m[2]))).toISOString();
+}
+
+/**
+ * When the protection `protectionLevel` reads from the same entry was due to
+ * end: an ISO time, or null for none ("infinite", "indefinite"). Undefined
+ * when the entry doesn't say (most entries before 2008 give no expiry) or sets
+ * no level.
+ *
+ * Only that restriction's own expiry counts. In "[edit=sysop] (expires 10:53,
+ * 20 May 2013 (UTC)) [move=sysop] (indefinite)", logged on Zionism on 13 May
+ * 2013, the edit protection ends on 20 May; the "indefinite" is the move
+ * protection's.
+ */
+export function protectionExpiry(entry: {
+  comment: string;
+  details?: ReadonlyArray<{ type?: string; level?: string; expiry?: string }>;
+  description?: string;
+}): string | null | undefined {
+  if (entry.details && entry.details.length > 0) {
+    const restriction = entry.details.find((d) => d.type === "edit") ?? entry.details.find((d) => d.type === "create");
+    return restriction?.level && restriction.expiry ? expiryOf(restriction.expiry) : undefined;
+  }
+  for (const text of [entry.description, entry.comment]) {
+    if (!text) continue;
+    const lists = [...text.matchAll(RESTRICTION_LIST)];
+    if (lists.length === 0) continue;
+    for (const action of ["edit", "create"]) {
+      const i = lists.findIndex((list) => restrictionsIn(list[0]).has(action));
+      if (i === -1) continue;
+      // The text after this list, up to the next one, is this list's own.
+      const start = (lists[i].index ?? 0) + lists[i][0].length;
+      const own = text.slice(start, lists[i + 1]?.index ?? text.length);
+      const expires = /\(expires ([^()]*?)(?:\s*\(UTC\))?\)/i.exec(own)?.[1];
+      if (expires) return expiryOf(expires);
+      return /\(indefinite\)/i.test(own) ? null : undefined;
+    }
+    return undefined;
   }
   return undefined;
 }

@@ -174,6 +174,61 @@ Special:EntityData, or the text of a revision of the entity's page.
 function parseWikidataEntity(qid: string, entity: unknown): WikidataEntity;
 ```
 
+### protectionExpiry
+
+When the protection `protectionLevel` reads from the same entry was due to
+end: an ISO time, or null for none ("infinite", "indefinite"). Undefined
+when the entry doesn't say (most entries before 2008 give no expiry) or sets
+no level.
+
+Only that restriction's own expiry counts. In "[edit=sysop] (expires 10:53,
+20 May 2013 (UTC)) [move=sysop] (indefinite)", logged on Zionism on 13 May
+2013, the edit protection ends on 20 May; the "indefinite" is the move
+protection's.
+
+```ts
+function protectionExpiry(entry: {
+    comment: string;
+    details?: ReadonlyArray<{
+        type?: string;
+        level?: string;
+        expiry?: string;
+    }>;
+    description?: string;
+}): string | null | undefined;
+```
+
+### protectionLevel
+
+The edit protection a log entry set, or the create protection for a page
+protected from being created. Read from the entry's `details` (entries
+since about 2015), else the `[edit=…]` list in its `description` (about
+2009–2014), else the same list at the end of its comment (earlier entries).
+Undefined for an unprotection, a move-only protection, or a level not
+recognized.
+
+```ts
+function protectionLevel(entry: {
+    comment: string;
+    details?: ReadonlyArray<{
+        type?: string;
+        level?: string;
+    }>;
+    description?: string;
+}): ProtectionLevel | undefined;
+```
+
+### protectionReasonCategory
+
+The reason category of a protection log comment: the first policy link it
+makes that names a category, or else the first keyword group its wording
+matches, or `other`. The wording reads each link as its label and leaves out
+links to user pages and contributions, so an editor's name cannot match.
+
+```ts
+function protectionReasonCategory(comment: string): ProtectionReasonCategory;
+```
+
 ### retryAfterMs
 
 Milliseconds a Retry-After header asks for. It may be delta-seconds or an
@@ -991,6 +1046,14 @@ interface ProtectionLogEvent {
      * recognized. See `ProtectionLevel`.
      */
     level?: ProtectionLevel;
+    /**
+     * When the protection in `level` was due to end: an ISO time, or null for
+     * none ("infinite"). Absent when the entry gives no expiry, as most entries
+     * before 2008 don't, or sets no level. An earlier entry's expiry can be cut
+     * short by a later entry; see `protectionPeriods` in
+     * `@refract-org/analyzers`.
+     */
+    expiry?: string | null;
     /**
      * What kind of reason the administrator wrote, from the policy the comment
      * links or else its wording. A category of the comment, not a finding about

@@ -904,6 +904,27 @@ whether a resolved template (&#123;&#123;resolved&#125;&#125;, &#123;&#123;done&
 function parseTalkThreads(wikitext: string, options?: TalkParserOptions): TalkThread[];
 ```
 
+### protectionAt
+
+The period in force at a time, or null when the page was unprotected then.
+
+```ts
+function protectionAt<P extends {
+    from: string;
+    until: string | null;
+}>(periods: readonly P[], at: string): P | null;
+```
+
+### protectionPeriods
+
+The protection periods in a page's protection log, oldest first. Periods
+that end where they begin, such as a protection changed again the same
+second, are left out.
+
+```ts
+function protectionPeriods(entries: readonly ProtectionPeriodEntry[]): ProtectionPeriod[];
+```
+
 ### rightsLevel
 
 A revision's editor rights level from metadata, or null when the metadata has none.
@@ -1621,7 +1642,7 @@ interface ProtectionChange {
 ### ProtectionLogRecord
 
 A protection log entry. `@refract-org/ingestion`'s `fetchProtectionLogs`
-returns this shape, with `level` and `reasonCategory` filled in.
+returns this shape, with `level`, `expiry` and `reasonCategory` filled in.
 
 ```ts
 interface ProtectionLogRecord {
@@ -1633,12 +1654,48 @@ interface ProtectionLogRecord {
     action: "protect" | "unprotect" | "modify" | "move_prot";
     /** Who may edit after the entry: `semi` (autoconfirmed), `extended` (extended-confirmed), `full` (administrators), `template` (template editors). */
     level?: "semi" | "extended" | "full" | "template";
+    /** When the protection in `level` was due to end: an ISO time, null for none, absent when the entry doesn't say. */
+    expiry?: string | null;
     /**
      * What kind of reason the administrator wrote, from the policy the comment
      * links or else its wording. A category of the comment, not a finding about
      * the page.
      */
     reasonCategory?: "content_dispute" | "vandalism" | "disruption" | "sockpuppetry" | "sourcing" | "other";
+}
+```
+
+### ProtectionPeriod
+
+One stretch of protection at one level.
+
+```ts
+interface ProtectionPeriod {
+    /** When the entry that set it was logged. */
+    from: string;
+    /** When it expired, was lifted or was replaced, whichever came first; null while in force with no end set. */
+    until: string | null;
+    level: "semi" | "extended" | "full" | "template";
+    /** The entry gave no expiry, so `until` is only where a later entry ended it, or null if none did. */
+    expiryUnknown?: true;
+    /** The index, in the entries given, of the entry that set it. */
+    entry: number;
+}
+```
+
+### ProtectionPeriodEntry
+
+A protection log entry as `protectionPeriods` reads it: `fetchProtectionLogs` gives this, with `level` and `expiry`.
+
+```ts
+interface ProtectionPeriodEntry {
+    timestamp: string;
+    /** "move_prot" carries protection to a moved page's new title and is skipped. */
+    action: string;
+    /** The level the entry set, or absent for one that sets none (an unprotection, a move-only protection). */
+    level?: "semi" | "extended" | "full" | "template";
+    /** When that level was due to end: an ISO time, null for none, absent when the entry doesn't say. */
+    expiry?: string | null;
 }
 ```
 

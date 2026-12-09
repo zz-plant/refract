@@ -331,6 +331,7 @@ describe("MediaWikiClient failure handling", () => {
         comment: "vandalism",
         action: "protect",
         level: "semi",
+        expiry: null,
         reasonCategory: "vandalism",
       },
     ]);

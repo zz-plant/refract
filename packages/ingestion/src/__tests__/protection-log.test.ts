@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { FAKE_API, installFakeMediaWiki } from "../../../../tests/support/fake-mediawiki.js";
 import { MediaWikiClient } from "../mediawiki-client.js";
-import { protectionLevel, protectionReasonCategory } from "../protection-log.js";
+import { protectionExpiry, protectionLevel, protectionReasonCategory } from "../protection-log.js";
 
 /**
  * Entries as English Wikipedia's API returned them on 2026-11-24
@@ -308,7 +308,55 @@ describe("protectionLevel", () => {
     expect(protectionLevel({ comment: "[edit=sysop]", description: "[edit=autoconfirmed] (indefinite)" })).toBe("semi");
   });
 
+  it("reads text that opens many lists and closes none in one pass", () => {
+    const comment = "[edit=".repeat(50_000);
+    const started = performance.now();
+    expect(protectionLevel({ comment })).toBeUndefined();
+    expect(protectionExpiry({ comment })).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
   it("leaves a level it does not know unread", () => {
     expect(protectionLevel({ comment: "", details: [{ type: "edit", level: "autoreview" }] })).toBeUndefined();
+  });
+});
+
+describe("protectionExpiry", () => {
+  it("reads the edit restriction's own expiry, not the move restriction's after it", () => {
+    // Zionism, 13 May 2013: full protection for a week, move protection kept.
+    const entry = {
+      comment: "[[WP:PP#Content disputes|Edit warring / Content dispute]]",
+      description: "\u200e[edit=sysop] (expires 10:53, 20 May 2013 (UTC)) \u200e[move=sysop] (indefinite)",
+    };
+    expect(protectionLevel(entry)).toBe("full");
+    expect(protectionExpiry(entry)).toBe("2013-05-20T10:53:00.000Z");
+  });
+
+  it("reads indefinite as no end", () => {
+    const description = "\u200e[edit=autoconfirmed] (indefinite) \u200e[move=sysop] (indefinite)";
+    expect(protectionExpiry({ comment: "", description })).toBeNull();
+  });
+
+  it("reads the expiry after a combined list in the comment, in either date order", () => {
+    const comment = "Edit warring [edit=sysop:move=sysop] (expires 21:38, 24 September 2007 (UTC))";
+    expect(protectionExpiry({ comment })).toBe("2007-09-24T21:38:00.000Z");
+    const american = "[edit=sysop] (expires 04:16, November 5, 2007 (UTC))";
+    expect(protectionExpiry({ comment: american })).toBe("2007-11-05T04:16:00.000Z");
+  });
+
+  it("reads the expiry in details, and null for infinite", () => {
+    const details = [
+      { type: "edit", level: "sysop", expiry: "2024-09-23T23:01:52Z" },
+      { type: "move", level: "sysop", expiry: "2024-09-18T23:01:52Z" },
+    ];
+    expect(protectionExpiry({ comment: "", details })).toBe("2024-09-23T23:01:52.000Z");
+    const infinite = [{ type: "edit", level: "sysop", expiry: "infinite" }];
+    expect(protectionExpiry({ comment: "", details: infinite })).toBeNull();
+  });
+
+  it("is undefined when the entry gives no expiry or restricts no editing", () => {
+    expect(protectionExpiry({ comment: "under anon attack [edit=autoconfirmed:move=autoconfirmed]" })).toBeUndefined();
+    expect(protectionExpiry({ comment: "", description: "[move=sysop] (indefinite)" })).toBeUndefined();
+    expect(protectionExpiry({ comment: "vandalism" })).toBeUndefined();
   });
 });

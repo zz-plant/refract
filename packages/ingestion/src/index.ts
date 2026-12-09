@@ -102,6 +102,14 @@ export interface ProtectionLogEvent {
    */
   level?: ProtectionLevel;
   /**
+   * When the protection in `level` was due to end: an ISO time, or null for
+   * none ("infinite"). Absent when the entry gives no expiry, as most entries
+   * before 2008 don't, or sets no level. An earlier entry's expiry can be cut
+   * short by a later entry; see `protectionPeriods` in
+   * `@refract-org/analyzers`.
+   */
+  expiry?: string | null;
+  /**
    * What kind of reason the administrator wrote, from the policy the comment
    * links or else its wording. A category of the comment, not a finding about
    * the page. See `ProtectionReasonCategory`.
@@ -162,6 +170,7 @@ export {
   yearlyPressure,
 } from "./mediawiki-client.js";
 export type { ProtectionLevel, ProtectionReasonCategory } from "./protection-log.js";
+export { protectionExpiry, protectionLevel, protectionReasonCategory } from "./protection-log.js";
 export { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
 export { SnapshotDirectorySource, type SnapshotItem, snapshotTimestamp } from "./snapshot-source.js";
 export type { StreamClientOptions, StreamEvent } from "./stream-client.js";

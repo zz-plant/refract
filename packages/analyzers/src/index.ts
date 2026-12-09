@@ -150,6 +150,8 @@ export type {
   TextPropagationResult,
 } from "./propagation-detector.js";
 export { detectTextPropagation } from "./propagation-detector.js";
+export type { ProtectionPeriod, ProtectionPeriodEntry } from "./protection-periods.js";
+export { protectionAt, protectionPeriods } from "./protection-periods.js";
 export type { ProtectionChange, ProtectionLogRecord, ProtectionTracker } from "./protection-tracker.js";
 export { protectionTracker } from "./protection-tracker.js";
 export { findIdentityReverts, revertDetector } from "./revert-detector.js";
