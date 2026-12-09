@@ -196,6 +196,17 @@ export type { TalkReply, TalkThread, TalkThreadChange } from "./talk-section-par
 export { buildTalkThreadEvents, diffTalkThreads, parseTalkThreads } from "./talk-section-parser.js";
 export type { ParamChange } from "./template-tracker.js";
 export { buildParamChangeEvents, diffTemplateParams, templateTracker } from "./template-tracker.js";
+export type { DiffPart, Recurrence, Rewording, SentenceChange } from "./text-compare.js";
+export {
+  changedSpan,
+  contentWordOverlap,
+  diceCoefficient,
+  pairRewordings,
+  recurrences,
+  sentenceDiff,
+  splitSentences,
+  wordDiff,
+} from "./text-compare.js";
 export { buildWikilinkEvents, diffWikilinks, extractWikilinks } from "./wikilink-extractor.js";
 export type { HeadingPosition, StrippedSection } from "./wikitext-parser.js";
 export {
