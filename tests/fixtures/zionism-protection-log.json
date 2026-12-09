@@ -1,0 +1,339 @@
+{
+ "_source": "English Wikipedia protection log for Zionism, read 9 December 2026 through the API (list=logevents, letype=protect, leprop=timestamp|type|details|comment), newest first as the API gives it. One administrator's name in a comment is replaced with Example, and one comment is cut after its first sentence.",
+ "logevents": [
+  {
+   "params": {
+    "description": "‎[edit=extendedconfirmed] (indefinite)‎[move=sysop] (indefinite)",
+    "cascade": false,
+    "details": [
+     {
+      "type": "edit",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     },
+     {
+      "type": "move",
+      "level": "sysop",
+      "expiry": "infinite",
+      "cascade": false
+     }
+    ]
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2024-10-11T19:01:22Z",
+   "comment": "renewing existing protection after interim higher protection"
+  },
+  {
+   "params": {
+    "description": "‎[edit=extendedconfirmed] (indefinite)‎[move=extendedconfirmed] (indefinite)",
+    "cascade": false,
+    "details": [
+     {
+      "type": "edit",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     },
+     {
+      "type": "move",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     }
+    ]
+   },
+   "type": "protect",
+   "action": "protect",
+   "timestamp": "2024-10-11T19:00:28Z",
+   "comment": "Restoring protection by [[User:Example|Example]]: [[WP:30/500|Arbitration enforcement]] - restoring original protection"
+  },
+  {
+   "params": {
+    "description": "‎[edit=sysop] (expires 18:57, 11 October 2024 (UTC))‎[move=sysop] (expires 18:57, 11 October 2024 (UTC))",
+    "cascade": false,
+    "details": [
+     {
+      "type": "edit",
+      "level": "sysop",
+      "expiry": "2024-10-11T18:57:58Z",
+      "cascade": false
+     },
+     {
+      "type": "move",
+      "level": "sysop",
+      "expiry": "2024-10-11T18:57:58Z",
+      "cascade": false
+     }
+    ]
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2024-10-09T18:57:58Z",
+   "comment": "[[WP:PP#Content disputes|Edit warring / content dispute]]"
+  },
+  {
+   "params": {
+    "description": "‎[edit=extendedconfirmed] (indefinite)‎[move=extendedconfirmed] (indefinite)",
+    "cascade": false,
+    "details": [
+     {
+      "type": "edit",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     },
+     {
+      "type": "move",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     }
+    ]
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2024-09-17T12:29:19Z",
+   "comment": "[[WP:30/500|Arbitration enforcement]] - restoring original protection"
+  },
+  {
+   "params": {
+    "description": "‎[edit=sysop] (expires 23:01, 23 September 2024 (UTC))‎[move=sysop] (expires 23:01, 18 September 2024 (UTC))",
+    "cascade": false,
+    "details": [
+     {
+      "type": "edit",
+      "level": "sysop",
+      "expiry": "2024-09-23T23:01:52Z",
+      "cascade": false
+     },
+     {
+      "type": "move",
+      "level": "sysop",
+      "expiry": "2024-09-18T23:01:52Z",
+      "cascade": false
+     }
+    ]
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2024-09-16T23:01:52Z",
+   "comment": "[[WP:PP#Content disputes|Edit warring / content dispute]]"
+  },
+  {
+   "params": {
+    "description": "‎[edit=extendedconfirmed] (indefinite)‎[move=extendedconfirmed] (indefinite)",
+    "cascade": false,
+    "details": [
+     {
+      "type": "edit",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     },
+     {
+      "type": "move",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     }
+    ]
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2024-07-14T16:31:06Z",
+   "comment": "[[WP:30/500|Arbitration enforcement]]: Removing full protection per progress on talk page"
+  },
+  {
+   "params": {
+    "description": "‎[edit=sysop] (indefinite)‎[move=extendedconfirmed] (indefinite)",
+    "cascade": false,
+    "details": [
+     {
+      "type": "edit",
+      "level": "sysop",
+      "expiry": "infinite",
+      "cascade": false
+     },
+     {
+      "type": "move",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     }
+    ]
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2024-07-11T04:39:19Z",
+   "comment": "[[WP:PP#Content disputes|Edit warring / content dispute]]: Time to stop editing the article and discuss on the talk page."
+  },
+  {
+   "params": {
+    "description": "‎[edit=extendedconfirmed] (indefinite)‎[move=extendedconfirmed] (indefinite)",
+    "cascade": false,
+    "details": [
+     {
+      "type": "edit",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     },
+     {
+      "type": "move",
+      "level": "extendedconfirmed",
+      "expiry": "infinite",
+      "cascade": false
+     }
+    ]
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2017-02-08T13:22:50Z",
+   "comment": "[[WP:30/500|Arbitration enforcement]]"
+  },
+  {
+   "params": {
+    "description": "‎[edit=autoconfirmed] (indefinite) ‎[move=sysop] (indefinite)",
+    "cascade": false
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2013-06-20T16:33:37Z",
+   "comment": "continued hate speech from Australian IPs"
+  },
+  {
+   "params": {
+    "description": "‎[edit=sysop] (expires 10:53, 20 May 2013 (UTC)) ‎[move=sysop] (indefinite)",
+    "cascade": false
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2013-05-13T10:53:54Z",
+   "comment": "[[WP:PP#Content disputes|Edit warring / Content dispute]]"
+  },
+  {
+   "params": {
+    "description": "[edit=autoconfirmed] (indefinite) [move=sysop] (indefinite)",
+    "cascade": false
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2011-02-25T15:50:49Z",
+   "comment": "Persistent [[WP:Vandalism|vandalism]]"
+  },
+  {
+   "params": {
+    "description": "[move=sysop] (indefinite)",
+    "cascade": false
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2010-04-21T23:58:04Z",
+   "comment": ""
+  },
+  {
+   "params": {
+    "description": "[edit=autoconfirmed] (indefinite) [move=sysop] (indefinite)",
+    "cascade": false
+   },
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2010-04-21T21:51:32Z",
+   "comment": ""
+  },
+  {
+   "params": {
+    "oldtitle_ns": 9,
+    "oldtitle_title": "MediaWiki talk:Zionism"
+   },
+   "type": "protect",
+   "action": "move_prot",
+   "timestamp": "2010-02-28T05:29:23Z",
+   "comment": "[[MediaWiki talk:Zionism]] moved to [[Zionism]]: revert"
+  },
+  {
+   "params": {
+    "description": "[move=sysop] (indefinite)",
+    "cascade": false
+   },
+   "type": "protect",
+   "action": "protect",
+   "timestamp": "2009-03-31T11:07:57Z",
+   "comment": "[[WP:MOVP|Page-move vandalism]]:&#32;target per abuse filter log"
+  },
+  {
+   "type": "protect",
+   "action": "modify",
+   "timestamp": "2007-09-17T21:38:26Z",
+   "comment": "Edit warring [edit=sysop:move=sysop] (expires 21:38, 24 September 2007 (UTC))"
+  },
+  {
+   "type": "protect",
+   "action": "protect",
+   "timestamp": "2006-12-20T05:09:37Z",
+   "comment": "under anon attack [edit=autoconfirmed:move=autoconfirmed]"
+  },
+  {
+   "type": "protect",
+   "action": "unprotect",
+   "timestamp": "2006-09-20T23:11:00Z",
+   "comment": ""
+  },
+  {
+   "type": "protect",
+   "action": "protect",
+   "timestamp": "2006-08-31T03:30:40Z",
+   "comment": "under anon attack [edit=autoconfirmed:move=autoconfirmed]"
+  },
+  {
+   "type": "protect",
+   "action": "unprotect",
+   "timestamp": "2006-08-22T22:53:50Z",
+   "comment": "Page protected for a while; hopefully protection is no longer necessary."
+  },
+  {
+   "type": "protect",
+   "action": "protect",
+   "timestamp": "2006-08-09T15:03:42Z",
+   "comment": "Per request, IP edit warring/vandalism [edit=autoconfirmed:move=autoconfirmed]"
+  },
+  {
+   "type": "protect",
+   "action": "unprotect",
+   "timestamp": "2006-07-09T17:41:21Z",
+   "comment": ""
+  },
+  {
+   "type": "protect",
+   "action": "protect",
+   "timestamp": "2006-07-04T07:49:56Z",
+   "comment": "a lot of anon edits having to be reverted [edit=autoconfirmed:move=autoconfirmed]"
+  },
+  {
+   "type": "protect",
+   "action": "unprotect",
+   "timestamp": "2005-01-26T23:55:54Z",
+   "comment": "protected against vandalism four days ago"
+  },
+  {
+   "type": "protect",
+   "action": "protect",
+   "timestamp": "2005-01-23T06:12:16Z",
+   "comment": "vandalism"
+  },
+  {
+   "type": "protect",
+   "action": "unprotect",
+   "timestamp": "2005-01-22T00:30:35Z",
+   "comment": "protected almost a day ago for vandalism - maybe they've gone away"
+  },
+  {
+   "type": "protect",
+   "action": "protect",
+   "timestamp": "2005-01-21T02:31:09Z",
+   "comment": "Vandalism"
+  }
+ ]
+}

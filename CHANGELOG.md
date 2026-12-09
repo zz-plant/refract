@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **`protectionPeriods` reads a page's protection log as periods of protection, and `protectionAt` gives the one in force at a time** (`@refract-org/analyzers`). Each entry ends the period before it; a protection or change starts one at the level it set, and a period also ends at its own expiry. Read from Zionism's log, the full protection set on 13 May 2013 ends on 20 May, and the page is unprotected until semi-protection returns on 20 June.
+- **`fetchProtectionLogs` gives each entry's `expiry`**: when the protection in `level` was due to end, or null for none. Only that restriction's own expiry counts: in "[edit=sysop] (expires 10:53, 20 May 2013 (UTC)) [move=sysop] (indefinite)" the edit protection ends on 20 May, and the "indefinite" is the move protection's. `protectionExpiry`, `protectionLevel` and `protectionReasonCategory` are now exported from `@refract-org/ingestion`'s entry point, so readers of a log fetched some other way need no deep import. Revision events are unchanged.
+
 ## 0.12.2 (2026-12-08)
 
 0.12.1 never reached npm, so this release is the first to publish its changes. Its tag was made, but its CLI depended on `@refract-org/analyzers@^0.9.1` while analyzers stayed at 0.9.0, so `bun install` failed before anything was published (fixed in #143). From 0.12.1 until now, the docs told readers to install a CLI npm did not have.

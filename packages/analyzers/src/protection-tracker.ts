@@ -1,6 +1,6 @@
 /**
  * A protection log entry. `@refract-org/ingestion`'s `fetchProtectionLogs`
- * returns this shape, with `level` and `reasonCategory` filled in.
+ * returns this shape, with `level`, `expiry` and `reasonCategory` filled in.
  */
 export interface ProtectionLogRecord {
   logId: number;
@@ -11,6 +11,8 @@ export interface ProtectionLogRecord {
   action: "protect" | "unprotect" | "modify" | "move_prot";
   /** Who may edit after the entry: `semi` (autoconfirmed), `extended` (extended-confirmed), `full` (administrators), `template` (template editors). */
   level?: "semi" | "extended" | "full" | "template";
+  /** When the protection in `level` was due to end: an ISO time, null for none, absent when the entry doesn't say. */
+  expiry?: string | null;
   /**
    * What kind of reason the administrator wrote, from the policy the comment
    * links or else its wording. A category of the comment, not a finding about

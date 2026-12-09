@@ -20,7 +20,7 @@ import type {
   SourceEntity,
   SourceQuery,
 } from "./index.js";
-import { protectionLevel, protectionReasonCategory } from "./protection-log.js";
+import { protectionExpiry, protectionLevel, protectionReasonCategory } from "./protection-log.js";
 import { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
 import { defaultUserAgent, isWikimediaUrl, wikimediaBudget, wikimediaConcurrency } from "./wikimedia.js";
 
@@ -468,11 +468,13 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
       if (data.query?.logevents) {
         for (const entry of data.query.logevents) {
           const comment = entry.comment ?? "";
-          const level = protectionLevel({
+          const read = {
             comment,
             details: entry.params?.details ?? entry.params?.detail,
             description: entry.params?.description,
-          });
+          };
+          const level = protectionLevel(read);
+          const expiry = level ? protectionExpiry(read) : undefined;
           events.push({
             logId: entry.logid,
             pageTitle: entry.title,
@@ -480,6 +482,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
             comment,
             action: entry.action as ProtectionLogEvent["action"],
             ...(level ? { level } : {}),
+            ...(expiry !== undefined ? { expiry } : {}),
             reasonCategory: protectionReasonCategory(comment),
           });
         }
