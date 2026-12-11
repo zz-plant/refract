@@ -192,6 +192,8 @@ export {
   extractKeyTerms,
   extractQuantitativeFindings,
 } from "./semantic-enrichment.js";
+export type { EditStretch, SlotChange, SlotEdit, SlotRead, SlotRevision } from "./slot-edits.js";
+export { editStretches, slotEdits, undoneSlotChanges } from "./slot-edits.js";
 export type {
   DatedSnapshot,
   SnapshotAtOptions,
