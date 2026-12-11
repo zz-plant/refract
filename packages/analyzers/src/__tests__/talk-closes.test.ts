@@ -27,6 +27,14 @@ describe("talkSection", () => {
     expect(talkSection(page, "Survey")).toBe("votes");
     expect(talkSection(page, "Missing")).toBeNull();
   });
+  it("reads headings and comments in one pass, as the patterns they replace did", () => {
+    expect(talkSection("==   ''Lead''   ==\nUnder it.\n== Next ==", "lead")).toBe("Under it.");
+    expect(talkSection("== <span>Le</span>ad ==\nTagged.", "lead")).toBe("Tagged.");
+    expect(talkSection(`== ${" ".repeat(50_000)}x\nnot a heading`, "x")).toBeNull();
+    expect(closingExcerpt("Consensus to keep. <!-- hidden --> Done here. <!-- unclosed")?.text).toBe(
+      "Consensus to keep.",
+    );
+  });
 });
 
 describe("closingBox", () => {

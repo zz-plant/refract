@@ -49,13 +49,61 @@ function fold(s: string): string {
   );
 }
 
+/**
+ * Bold and italic quotes and tags taken out in one pass, left to right, as `/'''?|<[^>]+>/g` would, without
+ * a regular expression that reads as an HTML filter: this is a matching key, never shown.
+ */
+function quotesAndTagsOut(s: string): string {
+  let out = "";
+  let tags = true;
+  let i = 0;
+  while (i < s.length) {
+    if (s[i] === "'" && s[i + 1] === "'") {
+      i += s[i + 2] === "'" ? 3 : 2;
+      continue;
+    }
+    if (tags && s[i] === "<") {
+      const close = s.indexOf(">", i + 1);
+      if (close < 0) tags = false;
+      else if (close > i + 1) {
+        i = close + 1;
+        continue;
+      }
+    }
+    out += s[i];
+    i++;
+  }
+  return out;
+}
+
 const headingKey = (s: string) =>
-  fold(s)
-    .replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1")
-    .replace(/'''?|<[^>]+>/g, "")
+  quotesAndTagsOut(fold(s).replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1"))
     .replace(/[_\s]+/g, " ")
     .trim()
     .toLowerCase();
+
+const LINE_BREAK = /[\n\r\u2028\u2029]/;
+
+/**
+ * A heading line's level and title, read as `/^(={2,6})\s*(.+?)\s*\1\s*$/` reads them, without the
+ * backtracking that pattern does on long runs of spaces; null for any other line.
+ */
+function headingLine(line: string): { level: number; title: string } | null {
+  let lead = 0;
+  while (lead < 6 && line[lead] === "=") lead++;
+  const body = line.trimEnd();
+  for (let level = lead; level >= 2; level--) {
+    if (body.length < 2 * level + 1 || !body.endsWith("=".repeat(level))) continue;
+    const mid = body.slice(level, body.length - level);
+    const title = mid.trim();
+    if (title) {
+      if (!LINE_BREAK.test(title)) return { level, title };
+      continue;
+    }
+    for (let k = mid.length - 1; k >= 0; k--) if (!LINE_BREAK.test(mid[k])) return { level, title: mid[k] };
+  }
+  return null;
+}
 
 /**
  * The text under a heading (level 2 to 6), down to the next heading at its level or above; null when no heading
@@ -64,15 +112,14 @@ const headingKey = (s: string) =>
 export function talkSection(wikitext: string, heading: string): string | null {
   const want = headingKey(heading);
   const lines = wikitext.split("\n");
-  const at = /^(={2,6})\s*(.+?)\s*\1\s*$/;
   for (let i = 0; i < lines.length; i++) {
-    const m = at.exec(lines[i]);
-    if (!m || headingKey(m[2]) !== want) continue;
-    const level = m[1].length;
+    const m = headingLine(lines[i]);
+    if (!m || headingKey(m.title) !== want) continue;
+    const { level } = m;
     const out: string[] = [];
     for (let j = i + 1; j < lines.length; j++) {
-      const n = at.exec(lines[j]);
-      if (n && n[1].length <= level) break;
+      const n = headingLine(lines[j]);
+      if (n && n.level <= level) break;
       out.push(lines[j]);
     }
     return out.join("\n").trim();
@@ -82,8 +129,10 @@ export function talkSection(wikitext: string, heading: string): string | null {
 
 // --- Names -----------------------------------------------------------------------------------------
 
+// The name runs to the first | ] / or #, spaces and all (they are trimmed after), so the pattern reads each
+// character once.
 const NAMED_USER_LINK =
-  /\[\[\s*(?:user(?:[ _]talk)?|special:contrib(?:ution)?s|u|ut)\s*[:/]\s*([^|\]/#]+)[^\]]*\]\]/gi;
+  /\[\[\s*(?:user(?:[ _]talk)?|special:contrib(?:ution)?s|u|ut)\s*[:/]([^|\]/#]+)(?:[|/#][^\]]*)?\]\]/gi;
 const PING =
   /\{\{\s*(?:ping|re|reply ?to|replyto|u|user|yo|mention|noping|pingt?|tl[ud]|unsigned(?:ip)?|unsigned2|xsign|user0|user link|userlinks)\s*\|([^{}]*)\}\}/gi;
 const AT_PING = /(^|[\s(:*#])@\s?([A-Z][\w.-]{2,}(?: [A-Z][\w.-]{2,})?)(?=[:,\s])/g;
@@ -151,7 +200,18 @@ function params(body: string): string[] {
   return out;
 }
 
-const uncommented = (s: string) => s.replace(/<!--[\s\S]*?-->/g, "");
+/** HTML comments taken out, as `/<!--[\s\S]*?-->/g` would, in one pass: an unclosed comment is left as it is. */
+function uncommented(s: string): string {
+  let out = "";
+  let from = 0;
+  for (;;) {
+    const open = s.indexOf("<!--", from);
+    const close = open < 0 ? -1 : s.indexOf("-->", open + 4);
+    if (close < 0) return out + s.slice(from);
+    out += s.slice(from, open);
+    from = close + 3;
+  }
+}
 
 const TIMESTAMP = /(\d{1,2}):(\d{2}),? (\d{1,2}) ([A-Z][a-z]+) (\d{4}) \(UTC\)/g;
 const STAMP = new RegExp(TIMESTAMP.source);
@@ -229,7 +289,7 @@ export function withoutSignature(statement: string): string {
 
 /** Markup taken out, inline quotes kept as their words, bold marked ⟦…⟧ so the decision can be found. */
 function plain(text: string): string {
-  let s = text.replace(/<!--[\s\S]*?-->/g, "").replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/gi, "");
+  let s = uncommented(text).replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/gi, "");
   // Inline quotes keep their words; every other template goes, innermost first.
   for (let k = 0; k < 4; k++)
     s = s
@@ -246,7 +306,7 @@ function plain(text: string): string {
     .replace(/\[https?:\/\/\S+\]/g, "")
     .replace(/<\/?[a-z][^>]*>/gi, " ")
     .replace(/^[:*#;]+\s*/gm, "")
-    .replace(/[ \t]*(?:--|—|–)\s*$/gm, "")
+    .replace(/(?<![ \t])[ \t]*(?:--|—|–)\s*$/gm, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -281,7 +341,11 @@ export function closingExcerpt(statement: string, options: ClosingExcerptOptions
   let text = picked.join(" ").replace(/[⟦⟧]/g, "").replace(/\s+/g, " ").trim();
   let cut = picked.length < all.length;
   if (wordCount(text) > maxWords) {
-    text = `${text.split(/\s+/).slice(0, maxWords).join(" ").replace(/[,;:]$/, "")}…`;
+    text = `${text
+      .split(/\s+/)
+      .slice(0, maxWords)
+      .join(" ")
+      .replace(/[,;:]$/, "")}…`;
     cut = true;
   }
   return text.length >= 12 ? { text, cut } : null;
