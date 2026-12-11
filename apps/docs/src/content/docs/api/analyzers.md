@@ -281,6 +281,16 @@ Precedence:
 function classifyTerminalState(input: TerminalStateInput): TerminalState;
 ```
 
+### closestText
+
+Scores a text against each candidate and picks the clear match, if there
+is one. On a tie the earlier candidate counts as best, so two candidates
+tied at the top are never `margin` apart unless `margin` is 0.
+
+```ts
+function closestText(text: string, candidates: readonly string[], options: ClosestTextOptions): ClosestText;
+```
+
 ### computeBotShare
 
 How many of these revisions were made by bots, and their share: from metadata where it says,
@@ -404,7 +414,8 @@ function contentWordOverlap(a: string, b: string, options?: {
 
 The words that carry a phrase's meaning: runs of letters and digits,
 lowercased, longer than two characters, and not among `lang`'s stop words
-(English by default; a language without a list keeps every word that long).
+(English by default; a language without a list, such as Italian or Hebrew,
+keeps every word that long).
 
 ```ts
 function contentWords(text: string, options?: {
@@ -456,6 +467,14 @@ function countKeywordMentions(wikitext: string, phrases: string[]): {
     totalMentions: number;
     matchedPhrases: number;
 };
+```
+
+### daysSinceDay
+
+Whole days from the start of the UTC day the instant `from` falls on to `to`, rounded down.
+
+```ts
+function daysSinceDay(from: string, to: string): number;
 ```
 
 ### definitionalSentence
@@ -649,6 +668,19 @@ function diffWikilinks(before: string[], after: string[]): {
 };
 ```
 
+### droppedTerms
+
+The terms a page's wordings dropped and never took back, oldest drop first
+(then by term). `rows` are the wordings oldest first; `termsOf` gives a
+text's terms, keyed so that two spellings of one term ("coercive",
+"coercion") share a key, each with the spelling to show. A term counts as
+dropped when a change took it out and no later wording put it back; the
+date is the change that last took it out.
+
+```ts
+function droppedTerms(rows: readonly WordingRow[], termsOf: (text: string) => ReadonlyMap<string, string>): DroppedTerm[];
+```
+
 ### editStretches
 
 Groups edits into stretches: each edit within `gapDays` of the one before
@@ -802,6 +834,14 @@ without re-stripping it each time.
 function findSectionForText(wikitext: string, plainText: string, preStripped?: string, sectionCharMap?: SectionOffset[]): string;
 ```
 
+### hasOpeningReader
+
+Whether openingDefinition reads `lang`.
+
+```ts
+function hasOpeningReader(lang: string): lang is OpeningLanguage;
+```
+
 ### isBot
 
 Whether a revision's editor is a bot: from metadata where it says, else from the account name
@@ -859,6 +899,29 @@ other caller supplies the requests.
 
 ```ts
 function locateChange<T = string | null>(candidates: readonly number[], isNew: (value: T | undefined, revisionId: number) => boolean, fetchLeads: BatchFetcher<T>, options?: LocateChangeOptions): Promise<LocatedChange<T> | undefined>;
+```
+
+### locateFirstChange
+
+The first of `candidates` for which `isNew` holds, when the wording may have
+come and gone between the two samples. `locateChange` finds a change, not
+necessarily the first, so after each search this reads 16 evenly spaced
+earlier candidates, the candidates 1, 2, 4, 8… positions back (a wording
+that flickers does so near a change) and any earlier candidate already seen
+to be new, and searches again before the earliest that was. It stops when
+none of them is new.
+
+Same arguments and result as `locateChange`. Each revision is read at most
+once, so the fetcher is called only for revisions not yet read, and
+`requests` counts those calls, the checks' included. When the change happens
+once, the result is `locateChange`'s and the checks cost at most one more
+call per search. Undefined when no candidate is new.
+
+ism.wiki dates a wording's first appearance this way (its phrase search and
+the lag between a source and the article).
+
+```ts
+function locateFirstChange<T = string | null>(candidates: readonly number[], isNew: (value: T | undefined, revisionId: number) => boolean, fetchLeads: BatchFetcher<T>, options?: FirstChangeOptions<T>): Promise<LocatedChange<T> | undefined>;
 ```
 
 ### locateTransitions
@@ -931,6 +994,19 @@ Lowercase with whitespace runs as single spaces: the form anchors are compared i
 function normalizeAnchor(text: string): string;
 ```
 
+### openingDefinition
+
+The lead's opening sentence and its defining phrase, when the opening defines the subject, in an edition of
+OPENING_LANGUAGES: the lead's first prose line (conversion markup resolved), its first sentence, read by
+readOpeningSentence with `title` as the subject. Unlike definitionalSentence, only the first sentence is read.
+Null for any other edition.
+
+```ts
+function openingDefinition(wikitext: string, title: string, options: {
+    lang: string;
+}): OpeningDefinition | null;
+```
+
 ### pageMovesFromEditSummaries
 
 Moves read from revision edit summaries. The move log is keyed by the title
@@ -994,6 +1070,17 @@ whether a resolved template (&#123;&#123;resolved&#125;&#125;, &#123;&#123;done&
 function parseTalkThreads(wikitext: string, options?: TalkParserOptions): TalkThread[];
 ```
 
+### presenceStretches
+
+The stretches the page had the thing, from its states in order: each
+present state runs until the next state begins, the last until `until`.
+Sum `days` for the total time, take the largest for the longest stretch,
+count them for how many separate stretches.
+
+```ts
+function presenceStretches(states: readonly PresenceState[], until: string): PresenceStretch[];
+```
+
 ### protectionAt
 
 The period in force at a time, or null when the page was unprotected then.
@@ -1015,6 +1102,20 @@ second, are left out.
 function protectionPeriods(entries: readonly ProtectionPeriodEntry[]): ProtectionPeriod[];
 ```
 
+### readOpeningSentence
+
+A sentence and its head when it defines the subject: the subject is named before the first copula or topic
+marker, and something follows it. `title` names the subject; without one any sentence with a copula counts.
+The sentence comes back without brackets a removed template left empty ("无政府主义（）"), cut at 400
+characters. Null for an edition not in OPENING_LANGUAGES.
+
+```ts
+function readOpeningSentence(sentence: string, options: {
+    lang: string;
+    title?: string;
+}): OpeningDefinition | null;
+```
+
 ### recurrences
 
 Wordings in a sequence (oldest first) that recur after a different one came
@@ -1030,12 +1131,33 @@ function recurrences(seq: readonly {
 }): Recurrence[];
 ```
 
+### resolveConversionMarkup
+
+Chinese Wikipedia's conversion markup, resolved to its first form: "-&#123;zh-hans:意识形态;zh-hant:意識形態&#125;-"
+reads "意识形态", and "-&#123;Pluto&#125;-", text kept from conversion, reads "Pluto".
+
+```ts
+function resolveConversionMarkup(text: string): string;
+```
+
 ### rightsLevel
 
 A revision's editor rights level from metadata, or null when the metadata has none.
 
 ```ts
 function rightsLevel(rev: Revision, metadata?: Map<number, RevisionMetadata>): string | null;
+```
+
+### sameCharacterPairs
+
+Whether two phrases written without spaces are the same wording: each shares at least `threshold` (default
+0.8) of its character pairs with the other, the rule sameWording applies to words. Phrases with no letters or
+digits match only when they are the same text.
+
+```ts
+function sameCharacterPairs(a: string, b: string, options?: {
+    threshold?: number;
+}): boolean;
 ```
 
 ### sameWording
@@ -1046,6 +1168,9 @@ because a one-sided one reads "is a planet" as matching "is a dwarf planet":
 every word of the first is in the second, but the second's "dwarf" is not in
 the first. Phrases with no content words match only when their text is the
 same once case and whitespace are ignored.
+
+In Chinese and Japanese (`lang` "zh" or "ja"), written without spaces, the
+same test runs on character pairs instead of words: see sameCharacterPairs.
 
 ```ts
 function sameWording(a: string, b: string, options?: {
@@ -1183,6 +1308,23 @@ and names a request for comment, a discussion, consensus or a move.
 function summaryProcesses(summary: string): SummaryProcesses;
 ```
 
+### survivalCurve
+
+How long attempts lasted, as the share still in force after each length of
+time: a line that starts at every attempt and steps down as each one ended.
+An attempt still in force leaves the count at its age so far without a step
+(Kaplan and Meier's estimate), so the line never treats "hasn't ended yet"
+as "ended". Leave out attempts whose end couldn't be traced.
+
+`thresholds` names ages in hours to read the line at, such as
+`&#123; "48h": 48, "30d": 720 &#125;`. Strictly past the oldest attempt still in force,
+when no attempt that ended had lasted longer, nothing is known, and the share
+there is null; at that attempt's own age the share is still known.
+
+```ts
+function survivalCurve<K extends string = never>(items: readonly SurvivalItem[], thresholds?: Readonly<Record<K, number>>): SurvivalCurve<K>;
+```
+
 ### talkProcesses
 
 One span per discussion that named a request for comment or a move request, oldest first. Edits are grouped by
@@ -1190,6 +1332,22 @@ heading (trimmed, case folded); a heading's edits split into separate discussion
 
 ```ts
 function talkProcesses(edits: readonly ProcessEdit[], options?: ProcessSpanOptions): ProcessSpan[];
+```
+
+### termLag
+
+The dropped terms a text dated `at` still uses, in `dropped`'s order.
+`terms` holds the text's term keys (from the same `termsOf`). A drop less
+than `minDays` before the text, counted by `daysSinceDay`, doesn't count:
+by default 1, so a text from the day of the drop, which could predate it,
+is left out.
+
+```ts
+function termLag(terms: {
+    has(key: string): boolean;
+}, at: string, dropped: readonly Pick<DroppedTerm, "term" | "key" | "droppedAt">[], options?: {
+    minDays?: number;
+}): TermLag[];
 ```
 
 ### undoneSlotChanges
@@ -1208,6 +1366,14 @@ function undoneSlotChanges<V, I>(changes: readonly SlotChange<V, I>[], options?:
 }): Set<I>;
 ```
 
+### unspacedLanguage
+
+Whether `lang` is written without spaces between words, so its heads compare by character pairs.
+
+```ts
+function unspacedLanguage(lang: string): boolean;
+```
+
 ### windowPageMoves
 
 Bound move records to the analyzed revision span. The move log is fetched
@@ -1221,12 +1387,34 @@ kept before.
 function windowPageMoves(moves: PageMoveRecord[], firstRevTimestamp: string, lastRevTimestamp: string): PageMoveRecord[];
 ```
 
+### withoutFileEmbeds
+
+The wikitext with every embedded file under one of those namespaces removed, captions and the links inside them
+included. Run it on another edition's wikitext before definitionalSentence or openingDefinition.
+
+```ts
+function withoutFileEmbeds(wikitext: string): string;
+```
+
 ### wordDiff
 
 A word-level diff from one sentence to the next: longest common subsequence of words, runs merged.
 
 ```ts
 function wordDiff(before: string, after: string): DiffPart[];
+```
+
+### wordingRuns
+
+Groups samples into runs of one wording.
+
+```ts
+function wordingRuns<S extends {
+    timestamp: string;
+}>(samples: readonly S[], options: {
+    same: (earlier: S, later: S) => boolean;
+    now: number;
+}): WordingRun<S>[];
 ```
 
 ### wordOverlapRatio
@@ -1294,6 +1482,10 @@ use instead: "Unter dem Begriff Konjunktur versteht man …", "Se denomina
 anarquismo a …", "On appelle anarchisme …". In the last two the subject
 follows the verb; see definitionalSentence.
 
+Russian and Ukrainian leads define with a dash ("Анархизм — политическая
+философия"), Polish with a dash or "jest"/"to", and Hebrew and Arabic with
+the pronoun that serves as a copula ("הציונות היא…", "الصهيونية هي…").
+
 ```ts
 const DEFINITION_COPULAS: Readonly<Record<WordingLanguage, readonly string[]>>;
 ```
@@ -1304,6 +1496,22 @@ Every opening `also` takes.
 
 ```ts
 const DEFINITION_OPENINGS: readonly DefinitionOpening[];
+```
+
+### OPENING_HEAD_CHARACTERS
+
+Characters a Chinese or Japanese head keeps: about as much as twelve English words carry.
+
+```ts
+const OPENING_HEAD_CHARACTERS = 24;
+```
+
+### OPENING_LANGUAGES
+
+Every edition openingDefinition reads.
+
+```ts
+const OPENING_LANGUAGES: readonly OpeningLanguage[];
 ```
 
 ### OPERATIONAL_MARKERS
@@ -1543,6 +1751,37 @@ The stated result of a closed discussion, when the closing summary names one.
 type CloseOutcome = "consensus" | "no consensus" | "moved" | "not moved" | "withdrawn";
 ```
 
+### ClosestText
+
+```ts
+interface ClosestText {
+    /** Every candidate's score, in the candidates' order. */
+    scores: number[];
+    /** The clear match: the best score, at least `minScore` and `margin` ahead of the next. Null when none is clear. */
+    best: {
+        index: number;
+        score: number;
+    } | null;
+}
+```
+
+### ClosestTextOptions
+
+```ts
+interface ClosestTextOptions {
+    /** The lowest score a clear match may have. */
+    minScore: number;
+    /** How far the best score must lead the next one. */
+    margin: number;
+    /** Decimal places to round each score to before comparing. Default: no rounding. */
+    digits?: number;
+    /** Passed to the default scorer's contentWords. */
+    lang?: string;
+    /** Scores the text against one candidate. Default: `contentWordOverlap`'s Dice score. */
+    score?: (text: string, candidate: string) => number;
+}
+```
+
 ### ConstitutionalDriftInput
 
 ```ts
@@ -1653,7 +1892,10 @@ type DefinitionOpening = "alias" | "derived" | "verb";
 
 ```ts
 interface DefinitionOptions {
-    /** The edition's language: "en" (default), "de", "es" or "fr". */
+    /**
+     * The edition's language: "en" (default), "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "uk", "he" or "ar".
+     * For "he", "ar", "zh", "ja", "fa" and "tr" leads, use openingDefinition.
+     */
     lang?: string;
     /** Verbs to use in place of the language's list, for an edition this module has none for. */
     copulas?: readonly string[];
@@ -1685,6 +1927,24 @@ interface DriftRateInput {
 }
 ```
 
+### DroppedTerm
+
+A term the page's wording no longer has.
+
+```ts
+interface DroppedTerm {
+    /** As `termsOf` spelled it in the wording that last had it. */
+    term: string;
+    /** The key `termsOf` gave it. */
+    key: string;
+    /** When the change that last took it out began, and its revision. */
+    droppedAt: string;
+    revId: number;
+    /** That change's position in the rows; the wording that still had it is the one before. */
+    index: number;
+}
+```
+
 ### EditClusterOptions
 
 ```ts
@@ -1699,6 +1959,20 @@ A stretch of edits close together, with the restores that fall inside it.
 interface EditStretch<E> {
     edits: E[];
     restores: E[];
+}
+```
+
+### FirstChangeOptions
+
+```ts
+interface FirstChangeOptions<T> extends LocateChangeOptions {
+    /**
+     * Values already read, by revision ID, from an earlier search over the same
+     * revisions. A candidate among them that `isNew` accepts is checked as a
+     * possible earlier change without being read again. Searching several
+     * wordings on one article, pass the values each search read to the next.
+     */
+    seen?: ReadonlyMap<number, T | undefined>;
 }
 ```
 
@@ -1794,6 +2068,25 @@ interface ObservationDiff {
 }
 ```
 
+### OpeningDefinition
+
+A first sentence that defines its subject, and its defining phrase.
+
+```ts
+interface OpeningDefinition {
+    sentence: string;
+    head: string;
+}
+```
+
+### OpeningLanguage
+
+The editions read here rather than by definitionalSentence.
+
+```ts
+type OpeningLanguage = "he" | "ar" | "zh" | "ja" | "fa" | "tr";
+```
+
 ### PageMoveRecord
 
 ```ts
@@ -1831,6 +2124,31 @@ interface ParsedContent {
     wikilinks: string[];
     categories: string[];
     templates: Template[];
+}
+```
+
+### PresenceState
+
+One state a page passed through: whether it had the thing, from when (an ISO timestamp).
+
+```ts
+interface PresenceState {
+    present: boolean;
+    from: string;
+}
+```
+
+### PresenceStretch
+
+A stretch of time the page had the thing.
+
+```ts
+interface PresenceStretch {
+    from: string;
+    /** When the next state began, or `until` for the last. */
+    to: string;
+    /** Its length in days, unrounded; negative if `to` is earlier than `from`. */
+    days: number;
 }
 ```
 
@@ -2335,6 +2653,45 @@ interface SummaryProcesses {
 }
 ```
 
+### SurvivalCurve
+
+```ts
+interface SurvivalCurve<K extends string = string> {
+    /** Attempts counted. */
+    count: number;
+    /** Of them, how many ended. */
+    ended: number;
+    /** After each time at which attempts ended, the share still in force. Hours ascending, share descending. */
+    steps: {
+        hours: number;
+        share: number;
+    }[];
+    /** The oldest attempt still in force, at its age so far and the share then; null when every attempt ended. */
+    standing: {
+        hours: number;
+        share: number;
+    } | null;
+    /**
+     * The share still in force past each threshold, in the thresholds' order;
+     * null when there are no attempts, or the only ones left at that age are
+     * still in force and younger than it.
+     */
+    at: Record<K, number | null>;
+}
+```
+
+### SurvivalItem
+
+One attempt: how long it lasted, or has lasted so far, and whether it ended.
+
+```ts
+interface SurvivalItem {
+    hours: number;
+    /** False for one still in force, whose `hours` is its age so far. */
+    ended: boolean;
+}
+```
+
 ### TalkActivityOptions
 
 ```ts
@@ -2457,6 +2814,19 @@ interface TerminalStateInput {
 }
 ```
 
+### TermLag
+
+A dropped term a text still uses, and how long after the drop.
+
+```ts
+interface TermLag {
+    term: string;
+    droppedAt: string;
+    /** `daysSinceDay(droppedAt, at)`. */
+    days: number;
+}
+```
+
 ### TextBorrowingSpan
 
 ```ts
@@ -2511,10 +2881,50 @@ interface UserMetadata {
 
 ### WordingLanguage
 
-The editions whose copulas and stop words this module carries.
+The editions whose copulas this module carries; English, German, Spanish and French also have stop words.
+Hebrew and Arabic are here for definitionHead on a single sentence: their leads are read by openingDefinition,
+since their sentences end without a capital after the stop.
 
 ```ts
-type WordingLanguage = "en" | "de" | "es" | "fr";
+type WordingLanguage = "en" | "de" | "es" | "fr" | "it" | "pt" | "nl" | "pl" | "ru" | "uk" | "he" | "ar";
+```
+
+### WordingRow
+
+One wording of the page: its text, when it began and the revision that began it.
+
+```ts
+interface WordingRow {
+    text: string;
+    from: string;
+    revId: number;
+}
+```
+
+### WordingRun
+
+One run of samples that read as the same wording.
+
+```ts
+interface WordingRun<S> {
+    /** The run's first sample, whose wording the others matched. */
+    first: S;
+    /** The run's latest sample, which can read differently from the first. */
+    latest: S;
+    /** Every sample in the run, oldest first. */
+    samples: S[];
+    /**
+     * The latest earlier sample that `same` doesn't take for this run's first:
+     * the change lies after it. Null for the first run, or when every earlier
+     * sample already read the same.
+     */
+    before: S | null;
+    /** The first sample's timestamp, and the next run's, or null for the last run. */
+    from: string;
+    until: string | null;
+    /** Days from `from` to `until`, or to `now` for the last run, rounded to the nearest day. */
+    days: number;
+}
 ```
 
 ## Re-exported from other packages
