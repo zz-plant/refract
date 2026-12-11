@@ -404,7 +404,8 @@ function contentWordOverlap(a: string, b: string, options?: {
 
 The words that carry a phrase's meaning: runs of letters and digits,
 lowercased, longer than two characters, and not among `lang`'s stop words
-(English by default; a language without a list keeps every word that long).
+(English by default; a language without a list, such as Italian or Hebrew,
+keeps every word that long).
 
 ```ts
 function contentWords(text: string, options?: {
@@ -802,6 +803,14 @@ without re-stripping it each time.
 function findSectionForText(wikitext: string, plainText: string, preStripped?: string, sectionCharMap?: SectionOffset[]): string;
 ```
 
+### hasOpeningReader
+
+Whether openingDefinition reads `lang`.
+
+```ts
+function hasOpeningReader(lang: string): lang is OpeningLanguage;
+```
+
 ### isBot
 
 Whether a revision's editor is a bot: from metadata where it says, else from the account name
@@ -954,6 +963,19 @@ Lowercase with whitespace runs as single spaces: the form anchors are compared i
 function normalizeAnchor(text: string): string;
 ```
 
+### openingDefinition
+
+The lead's opening sentence and its defining phrase, when the opening defines the subject, in an edition of
+OPENING_LANGUAGES: the lead's first prose line (conversion markup resolved), its first sentence, read by
+readOpeningSentence with `title` as the subject. Unlike definitionalSentence, only the first sentence is read.
+Null for any other edition.
+
+```ts
+function openingDefinition(wikitext: string, title: string, options: {
+    lang: string;
+}): OpeningDefinition | null;
+```
+
 ### pageMovesFromEditSummaries
 
 Moves read from revision edit summaries. The move log is keyed by the title
@@ -1040,6 +1062,20 @@ second, are left out.
 function protectionPeriods(entries: readonly ProtectionPeriodEntry[]): ProtectionPeriod[];
 ```
 
+### readOpeningSentence
+
+A sentence and its head when it defines the subject: the subject is named before the first copula or topic
+marker, and something follows it. `title` names the subject; without one any sentence with a copula counts.
+The sentence comes back without brackets a removed template left empty ("无政府主义（）"), cut at 400
+characters. Null for an edition not in OPENING_LANGUAGES.
+
+```ts
+function readOpeningSentence(sentence: string, options: {
+    lang: string;
+    title?: string;
+}): OpeningDefinition | null;
+```
+
 ### recurrences
 
 Wordings in a sequence (oldest first) that recur after a different one came
@@ -1055,12 +1091,33 @@ function recurrences(seq: readonly {
 }): Recurrence[];
 ```
 
+### resolveConversionMarkup
+
+Chinese Wikipedia's conversion markup, resolved to its first form: "-&#123;zh-hans:意识形态;zh-hant:意識形態&#125;-"
+reads "意识形态", and "-&#123;Pluto&#125;-", text kept from conversion, reads "Pluto".
+
+```ts
+function resolveConversionMarkup(text: string): string;
+```
+
 ### rightsLevel
 
 A revision's editor rights level from metadata, or null when the metadata has none.
 
 ```ts
 function rightsLevel(rev: Revision, metadata?: Map<number, RevisionMetadata>): string | null;
+```
+
+### sameCharacterPairs
+
+Whether two phrases written without spaces are the same wording: each shares at least `threshold` (default
+0.8) of its character pairs with the other, the rule sameWording applies to words. Phrases with no letters or
+digits match only when they are the same text.
+
+```ts
+function sameCharacterPairs(a: string, b: string, options?: {
+    threshold?: number;
+}): boolean;
 ```
 
 ### sameWording
@@ -1071,6 +1128,9 @@ because a one-sided one reads "is a planet" as matching "is a dwarf planet":
 every word of the first is in the second, but the second's "dwarf" is not in
 the first. Phrases with no content words match only when their text is the
 same once case and whitespace are ignored.
+
+In Chinese and Japanese (`lang` "zh" or "ja"), written without spaces, the
+same test runs on character pairs instead of words: see sameCharacterPairs.
 
 ```ts
 function sameWording(a: string, b: string, options?: {
@@ -1232,6 +1292,14 @@ function undoneSlotChanges<V, I>(changes: readonly SlotChange<V, I>[], options?:
 }): Set<I>;
 ```
 
+### unspacedLanguage
+
+Whether `lang` is written without spaces between words, so its heads compare by character pairs.
+
+```ts
+function unspacedLanguage(lang: string): boolean;
+```
+
 ### windowPageMoves
 
 Bound move records to the analyzed revision span. The move log is fetched
@@ -1245,12 +1313,34 @@ kept before.
 function windowPageMoves(moves: PageMoveRecord[], firstRevTimestamp: string, lastRevTimestamp: string): PageMoveRecord[];
 ```
 
+### withoutFileEmbeds
+
+The wikitext with every embedded file under one of those namespaces removed, captions and the links inside them
+included. Run it on another edition's wikitext before definitionalSentence or openingDefinition.
+
+```ts
+function withoutFileEmbeds(wikitext: string): string;
+```
+
 ### wordDiff
 
 A word-level diff from one sentence to the next: longest common subsequence of words, runs merged.
 
 ```ts
 function wordDiff(before: string, after: string): DiffPart[];
+```
+
+### wordingRuns
+
+Groups samples into runs of one wording.
+
+```ts
+function wordingRuns<S extends {
+    timestamp: string;
+}>(samples: readonly S[], options: {
+    same: (earlier: S, later: S) => boolean;
+    now: number;
+}): WordingRun<S>[];
 ```
 
 ### wordOverlapRatio
@@ -1318,6 +1408,10 @@ use instead: "Unter dem Begriff Konjunktur versteht man …", "Se denomina
 anarquismo a …", "On appelle anarchisme …". In the last two the subject
 follows the verb; see definitionalSentence.
 
+Russian and Ukrainian leads define with a dash ("Анархизм — политическая
+философия"), Polish with a dash or "jest"/"to", and Hebrew and Arabic with
+the pronoun that serves as a copula ("הציונות היא…", "الصهيونية هي…").
+
 ```ts
 const DEFINITION_COPULAS: Readonly<Record<WordingLanguage, readonly string[]>>;
 ```
@@ -1328,6 +1422,22 @@ Every opening `also` takes.
 
 ```ts
 const DEFINITION_OPENINGS: readonly DefinitionOpening[];
+```
+
+### OPENING_HEAD_CHARACTERS
+
+Characters a Chinese or Japanese head keeps: about as much as twelve English words carry.
+
+```ts
+const OPENING_HEAD_CHARACTERS = 24;
+```
+
+### OPENING_LANGUAGES
+
+Every edition openingDefinition reads.
+
+```ts
+const OPENING_LANGUAGES: readonly OpeningLanguage[];
 ```
 
 ### OPERATIONAL_MARKERS
@@ -1669,7 +1779,10 @@ type DefinitionOpening = "alias" | "derived" | "verb";
 
 ```ts
 interface DefinitionOptions {
-    /** The edition's language: "en" (default), "de", "es" or "fr". */
+    /**
+     * The edition's language: "en" (default), "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "uk", "he" or "ar".
+     * For "he", "ar", "zh", "ja", "fa" and "tr" leads, use openingDefinition.
+     */
     lang?: string;
     /** Verbs to use in place of the language's list, for an edition this module has none for. */
     copulas?: readonly string[];
@@ -1822,6 +1935,25 @@ interface ObservationDiff {
     resolved: EvidenceEvent[];
     unchanged: EvidenceEvent[];
 }
+```
+
+### OpeningDefinition
+
+A first sentence that defines its subject, and its defining phrase.
+
+```ts
+interface OpeningDefinition {
+    sentence: string;
+    head: string;
+}
+```
+
+### OpeningLanguage
+
+The editions read here rather than by definitionalSentence.
+
+```ts
+type OpeningLanguage = "he" | "ar" | "zh" | "ja" | "fa" | "tr";
 ```
 
 ### PageMoveRecord
@@ -2535,10 +2667,38 @@ interface UserMetadata {
 
 ### WordingLanguage
 
-The editions whose copulas and stop words this module carries.
+The editions whose copulas this module carries; English, German, Spanish and French also have stop words.
+Hebrew and Arabic are here for definitionHead on a single sentence: their leads are read by openingDefinition,
+since their sentences end without a capital after the stop.
 
 ```ts
-type WordingLanguage = "en" | "de" | "es" | "fr";
+type WordingLanguage = "en" | "de" | "es" | "fr" | "it" | "pt" | "nl" | "pl" | "ru" | "uk" | "he" | "ar";
+```
+
+### WordingRun
+
+One run of samples that read as the same wording.
+
+```ts
+interface WordingRun<S> {
+    /** The run's first sample, whose wording the others matched. */
+    first: S;
+    /** The run's latest sample, which can read differently from the first. */
+    latest: S;
+    /** Every sample in the run, oldest first. */
+    samples: S[];
+    /**
+     * The latest earlier sample that `same` doesn't take for this run's first:
+     * the change lies after it. Null for the first run, or when every earlier
+     * sample already read the same.
+     */
+    before: S | null;
+    /** The first sample's timestamp, and the next run's, or null for the last run. */
+    from: string;
+    until: string | null;
+    /** Days from `from` to `until`, or to `now` for the last run, rounded to the nearest day. */
+    days: number;
+}
 ```
 
 ## Re-exported from other packages
