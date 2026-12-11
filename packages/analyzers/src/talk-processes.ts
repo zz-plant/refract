@@ -16,6 +16,19 @@ const isMove = (s: string) => /\brequested moves?\b|\bmove requests?\b/i.test(s)
 const CLOSE = /\b(?:clos(?:e|ed|ing|ure))\b/i;
 const CLOSABLE = /\brfc\b|\brequests? for comments?\b|\bdiscussion\b|\bconsensus\b|\bmoves?\b/i;
 
+/** A summary with each section heading (between comment marks, as summaries write it) replaced by a space. */
+function withoutHeadings(summary: string): string {
+  let out = "";
+  let at = 0;
+  for (;;) {
+    const open = summary.indexOf("/*", at);
+    const close = open < 0 ? -1 : summary.indexOf("*/", open + 2);
+    if (close < 0) return out + summary.slice(at);
+    out += `${summary.slice(at, open)} `;
+    at = close + 2;
+  }
+}
+
 /**
  * The standard result a closing summary states, or undefined when it names none. `isMoveProcess` says the summary
  * is about a move request, where "keep" means not moved and "moved" is a result.
@@ -24,7 +37,7 @@ export function parseCloseOutcome(summary: string, isMoveProcess = false): Close
   if (/\bwithdr(?:awn|ew|awal)\b/i.test(summary)) return "withdrawn";
   if (/\b(?:not\s+moved|no\s+move|do\s+not\s+move)\b/i.test(summary)) return "not moved";
   // The section heading ("/* Requested move */") names the process, not the result, so "keep" is read without it.
-  const said = summary.replace(/\/\*[\s\S]*?\*\//g, " ");
+  const said = withoutHeadings(summary);
   if (isMoveProcess && /\bkeep\b/i.test(said) && !/\bmove(?:d)?\b/i.test(said)) return "not moved";
   if (/\bno\s+consensus\b/i.test(summary)) return "no consensus";
   if (isMoveProcess && /\bmoved\b/i.test(summary)) return "moved";
