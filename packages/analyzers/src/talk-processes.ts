@@ -23,7 +23,9 @@ const CLOSABLE = /\brfc\b|\brequests? for comments?\b|\bdiscussion\b|\bconsensus
 export function parseCloseOutcome(summary: string, isMoveProcess = false): CloseOutcome | undefined {
   if (/\bwithdr(?:awn|ew|awal)\b/i.test(summary)) return "withdrawn";
   if (/\b(?:not\s+moved|no\s+move|do\s+not\s+move)\b/i.test(summary)) return "not moved";
-  if (isMoveProcess && /\bkeep\b/i.test(summary) && !/\bmove(?:d)?\b/i.test(summary)) return "not moved";
+  // The section heading ("/* Requested move */") names the process, not the result, so "keep" is read without it.
+  const said = summary.replace(/\/\*[\s\S]*?\*\//g, " ");
+  if (isMoveProcess && /\bkeep\b/i.test(said) && !/\bmove(?:d)?\b/i.test(said)) return "not moved";
   if (/\bno\s+consensus\b/i.test(summary)) return "no consensus";
   if (isMoveProcess && /\bmoved\b/i.test(summary)) return "moved";
   if (/\bconsensus\b/i.test(summary)) return "consensus";

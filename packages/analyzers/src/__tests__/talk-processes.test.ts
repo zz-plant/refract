@@ -16,6 +16,16 @@ describe("parseCloseOutcome", () => {
     expect(parseCloseOutcome("closed, moved")).toBeUndefined();
     expect(parseCloseOutcome("closing, comment")).toBeUndefined();
   });
+
+  it("reads keep past a section heading that names the move request", () => {
+    expect(parseCloseOutcome("/* Requested move 3 June 2022 */ Closed: keep", true)).toBe("not moved");
+    expect(summaryProcesses("/* Requested move 3 June 2022 */ Closed: keep")).toEqual({
+      processes: ["move", "closed"],
+      closeOutcome: "not moved",
+    });
+    // A "moved" in the closing text itself still outweighs "keep".
+    expect(parseCloseOutcome("/* Requested move */ closed: keep, then moved the redirect", true)).toBe("moved");
+  });
 });
 
 describe("summaryProcesses", () => {
