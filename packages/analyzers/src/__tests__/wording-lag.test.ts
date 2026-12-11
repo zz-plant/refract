@@ -39,6 +39,15 @@ describe("closestText", () => {
       score: 0.004,
     });
   });
+
+  it("counts a rounded gap of exactly the margin as clear", () => {
+    const score = (_text: string, candidate: string) => (candidate === "a" ? 0.95 : 0.9);
+    // 0.95 - 0.9 is 0.04999… in floating point; in hundredths it is 5.
+    expect(closestText("x", ["a", "b"], { minScore: 0.5, margin: 0.05, digits: 2, score }).best).toEqual({
+      index: 0,
+      score: 0.95,
+    });
+  });
 });
 
 /** Words of five letters or more, keyed by their first six letters. */
@@ -58,6 +67,15 @@ const ROWS = [
 ];
 
 describe("droppedTerms", () => {
+  it("orders terms dropped by one change the same whatever the host's locale", () => {
+    const rows = [
+      { text: "zebra älgen", from: "2020-01-01T00:00:00Z", revId: 1 },
+      { text: "none", from: "2020-02-01T00:00:00Z", revId: 2 },
+    ];
+    const words = (text: string) => new Map(text.split(" ").map((w) => [w, w] as [string, string]));
+    expect(droppedTerms(rows, words).map((d) => d.term)).toEqual(["älgen", "zebra"]);
+  });
+
   it("lists terms taken out and never put back, dated by the last change that took them out", () => {
     const dropped = droppedTerms(ROWS, termsOf);
     expect(dropped.map((d) => [d.term, d.droppedAt, d.revId, d.index])).toEqual([
@@ -98,5 +116,10 @@ describe("daysSinceDay", () => {
   it("counts from the start of the first day, rounding down", () => {
     expect(daysSinceDay("2020-01-01T22:00:00Z", "2020-01-02T01:00:00Z")).toBe(1);
     expect(daysSinceDay("2020-01-01", "2020-01-01T23:59:59Z")).toBe(0);
+  });
+
+  it("takes the UTC day of a timestamp with an offset", () => {
+    // 23:30 at -02:00 is 01:30 on January 2 UTC.
+    expect(daysSinceDay("2020-01-01T23:30:00-02:00", "2020-01-02T12:00:00Z")).toBe(0);
   });
 });

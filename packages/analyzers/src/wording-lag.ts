@@ -44,7 +44,12 @@ export function closestText(text: string, candidates: readonly string[], options
   if (!scores.length) return { scores, best: null };
   const order = scores.map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s);
   const [first, second] = order;
-  const clear = first.s >= options.minScore && (!second || first.s - second.s >= options.margin);
+  // With rounding, measure the gap in whole units of the last digit, so a gap of exactly `margin` counts.
+  const ahead = (a: number, b: number) =>
+    scale === null
+      ? a - b >= options.margin
+      : Math.round(a * scale) - Math.round(b * scale) >= options.margin * scale - 1e-9;
+  const clear = first.s >= options.minScore && (!second || ahead(first.s, second.s));
   return { scores, best: clear ? { index: first.i, score: first.s } : null };
 }
 
@@ -90,12 +95,16 @@ export function droppedTerms(
   }
   // Back in a later wording: not dropped any more, whatever an earlier change did.
   for (const [key, d] of last) if (sets.slice(d.index).some((s) => s.has(key))) last.delete(key);
-  return [...last.values()].sort((a, b) => a.droppedAt.localeCompare(b.droppedAt) || a.term.localeCompare(b.term));
+  // A fixed collation, so the order doesn't depend on the host's locale.
+  return [...last.values()].sort(
+    (a, b) => a.droppedAt.localeCompare(b.droppedAt, "en") || a.term.localeCompare(b.term, "en"),
+  );
 }
 
-/** Whole days from the start of the day `from` falls on (UTC) to `to`, rounded down. */
+/** Whole days from the start of the UTC day the instant `from` falls on to `to`, rounded down. */
 export function daysSinceDay(from: string, to: string): number {
-  return Math.floor((Date.parse(to) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+  const day = Math.floor(Date.parse(from) / 86_400_000) * 86_400_000;
+  return Math.floor((Date.parse(to) - day) / 86_400_000);
 }
 
 /** A dropped term a text still uses, and how long after the drop. */

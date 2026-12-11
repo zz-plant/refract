@@ -470,7 +470,7 @@ function countKeywordMentions(wikitext: string, phrases: string[]): {
 
 ### daysSinceDay
 
-Whole days from the start of the day `from` falls on (UTC) to `to`, rounded down.
+Whole days from the start of the UTC day the instant `from` falls on to `to`, rounded down.
 
 ```ts
 function daysSinceDay(from: string, to: string): number;
