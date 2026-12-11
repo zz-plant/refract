@@ -247,5 +247,7 @@ export {
   definitionHead,
   sameWording,
 } from "./wording.js";
+export type { ClosestText, ClosestTextOptions, DroppedTerm, TermLag, WordingRow } from "./wording-lag.js";
+export { closestText, daysSinceDay, droppedTerms, termLag } from "./wording-lag.js";
 export type { WordingRun } from "./wording-runs.js";
 export { wordingRuns } from "./wording-runs.js";
