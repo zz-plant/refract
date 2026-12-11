@@ -870,6 +870,29 @@ other caller supplies the requests.
 function locateChange<T = string | null>(candidates: readonly number[], isNew: (value: T | undefined, revisionId: number) => boolean, fetchLeads: BatchFetcher<T>, options?: LocateChangeOptions): Promise<LocatedChange<T> | undefined>;
 ```
 
+### locateFirstChange
+
+The first of `candidates` for which `isNew` holds, when the wording may have
+come and gone between the two samples. `locateChange` finds a change, not
+necessarily the first, so after each search this reads 16 evenly spaced
+earlier candidates, the candidates 1, 2, 4, 8… positions back (a wording
+that flickers does so near a change) and any earlier candidate already seen
+to be new, and searches again before the earliest that was. It stops when
+none of them is new.
+
+Same arguments and result as `locateChange`. Each revision is read at most
+once, so the fetcher is called only for revisions not yet read, and
+`requests` counts those calls, the checks' included. When the change happens
+once, the result is `locateChange`'s and the checks cost at most one more
+call per search. Undefined when no candidate is new.
+
+ism.wiki dates a wording's first appearance this way (its phrase search and
+the lag between a source and the article).
+
+```ts
+function locateFirstChange<T = string | null>(candidates: readonly number[], isNew: (value: T | undefined, revisionId: number) => boolean, fetchLeads: BatchFetcher<T>, options?: FirstChangeOptions<T>): Promise<LocatedChange<T> | undefined>;
+```
+
 ### locateTransitions
 
 The history with each non-adjacent transition narrowed to the edit that
@@ -1005,6 +1028,17 @@ whether a resolved template (&#123;&#123;resolved&#125;&#125;, &#123;&#123;done&
 
 ```ts
 function parseTalkThreads(wikitext: string, options?: TalkParserOptions): TalkThread[];
+```
+
+### presenceStretches
+
+The stretches the page had the thing, from its states in order: each
+present state runs until the next state begins, the last until `until`.
+Sum `days` for the total time, take the largest for the longest stretch,
+count them for how many separate stretches.
+
+```ts
+function presenceStretches(states: readonly PresenceState[], until: string): PresenceStretch[];
 ```
 
 ### protectionAt
@@ -1223,6 +1257,23 @@ inside a comment or a template goes with it and opens no section.
 
 ```ts
 function stripWikitextSections(wikitext: string): StrippedSection[];
+```
+
+### survivalCurve
+
+How long attempts lasted, as the share still in force after each length of
+time: a line that starts at every attempt and steps down as each one ended.
+An attempt still in force leaves the count at its age so far without a step
+(Kaplan and Meier's estimate), so the line never treats "hasn't ended yet"
+as "ended". Leave out attempts whose end couldn't be traced.
+
+`thresholds` names ages in hours to read the line at, such as
+`&#123; "48h": 48, "30d": 720 &#125;`. Strictly past the oldest attempt still in force,
+when no attempt that ended had lasted longer, nothing is known, and the share
+there is null; at that attempt's own age the share is still known.
+
+```ts
+function survivalCurve<K extends string = never>(items: readonly SurvivalItem[], thresholds?: Readonly<Record<K, number>>): SurvivalCurve<K>;
 ```
 
 ### undoneSlotChanges
@@ -1780,6 +1831,20 @@ interface EditStretch<E> {
 }
 ```
 
+### FirstChangeOptions
+
+```ts
+interface FirstChangeOptions<T> extends LocateChangeOptions {
+    /**
+     * Values already read, by revision ID, from an earlier search over the same
+     * revisions. A candidate among them that `isNew` accepts is checked as a
+     * possible earlier change without being read again. Searching several
+     * wordings on one article, pass the values each search read to the next.
+     */
+    seen?: ReadonlyMap<number, T | undefined>;
+}
+```
+
 ### HeadingPosition
 
 ```ts
@@ -1928,6 +1993,31 @@ interface ParsedContent {
     wikilinks: string[];
     categories: string[];
     templates: Template[];
+}
+```
+
+### PresenceState
+
+One state a page passed through: whether it had the thing, from when (an ISO timestamp).
+
+```ts
+interface PresenceState {
+    present: boolean;
+    from: string;
+}
+```
+
+### PresenceStretch
+
+A stretch of time the page had the thing.
+
+```ts
+interface PresenceStretch {
+    from: string;
+    /** When the next state began, or `until` for the last. */
+    to: string;
+    /** Its length in days, unrounded; negative if `to` is earlier than `from`. */
+    days: number;
 }
 ```
 
@@ -2367,6 +2457,45 @@ interface StrippedSection {
     level: number;
     /** The section's own prose, stripped as stripWikitext strips a page. Its subsections are entries of their own. */
     text: string;
+}
+```
+
+### SurvivalCurve
+
+```ts
+interface SurvivalCurve<K extends string = string> {
+    /** Attempts counted. */
+    count: number;
+    /** Of them, how many ended. */
+    ended: number;
+    /** After each time at which attempts ended, the share still in force. Hours ascending, share descending. */
+    steps: {
+        hours: number;
+        share: number;
+    }[];
+    /** The oldest attempt still in force, at its age so far and the share then; null when every attempt ended. */
+    standing: {
+        hours: number;
+        share: number;
+    } | null;
+    /**
+     * The share still in force past each threshold, in the thresholds' order;
+     * null when there are no attempts, or the only ones left at that age are
+     * still in force and younger than it.
+     */
+    at: Record<K, number | null>;
+}
+```
+
+### SurvivalItem
+
+One attempt: how long it lasted, or has lasted so far, and whether it ended.
+
+```ts
+interface SurvivalItem {
+    hours: number;
+    /** False for one still in force, whose `hours` is its age so far. */
+    ended: boolean;
 }
 ```
 

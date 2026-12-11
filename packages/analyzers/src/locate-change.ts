@@ -93,3 +93,80 @@ export async function locateChange<T = string | null>(
     requests,
   };
 }
+
+export interface FirstChangeOptions<T> extends LocateChangeOptions {
+  /**
+   * Values already read, by revision ID, from an earlier search over the same
+   * revisions. A candidate among them that `isNew` accepts is checked as a
+   * possible earlier change without being read again. Searching several
+   * wordings on one article, pass the values each search read to the next.
+   */
+  seen?: ReadonlyMap<number, T | undefined>;
+}
+
+/** n evenly spaced indexes in [from, to]. */
+function spaced(from: number, to: number, n: number): number[] {
+  return [...new Set(Array.from({ length: n }, (_, j) => from + Math.round(((to - from) * j) / Math.max(1, n - 1))))];
+}
+
+/**
+ * The first of `candidates` for which `isNew` holds, when the wording may have
+ * come and gone between the two samples. `locateChange` finds a change, not
+ * necessarily the first, so after each search this reads 16 evenly spaced
+ * earlier candidates, the candidates 1, 2, 4, 8… positions back (a wording
+ * that flickers does so near a change) and any earlier candidate already seen
+ * to be new, and searches again before the earliest that was. It stops when
+ * none of them is new.
+ *
+ * Same arguments and result as `locateChange`. Each revision is read at most
+ * once, so the fetcher is called only for revisions not yet read, and
+ * `requests` counts those calls, the checks' included. When the change happens
+ * once, the result is `locateChange`'s and the checks cost at most one more
+ * call per search. Undefined when no candidate is new.
+ *
+ * ism.wiki dates a wording's first appearance this way (its phrase search and
+ * the lag between a source and the article).
+ */
+export async function locateFirstChange<T = string | null>(
+  candidates: readonly number[],
+  isNew: (value: T | undefined, revisionId: number) => boolean,
+  fetchLeads: BatchFetcher<T>,
+  options: FirstChangeOptions<T> = {},
+): Promise<LocatedChange<T> | undefined> {
+  const seen = new Map<number, T | undefined>(options.seen ?? []);
+  const position = new Map(candidates.map((id, i) => [id, i]));
+  let requests = 0;
+  // Reads each revision once, across the searches and the checks.
+  const read: BatchFetcher<T | undefined> = async (ids) => {
+    const missing = [...new Set(ids.filter((id) => !seen.has(id)))];
+    if (missing.length) {
+      const values = await fetchLeads(missing);
+      requests++;
+      for (const id of missing) seen.set(id, values.get(id));
+    }
+    return new Map(ids.map((id) => [id, seen.get(id)]));
+  };
+  let hi = candidates.length;
+  for (;;) {
+    const found = await locateChange<T | undefined>(candidates.slice(0, hi), isNew, read, { k: options.k });
+    const i = found?.index ?? hi;
+    const back = Array.from({ length: 20 }, (_, n) => i - 2 ** n);
+    const known = [...seen].filter(([id, value]) => isNew(value, id)).map(([id]) => position.get(id) ?? -1);
+    const checks = new Set([...spaced(0, i - 1, 16), ...back, ...known]);
+    const earlier = [...checks].filter((j) => j >= 0 && j < i).sort((a, b) => a - b);
+    const values = await read(earlier.map((j) => candidates[j]));
+    const hit = earlier.find((j) => isNew(values.get(candidates[j]), candidates[j]));
+    if (hit !== undefined) {
+      hi = hit;
+      continue;
+    }
+    if (i === candidates.length) return undefined;
+    return {
+      revisionId: candidates[i],
+      index: i,
+      value: seen.get(candidates[i]),
+      ...(i > 0 ? { previousRevisionId: candidates[i - 1] } : {}),
+      requests,
+    };
+  }
+}
