@@ -133,8 +133,10 @@ export type { EditClusterOptions } from "./edit-cluster-detector.js";
 export { detectEditClusters } from "./edit-cluster-detector.js";
 export type { HeuristicKind, HeuristicOptions, UserMetadata } from "./heuristic-classifier.js";
 export { classifyHeuristic } from "./heuristic-classifier.js";
-export type { BatchFetcher, LocateChangeOptions, LocatedChange } from "./locate-change.js";
-export { locateChange } from "./locate-change.js";
+export type { PresenceState, PresenceStretch, SurvivalCurve, SurvivalItem } from "./lifespans.js";
+export { presenceStretches, survivalCurve } from "./lifespans.js";
+export type { BatchFetcher, FirstChangeOptions, LocateChangeOptions, LocatedChange } from "./locate-change.js";
+export { locateChange, locateFirstChange } from "./locate-change.js";
 export type { ObservationDiff } from "./observation-differ.js";
 export { diffObservations } from "./observation-differ.js";
 export {
