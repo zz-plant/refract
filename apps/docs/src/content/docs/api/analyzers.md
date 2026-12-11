@@ -281,6 +281,16 @@ Precedence:
 function classifyTerminalState(input: TerminalStateInput): TerminalState;
 ```
 
+### closestText
+
+Scores a text against each candidate and picks the clear match, if there
+is one. On a tie the earlier candidate counts as best, so two candidates
+tied at the top are never `margin` apart unless `margin` is 0.
+
+```ts
+function closestText(text: string, candidates: readonly string[], options: ClosestTextOptions): ClosestText;
+```
+
 ### computeBotShare
 
 How many of these revisions were made by bots, and their share: from metadata where it says,
@@ -456,6 +466,14 @@ function countKeywordMentions(wikitext: string, phrases: string[]): {
     totalMentions: number;
     matchedPhrases: number;
 };
+```
+
+### daysSinceDay
+
+Whole days from the start of the day `from` falls on (UTC) to `to`, rounded down.
+
+```ts
+function daysSinceDay(from: string, to: string): number;
 ```
 
 ### definitionalSentence
@@ -647,6 +665,19 @@ function diffWikilinks(before: string[], after: string[]): {
     added: string[];
     removed: string[];
 };
+```
+
+### droppedTerms
+
+The terms a page's wordings dropped and never took back, oldest drop first
+(then by term). `rows` are the wordings oldest first; `termsOf` gives a
+text's terms, keyed so that two spellings of one term ("coercive",
+"coercion") share a key, each with the spelling to show. A term counts as
+dropped when a change took it out and no later wording put it back; the
+date is the change that last took it out.
+
+```ts
+function droppedTerms(rows: readonly WordingRow[], termsOf: (text: string) => ReadonlyMap<string, string>): DroppedTerm[];
 ```
 
 ### editStretches
@@ -1165,6 +1196,22 @@ inside a comment or a template goes with it and opens no section.
 function stripWikitextSections(wikitext: string): StrippedSection[];
 ```
 
+### termLag
+
+The dropped terms a text dated `at` still uses, in `dropped`'s order.
+`terms` holds the text's term keys (from the same `termsOf`). A drop less
+than `minDays` before the text, counted by `daysSinceDay`, doesn't count:
+by default 1, so a text from the day of the drop, which could predate it,
+is left out.
+
+```ts
+function termLag(terms: {
+    has(key: string): boolean;
+}, at: string, dropped: readonly Pick<DroppedTerm, "term" | "key" | "droppedAt">[], options?: {
+    minDays?: number;
+}): TermLag[];
+```
+
 ### undoneSlotChanges
 
 The ids of changes undone within `hours` (48 by default): a change R, the
@@ -1508,6 +1555,37 @@ interface ClaimTransition {
 }
 ```
 
+### ClosestText
+
+```ts
+interface ClosestText {
+    /** Every candidate's score, in the candidates' order. */
+    scores: number[];
+    /** The clear match: the best score, at least `minScore` and `margin` ahead of the next. Null when none is clear. */
+    best: {
+        index: number;
+        score: number;
+    } | null;
+}
+```
+
+### ClosestTextOptions
+
+```ts
+interface ClosestTextOptions {
+    /** The lowest score a clear match may have. */
+    minScore: number;
+    /** How far the best score must lead the next one. */
+    margin: number;
+    /** Decimal places to round each score to before comparing. Default: no rounding. */
+    digits?: number;
+    /** Passed to the default scorer's contentWords. */
+    lang?: string;
+    /** Scores the text against one candidate. Default: `contentWordOverlap`'s Dice score. */
+    score?: (text: string, candidate: string) => number;
+}
+```
+
 ### ConstitutionalDriftInput
 
 ```ts
@@ -1647,6 +1725,24 @@ interface DriftRateInput {
     reclassified: number;
     absorbed: number;
     substantive: number;
+}
+```
+
+### DroppedTerm
+
+A term the page's wording no longer has.
+
+```ts
+interface DroppedTerm {
+    /** As `termsOf` spelled it in the wording that last had it. */
+    term: string;
+    /** The key `termsOf` gave it. */
+    key: string;
+    /** When the change that last took it out began, and its revision. */
+    droppedAt: string;
+    revId: number;
+    /** That change's position in the rows; the wording that still had it is the one before. */
+    index: number;
 }
 ```
 
@@ -2352,6 +2448,19 @@ interface TerminalStateInput {
 }
 ```
 
+### TermLag
+
+A dropped term a text still uses, and how long after the drop.
+
+```ts
+interface TermLag {
+    term: string;
+    droppedAt: string;
+    /** `daysSinceDay(droppedAt, at)`. */
+    days: number;
+}
+```
+
 ### TextBorrowingSpan
 
 ```ts
@@ -2410,6 +2519,18 @@ The editions whose copulas and stop words this module carries.
 
 ```ts
 type WordingLanguage = "en" | "de" | "es" | "fr";
+```
+
+### WordingRow
+
+One wording of the page: its text, when it began and the revision that began it.
+
+```ts
+interface WordingRow {
+    text: string;
+    from: string;
+    revId: number;
+}
 ```
 
 ## Re-exported from other packages
