@@ -129,10 +129,32 @@ export function talkSection(wikitext: string, heading: string): string | null {
 
 // --- Names -----------------------------------------------------------------------------------------
 
-// The name runs to the first | ] / or #, spaces and all (they are trimmed after), so the pattern reads each
-// character once.
-const NAMED_USER_LINK =
-  /\[\[\s*(?:user(?:[ _]talk)?|special:contrib(?:ution)?s|u|ut)\s*[:/]([^|\]/#]+)(?:[|/#][^\]]*)?\]\]/gi;
+const USER_LINK_HEAD = /^\[\[\s*(?:user(?:[ _]talk)?|special:contrib(?:ution)?s|u|ut)\s*[:/]([^|/#]+)/i;
+
+/**
+ * The names user links carry ([[User:…]], [[User talk:…]], [[Special:Contributions/…]]), spaces and all, read
+ * left to right in one pass: a link runs from its [[ to the first ], which must be followed by another.
+ */
+function userLinkNames(text: string): string[] {
+  const out: string[] = [];
+  let from = 0;
+  let close = -1;
+  for (;;) {
+    const open = text.indexOf("[[", from);
+    if (open < 0) return out;
+    if (close < open + 2) close = text.indexOf("]", open + 2);
+    if (close < 0) return out;
+    if (text[close + 1] !== "]") {
+      from = close + 1;
+      continue;
+    }
+    const m = USER_LINK_HEAD.exec(text.slice(open, close));
+    if (m) {
+      out.push(m[1]);
+      from = close + 2;
+    } else from = open + 1;
+  }
+}
 const PING =
   /\{\{\s*(?:ping|re|reply ?to|replyto|u|user|yo|mention|noping|pingt?|tl[ud]|unsigned(?:ip)?|unsigned2|xsign|user0|user link|userlinks)\s*\|([^{}]*)\}\}/gi;
 const AT_PING = /(^|[\s(:*#])@\s?([A-Z][\w.-]{2,}(?: [A-Z][\w.-]{2,})?)(?=[:,\s])/g;
@@ -144,7 +166,7 @@ function signatureNames(text: string): Set<string> {
     const n = fold(raw.replace(/_/g, " ").trim()).toLowerCase();
     if (n.length >= 3) names.add(n);
   };
-  for (const m of text.matchAll(NAMED_USER_LINK)) add(m[1]);
+  for (const name of userLinkNames(text)) add(name);
   for (const m of text.matchAll(PING))
     for (const part of m[1].split("|")) {
       const v = part.includes("=") ? "" : part;
