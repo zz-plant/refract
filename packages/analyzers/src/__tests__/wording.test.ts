@@ -144,9 +144,9 @@ describe("definitionalSentence", () => {
   });
 
   it("takes copulas for a language it has none for, and refuses one without them", () => {
-    expect(
-      definitionalSentence("Anarkism är en politisk filosofi.", "Anarkism", { lang: "sv", copulas: ["är"] }),
-    ).toBe("Anarkism är en politisk filosofi.");
+    expect(definitionalSentence("Anarkism är en politisk filosofi.", "Anarkism", { lang: "sv", copulas: ["är"] })).toBe(
+      "Anarkism är en politisk filosofi.",
+    );
     expect(() => definitionalSentence("Anarkism är en filosofi.", "Anarkism", { lang: "sv" })).toThrow(RangeError);
   });
 

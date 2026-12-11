@@ -84,7 +84,12 @@ function unmarked(text: string): string {
  */
 function foldLetters(text: string): string {
   // "İ" lowercases to two characters ("i" and a combining dot), which would shift every position after it.
-  return text.replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/İ/g, "i").toLowerCase();
+  return text
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/İ/g, "i")
+    .toLowerCase();
 }
 
 /**
@@ -252,7 +257,11 @@ function withoutParentheticals(text: string): string {
     else if ((c === ")" || c === "）") && depth > 0) depth--;
     else if (depth === 0) out += c;
   }
-  return out.replace(/\s+/g, " ").replace(/\s+([,،、，])/gu, "$1").trim();
+  // After the first replace every space is a single " ", so the second needs no "\s+".
+  return out
+    .replace(/\s+/g, " ")
+    .replace(/ ([,،、，])/gu, "$1")
+    .trim();
 }
 
 /** How far into the sentence the subject may start: within its first three words, or twelve characters ("倫理学における功利主義とは"). */
@@ -382,12 +391,26 @@ export function readOpeningSentence(
   if (verb && r.verbFinal) head = headOf(alsoNamedDropped(restPlain.slice(0, verb.index), r), r);
   else if (verb) head = headOf(restPlain.slice(verb.index + verb[0].length), r);
   else if (r.nominal && title !== undefined) head = headOf(nominalPredicate(restPlain), r);
-  return head ? { sentence: sentence.replace(/\s*(?:（\s*）|\(\s*\))/gu, "").slice(0, 400), head } : null;
+  return head ? { sentence: withoutEmptyParentheses(sentence).slice(0, 400), head } : null;
+}
+
+/** Without empty parentheses and the space before them, in time linear in the text ("\s*(…)" is not). */
+function withoutEmptyParentheses(text: string): string {
+  let out = "";
+  let from = 0;
+  for (const m of text.matchAll(/（\s*）|\(\s*\)/gu)) {
+    out += text.slice(from, m.index).trimEnd();
+    from = m.index + m[0].length;
+  }
+  return out + text.slice(from);
 }
 
 /** Before a verb-final copula: without leading punctuation, or another name for the subject after "or" ("آنارشیسم یا دولت‌ستیزی …"). */
 function alsoNamedDropped(text: string, r: Reader): string {
-  const words = text.replace(/^[\s,،:]+/u, "").split(/\s+/).filter(Boolean);
+  const words = text
+    .replace(/^[\s,،:]+/u, "")
+    .split(/\s+/)
+    .filter(Boolean);
   if (!r.alsoNamed) return words.join(" ");
   let i = 0;
   while (i < words.length) {
@@ -395,7 +418,10 @@ function alsoNamedDropped(text: string, r: Reader): string {
     else if (r.alsoNamed.test(`${words[i]} ${words[i + 1] ?? ""}`)) i += 3;
     else break;
   }
-  return words.slice(i).join(" ").replace(/^[,،]\s*/u, "");
+  return words
+    .slice(i)
+    .join(" ")
+    .replace(/^[,،]\s*/u, "");
 }
 
 /**

@@ -18,7 +18,8 @@ const b = (s: string) => `'''${s}'''`;
 
 describe("Hebrew", () => {
   it("reads the definition after הוא/היא, the subject named first", () => {
-    const lead = "{{פירוש נוסף}}\n'''פלוטו''' (שם רשמי: 134340 פלוטו) הוא כוכב לכת ננסי בחגורת קויפר. הוא התגלה ב-1930.";
+    const lead =
+      "{{פירוש נוסף}}\n'''פלוטו''' (שם רשמי: 134340 פלוטו) הוא כוכב לכת ננסי בחגורת קויפר. הוא התגלה ב-1930.";
     expect(read(lead, "פלוטו", "he")).toEqual({
       sentence: "פלוטו (שם רשמי: 134340 פלוטו) הוא כוכב לכת ננסי בחגורת קויפר.",
       head: "כוכב לכת ננסי בחגורת קויפר",
@@ -94,8 +95,11 @@ describe("Chinese", () => {
 describe("Japanese", () => {
   it("reads the definition after とは or は, without the closing である", () => {
     expect(
-      read("'''アナキズム'''（{{lang-en-short|anarchism}}）とは、国家や権力の廃止を目指す思想である。", "アナキズム", "ja")
-        ?.head,
+      read(
+        "'''アナキズム'''（{{lang-en-short|anarchism}}）とは、国家や権力の廃止を目指す思想である。",
+        "アナキズム",
+        "ja",
+      )?.head,
     ).toBe("国家や権力の廃止を目指す思想");
     const pluto = read(
       "'''冥王星'''（めいおうせい、134340 Pluto）は、太陽系外縁天体の一つで、準惑星である。",
@@ -165,7 +169,11 @@ describe("Persian and Turkish: the copula comes last", () => {
       ),
     ).toBeNull();
     expect(
-      read(`${b("Siyonizm")} 1897 yılında Basel'de resmen kurulmuştur ve büyümüştür. Başka cümle burada.`, "Siyonizm", "tr"),
+      read(
+        `${b("Siyonizm")} 1897 yılında Basel'de resmen kurulmuştur ve büyümüştür. Başka cümle burada.`,
+        "Siyonizm",
+        "tr",
+      ),
     ).toBeNull();
   });
 });
