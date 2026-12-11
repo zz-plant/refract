@@ -40,9 +40,9 @@ export interface SurvivalCurve<K extends string = string> {
  * as "ended". Leave out attempts whose end couldn't be traced.
  *
  * `thresholds` names ages in hours to read the line at, such as
- * `{ "48h": 48, "30d": 720 }`. Past the oldest attempt still in force, when no
- * attempt that ended had lasted longer, nothing is known, and the share there
- * is null.
+ * `{ "48h": 48, "30d": 720 }`. Strictly past the oldest attempt still in force,
+ * when no attempt that ended had lasted longer, nothing is known, and the share
+ * there is null; at that attempt's own age the share is still known.
  */
 export function survivalCurve<K extends string = never>(
   items: readonly SurvivalItem[],
@@ -70,7 +70,7 @@ export function survivalCurve<K extends string = never>(
   }
   const longest = sorted.at(-1)?.hours ?? 0;
   const shareAt = (hours: number): number | null => {
-    if (standing && standing.hours <= hours && standing.hours === longest) return null;
+    if (standing && standing.hours < hours && standing.hours === longest) return null;
     let s = 1;
     for (const p of steps) if (p.hours <= hours) s = p.share;
     return s;

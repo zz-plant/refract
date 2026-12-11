@@ -36,6 +36,18 @@ describe("survivalCurve", () => {
     expect(curve.at).toEqual({ "48h": 0.5, "30d": null, "1y": null });
   });
 
+  it("still knows the share at the oldest attempt's own age", () => {
+    const curve = survivalCurve(
+      [
+        { hours: 5, ended: true },
+        { hours: 48, ended: false },
+      ],
+      THRESHOLDS,
+    );
+    expect(curve.standing).toEqual({ hours: 48, share: 0.5 });
+    expect(curve.at).toEqual({ "48h": 0.5, "30d": null, "1y": null });
+  });
+
   it("gives null shares with no attempts, and the thresholds in their own order", () => {
     const curve = survivalCurve([], { "1y": 8760, "48h": 48 });
     expect(curve).toEqual({ count: 0, ended: 0, steps: [], standing: null, at: { "1y": null, "48h": null } });

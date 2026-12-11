@@ -1208,9 +1208,9 @@ An attempt still in force leaves the count at its age so far without a step
 as "ended". Leave out attempts whose end couldn't be traced.
 
 `thresholds` names ages in hours to read the line at, such as
-`&#123; "48h": 48, "30d": 720 &#125;`. Past the oldest attempt still in force, when no
-attempt that ended had lasted longer, nothing is known, and the share there
-is null.
+`&#123; "48h": 48, "30d": 720 &#125;`. Strictly past the oldest attempt still in force,
+when no attempt that ended had lasted longer, nothing is known, and the share
+there is null; at that attempt's own age the share is still known.
 
 ```ts
 function survivalCurve<K extends string = never>(items: readonly SurvivalItem[], thresholds?: Readonly<Record<K, number>>): SurvivalCurve<K>;
