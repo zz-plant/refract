@@ -649,6 +649,26 @@ function diffWikilinks(before: string[], after: string[]): {
 };
 ```
 
+### editStretches
+
+Groups edits into stretches: each edit within `gapDays` of the one before
+joins its stretch. A stretch is kept when it has `minEdits` or more and, with
+`requireUndone` (the default), at least one undone. A restore belongs to a
+stretch from its first edit to `restoreDays` past its last (2 by default:
+the 48 hours in which an undo counts).
+
+```ts
+function editStretches<E extends {
+    timestamp: string;
+    undone: boolean;
+}>(edits: readonly E[], restores: readonly E[], options: {
+    gapDays: number;
+    minEdits: number;
+    requireUndone?: boolean;
+    restoreDays?: number;
+}): EditStretch<E>[];
+```
+
 ### enrichEvidenceEvent
 
 Run the full deterministic semantic enrichment pipeline for an evidence event
@@ -1056,6 +1076,24 @@ function sentenceDiff(before: readonly string[], after: readonly string[], optio
 }): SentenceChange;
 ```
 
+### slotEdits
+
+Every edit that changed the slot's value, in history order, and the edits
+that put an undone change back. The page's first readable revision is where
+the value starts, not a change to it. Revisions without a read, missing
+revisions and redirects are passed over. An edit that brings back the value
+that stood before an undone change, and is not itself undone, is a restore,
+not a change.
+
+```ts
+function slotEdits<T, K extends string = string>(reads: readonly SlotRead<T>[], history: readonly SlotRevision<K>[], reverted: ReadonlySet<number>, options?: {
+    same?: (a: T, b: T) => boolean;
+}): {
+    edits: SlotEdit<K>[];
+    restores: SlotEdit<K>[];
+};
+```
+
 ### snapshotAt
 
 What a page said at the end of a date: the latest revision at or before
@@ -1125,6 +1163,22 @@ inside a comment or a template goes with it and opens no section.
 
 ```ts
 function stripWikitextSections(wikitext: string): StrippedSection[];
+```
+
+### undoneSlotChanges
+
+The ids of changes undone within `hours` (48 by default): a change R, the
+latest change S no more than `hours` after R that puts the slot back as it
+stood before R, and every change between them. Values are compared by
+`key` (the value itself by default), so a key that keeps only letters and
+digits lets a removal undone by a reintroduction count. A change whose key
+is the same before and after undoes nothing by itself.
+
+```ts
+function undoneSlotChanges<V, I>(changes: readonly SlotChange<V, I>[], options?: {
+    hours?: number;
+    key?: (value: V) => unknown;
+}): Set<I>;
 ```
 
 ### windowPageMoves
@@ -1615,6 +1669,17 @@ interface DriftRateInput {
 type EditClusterOptions = AnalyzerConfig["editCluster"];
 ```
 
+### EditStretch
+
+A stretch of edits close together, with the restores that fall inside it.
+
+```ts
+interface EditStretch<E> {
+    edits: E[];
+    restores: E[];
+}
+```
+
 ### HeadingPosition
 
 ```ts
@@ -2028,6 +2093,67 @@ The sentences one version of a passage added, and the ones it took out.
 interface SentenceChange {
     added: string[];
     removed: string[];
+}
+```
+
+### SlotChange
+
+A recorded change to a slot, with its value before and after.
+
+```ts
+interface SlotChange<V, I = string> {
+    id: I;
+    timestamp: string;
+    before: V;
+    after: V;
+}
+```
+
+### SlotEdit
+
+One edit that changed the slot's value, or put an undone change back.
+
+```ts
+interface SlotEdit<K extends string = string> {
+    revId: number;
+    timestamp: string;
+    /** The revision's state was undone (it is in the `reverted` set given). */
+    undone: boolean;
+    actor?: number;
+    actorKind?: K;
+    /** The revision just before it in the history, readable or not. */
+    parent?: number;
+}
+```
+
+### SlotRead
+
+The slot's value at one revision.
+
+```ts
+interface SlotRead<T> {
+    revId: number;
+    /** The value; null when the revision has none (no lead, no matching passage). */
+    value: T | null;
+    /** The revision couldn't be read. Passed over. */
+    missing?: boolean;
+    /** The revision is a redirect. Passed over. */
+    redirect?: boolean;
+}
+```
+
+### SlotRevision
+
+One revision of the page's history, in order.
+
+```ts
+interface SlotRevision<K extends string = string> {
+    revId: number;
+    timestamp: string;
+    /** A number standing for the editor within this page's history, absent when the name is hidden. */
+    actor?: number;
+    /** What kind of account the actor is, when it is not a registered one (an IP address, a temporary account). */
+    actorKind?: K;
 }
 ```
 
