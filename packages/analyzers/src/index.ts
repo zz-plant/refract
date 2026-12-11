@@ -208,6 +208,15 @@ export type { TalkActivityOptions, TalkActivityResult } from "./talk-activity-de
 export { detectTalkActivitySpikes } from "./talk-activity-detector.js";
 export type { TalkCorrelationOptions } from "./talk-correlator.js";
 export { correlateTalkRevisions } from "./talk-correlator.js";
+export type {
+  CloseOutcome,
+  ProcessEdit,
+  ProcessSpan,
+  ProcessSpanOptions,
+  SummaryProcesses,
+  TalkProcessKind,
+} from "./talk-processes.js";
+export { parseCloseOutcome, summaryProcesses, talkProcesses } from "./talk-processes.js";
 export type { TalkReply, TalkThread, TalkThreadChange } from "./talk-section-parser.js";
 export { buildTalkThreadEvents, diffTalkThreads, parseTalkThreads } from "./talk-section-parser.js";
 export type { ParamChange } from "./template-tracker.js";

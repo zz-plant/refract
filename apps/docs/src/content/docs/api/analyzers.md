@@ -1044,6 +1044,15 @@ function pairRewordings(change: SentenceChange, options?: {
 };
 ```
 
+### parseCloseOutcome
+
+The standard result a closing summary states, or undefined when it names none. `isMoveProcess` says the summary
+is about a move request, where "keep" means not moved and "moved" is a result.
+
+```ts
+function parseCloseOutcome(summary: string, isMoveProcess?: boolean): CloseOutcome | undefined;
+```
+
 ### parseContent
 
 Extract the sections, citations, wikilinks, categories and templates the diffs compare.
@@ -1290,6 +1299,15 @@ inside a comment or a template goes with it and opens no section.
 function stripWikitextSections(wikitext: string): StrippedSection[];
 ```
 
+### summaryProcesses
+
+The processes one edit summary names. A summary closes something when it says close, closed, closing or closure
+and names a request for comment, a discussion, consensus or a move.
+
+```ts
+function summaryProcesses(summary: string): SummaryProcesses;
+```
+
 ### survivalCurve
 
 How long attempts lasted, as the share still in force after each length of
@@ -1305,6 +1323,15 @@ there is null; at that attempt's own age the share is still known.
 
 ```ts
 function survivalCurve<K extends string = never>(items: readonly SurvivalItem[], thresholds?: Readonly<Record<K, number>>): SurvivalCurve<K>;
+```
+
+### talkProcesses
+
+One span per discussion that named a request for comment or a move request, oldest first. Edits are grouped by
+heading (trimmed, case folded); a heading's edits split into separate discussions at gaps over `gapDays`.
+
+```ts
+function talkProcesses(edits: readonly ProcessEdit[], options?: ProcessSpanOptions): ProcessSpan[];
 ```
 
 ### termLag
@@ -1716,6 +1743,14 @@ interface ClaimTransition {
 }
 ```
 
+### CloseOutcome
+
+The stated result of a closed discussion, when the closing summary names one.
+
+```ts
+type CloseOutcome = "consensus" | "no consensus" | "moved" | "not moved" | "withdrawn";
+```
+
 ### ClosestText
 
 ```ts
@@ -2114,6 +2149,57 @@ interface PresenceStretch {
     to: string;
     /** Its length in days, unrounded; negative if `to` is earlier than `from`. */
     days: number;
+}
+```
+
+### ProcessEdit
+
+One talk-page edit to a named section.
+
+```ts
+interface ProcessEdit {
+    revId: number;
+    timestamp: string;
+    /** The section heading the edit summary names. */
+    section: string;
+    processes?: readonly TalkProcessKind[];
+    closeOutcome?: CloseOutcome;
+    /** A per-run pseudonym number for the editor, never a name; used only to count distinct editors. */
+    actor?: number;
+}
+```
+
+### ProcessSpan
+
+One discussion in which an edit summary named a request for comment or a move request.
+
+```ts
+interface ProcessSpan {
+    /** "rfc" when any edit named a request for comment, else "move". */
+    kind: "rfc" | "move";
+    opened: string;
+    /** The first edit in the discussion whose summary says it closed; null when none did. */
+    closed: string | null;
+    edits: number;
+    /** Distinct `actor` numbers among the edits; absent when no edit had one. */
+    actors?: number;
+    /** The latest stated close result. */
+    outcome?: CloseOutcome;
+    /** The latest edit's revision. */
+    revId: number;
+    /** The heading, when `keepHeading` accepts it; otherwise null. */
+    heading: string | null;
+}
+```
+
+### ProcessSpanOptions
+
+```ts
+interface ProcessSpanOptions {
+    /** Edits to one heading more than this many days apart are separate discussions. Default 120. */
+    gapDays?: number;
+    /** Which headings to keep. Default: none, since a heading can name an editor. */
+    keepHeading?: (heading: string) => boolean;
 }
 ```
 
@@ -2556,6 +2642,17 @@ interface StrippedSection {
 }
 ```
 
+### SummaryProcesses
+
+```ts
+interface SummaryProcesses {
+    /** In this order when present: "rfc", "move", "closed". */
+    processes: TalkProcessKind[];
+    /** Only for a summary that closes something. */
+    closeOutcome?: CloseOutcome;
+}
+```
+
 ### SurvivalCurve
 
 ```ts
@@ -2618,6 +2715,14 @@ interface TalkActivityResult {
 
 ```ts
 type TalkCorrelationOptions = AnalyzerConfig["talkCorrelation"];
+```
+
+### TalkProcessKind
+
+A formal process an edit summary names: a request for comment, a move request, or a close.
+
+```ts
+type TalkProcessKind = "rfc" | "move" | "closed";
 ```
 
 ### TalkReply
