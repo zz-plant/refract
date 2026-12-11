@@ -206,6 +206,15 @@ export type {
 export { snapshotAt } from "./snapshot-at.js";
 export type { TalkActivityOptions, TalkActivityResult } from "./talk-activity-detector.js";
 export { detectTalkActivitySpikes } from "./talk-activity-detector.js";
+export type { ClosingBox, ClosingExcerpt, ClosingExcerptOptions } from "./talk-closes.js";
+export {
+  closingBox,
+  closingExcerpt,
+  openingQuestion,
+  signatureDate,
+  talkSection,
+  withoutSignature,
+} from "./talk-closes.js";
 export type { TalkCorrelationOptions } from "./talk-correlator.js";
 export { correlateTalkRevisions } from "./talk-correlator.js";
 export type {
