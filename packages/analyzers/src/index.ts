@@ -233,3 +233,5 @@ export {
   definitionHead,
   sameWording,
 } from "./wording.js";
+export type { WordingRun } from "./wording-runs.js";
+export { wordingRuns } from "./wording-runs.js";
