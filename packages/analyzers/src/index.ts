@@ -222,6 +222,8 @@ export {
   stripWikitext,
   stripWikitextSections,
 } from "./wikitext-parser.js";
+export type { WordingRun } from "./wording-runs.js";
+export { wordingRuns } from "./wording-runs.js";
 export type { DefinitionOpening, DefinitionOptions, WordingLanguage } from "./wording.js";
 export {
   contentWords,

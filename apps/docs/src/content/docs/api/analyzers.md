@@ -1148,6 +1148,19 @@ A word-level diff from one sentence to the next: longest common subsequence of w
 function wordDiff(before: string, after: string): DiffPart[];
 ```
 
+### wordingRuns
+
+Groups samples into runs of one wording.
+
+```ts
+function wordingRuns<S extends {
+    timestamp: string;
+}>(samples: readonly S[], options: {
+    same: (earlier: S, later: S) => boolean;
+    now: number;
+}): WordingRun<S>[];
+```
+
 ### wordOverlapRatio
 
 The share of distinct whitespace-separated words two sentences have in
@@ -2284,6 +2297,32 @@ The editions whose copulas and stop words this module carries.
 
 ```ts
 type WordingLanguage = "en" | "de" | "es" | "fr";
+```
+
+### WordingRun
+
+One run of samples that read as the same wording.
+
+```ts
+interface WordingRun<S> {
+    /** The run's first sample, whose wording the others matched. */
+    first: S;
+    /** The run's latest sample, which can read differently from the first. */
+    latest: S;
+    /** Every sample in the run, oldest first. */
+    samples: S[];
+    /**
+     * The latest earlier sample that `same` doesn't take for this run's first:
+     * the change lies after it. Null for the first run, or when every earlier
+     * sample already read the same.
+     */
+    before: S | null;
+    /** The first sample's timestamp, and the next run's, or null for the last run. */
+    from: string;
+    until: string | null;
+    /** Days from `from` to `until`, or to `now` for the last run, rounded to the nearest day. */
+    days: number;
+}
 ```
 
 ## Re-exported from other packages
