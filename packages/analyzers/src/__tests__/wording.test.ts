@@ -145,11 +145,32 @@ describe("definitionalSentence", () => {
 
   it("takes copulas for a language it has none for, and refuses one without them", () => {
     expect(
-      definitionalSentence("L'anarchismo è una filosofia politica.", "Anarchismo", { lang: "it", copulas: ["è"] }),
-    ).toBe("L'anarchismo è una filosofia politica.");
-    expect(() => definitionalSentence("L'anarchismo è una filosofia.", "Anarchismo", { lang: "it" })).toThrow(
-      RangeError,
+      definitionalSentence("Anarkism är en politisk filosofi.", "Anarkism", { lang: "sv", copulas: ["är"] }),
+    ).toBe("Anarkism är en politisk filosofi.");
+    expect(() => definitionalSentence("Anarkism är en filosofi.", "Anarkism", { lang: "sv" })).toThrow(RangeError);
+  });
+
+  it("carries copulas for Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Hebrew and Arabic", () => {
+    expect(definitionHead("L'anarchismo è una filosofia politica.", { lang: "it", title: "Anarchismo" })).toBe(
+      "una filosofia politica",
     );
+    expect(definitionHead("O anarquismo é uma filosofia política.", { lang: "pt", title: "Anarquismo" })).toBe(
+      "uma filosofia política",
+    );
+    expect(definitionalSentence("'''Pluto''' is een dwergplaneet. Hij is klein.", "Pluto", { lang: "nl" })).toBe(
+      "Pluto is een dwergplaneet.",
+    );
+    expect(definitionHead("Anarchizm – ideologia polityczna.", { lang: "pl", title: "Anarchizm" })).toBe(
+      "ideologia polityczna",
+    );
+    expect(definitionHead("Анархизм — политическая философия.", { lang: "ru", title: "Анархизм" })).toBe(
+      "политическая философия",
+    );
+    expect(definitionHead("Анархізм — політична філософія.", { lang: "uk", title: "Анархізм" })).toBe(
+      "політична філософія",
+    );
+    expect(definitionHead("הציונות היא תנועה לאומית.", { lang: "he", title: "ציונות" })).toBe("תנועה לאומית");
+    expect(definitionHead("الصهيونية هي حركة سياسية.", { lang: "ar", title: "صهيونية" })).toBe("حركة سياسية");
   });
 });
 

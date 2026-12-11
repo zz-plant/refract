@@ -137,6 +137,18 @@ export type { BatchFetcher, LocateChangeOptions, LocatedChange } from "./locate-
 export { locateChange } from "./locate-change.js";
 export type { ObservationDiff } from "./observation-differ.js";
 export { diffObservations } from "./observation-differ.js";
+export type { OpeningDefinition, OpeningLanguage } from "./opening-readers.js";
+export {
+  hasOpeningReader,
+  OPENING_HEAD_CHARACTERS,
+  OPENING_LANGUAGES,
+  openingDefinition,
+  readOpeningSentence,
+  resolveConversionMarkup,
+  sameCharacterPairs,
+  unspacedLanguage,
+  withoutFileEmbeds,
+} from "./opening-readers.js";
 export {
   buildPageMoveEvents,
   mergePageMoves,
