@@ -310,15 +310,16 @@ function subjectEnd(folded: string, title: string, r: Reader): number {
 
 /** The first sentence of a line, ending at a stop outside brackets. */
 function firstSentence(line: string, r: Reader): string {
+  // Sticky, so each check looks at position i only and the scan stays linear in the line's length.
+  const stop = new RegExp(r.stop.source, `${r.stop.flags.replace("g", "")}y`);
   let depth = 0;
   for (let i = 0; i < line.length; i++) {
     const c = line[i];
     if ("(（[「『".includes(c)) depth++;
     else if (")）]」』".includes(c) && depth > 0) depth--;
     if (depth > 0) continue;
-    r.stop.lastIndex = i;
-    const m = r.stop.exec(line);
-    if (m && m.index === i) return line.slice(0, i + 1).trim();
+    stop.lastIndex = i;
+    if (stop.test(line)) return line.slice(0, i + 1).trim();
   }
   return line.trim();
 }
