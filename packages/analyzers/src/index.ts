@@ -133,10 +133,24 @@ export type { EditClusterOptions } from "./edit-cluster-detector.js";
 export { detectEditClusters } from "./edit-cluster-detector.js";
 export type { HeuristicKind, HeuristicOptions, UserMetadata } from "./heuristic-classifier.js";
 export { classifyHeuristic } from "./heuristic-classifier.js";
-export type { BatchFetcher, LocateChangeOptions, LocatedChange } from "./locate-change.js";
-export { locateChange } from "./locate-change.js";
+export type { PresenceState, PresenceStretch, SurvivalCurve, SurvivalItem } from "./lifespans.js";
+export { presenceStretches, survivalCurve } from "./lifespans.js";
+export type { BatchFetcher, FirstChangeOptions, LocateChangeOptions, LocatedChange } from "./locate-change.js";
+export { locateChange, locateFirstChange } from "./locate-change.js";
 export type { ObservationDiff } from "./observation-differ.js";
 export { diffObservations } from "./observation-differ.js";
+export type { OpeningDefinition, OpeningLanguage } from "./opening-readers.js";
+export {
+  hasOpeningReader,
+  OPENING_HEAD_CHARACTERS,
+  OPENING_LANGUAGES,
+  openingDefinition,
+  readOpeningSentence,
+  resolveConversionMarkup,
+  sameCharacterPairs,
+  unspacedLanguage,
+  withoutFileEmbeds,
+} from "./opening-readers.js";
 export {
   buildPageMoveEvents,
   mergePageMoves,
@@ -235,3 +249,5 @@ export {
 } from "./wording.js";
 export type { ClosestText, ClosestTextOptions, DroppedTerm, TermLag, WordingRow } from "./wording-lag.js";
 export { closestText, daysSinceDay, droppedTerms, termLag } from "./wording-lag.js";
+export type { WordingRun } from "./wording-runs.js";
+export { wordingRuns } from "./wording-runs.js";
