@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editStretches, slotEdits, type SlotRead, type SlotRevision, undoneSlotChanges } from "../slot-edits.js";
+import { editStretches, type SlotRead, type SlotRevision, slotEdits, undoneSlotChanges } from "../slot-edits.js";
 
 /**
  * A 2024 week of back-and-forth on a first sentence: actor 2's change is
@@ -122,7 +122,10 @@ describe("undoneSlotChanges", () => {
     before,
     after,
   });
-  const letters = (v: string | null) => String(v ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const letters = (v: string | null) =>
+    String(v ?? "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "");
 
   it("marks a change and its undo when the slot is back within the window", () => {
     const changes = [
