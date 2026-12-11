@@ -291,6 +291,25 @@ tied at the top are never `margin` apart unless `margin` is 0.
 function closestText(text: string, candidates: readonly string[], options: ClosestTextOptions): ClosestText;
 ```
 
+### closingBox
+
+The closing box at the top of a section, above its first signature; null when it has none. A box further down
+closes a side thread, not the discussion.
+
+```ts
+function closingBox(section: string): ClosingBox | null;
+```
+
+### closingExcerpt
+
+A short excerpt of a closing statement: its bold sentences (at most two), else the last that names a consensus,
+else the first, capped at `maxWords` words. A sentence holding a name to avoid, a user link or the word "User:" is
+never quoted. Null when nothing is left, or less than 12 characters.
+
+```ts
+function closingExcerpt(statement: string, options?: ClosingExcerptOptions): ClosingExcerpt | null;
+```
+
 ### computeBotShare
 
 How many of these revisions were made by bots, and their share: from metadata where it says,
@@ -1007,6 +1026,15 @@ function openingDefinition(wikitext: string, title: string, options: {
 }): OpeningDefinition | null;
 ```
 
+### openingQuestion
+
+The discussion's opening question: the section's words after the closing box, up to the first signature, or its
+first 2,000 characters when it has none. Comments go first: bots leave dated ones above the question.
+
+```ts
+function openingQuestion(section: string, box: ClosingBox | null): string;
+```
+
 ### pageMovesFromEditSummaries
 
 Moves read from revision edit summaries. The move log is keyed by the title
@@ -1210,6 +1238,14 @@ function sentenceDiff(before: readonly string[], after: readonly string[], optio
 }): SentenceChange;
 ```
 
+### signatureDate
+
+The last signature date in a text, as YYYY-MM-DD; null when it has none.
+
+```ts
+function signatureDate(text: string): string | null;
+```
+
 ### slotEdits
 
 Every edit that changed the slot's value, in history order, and the edits
@@ -1334,6 +1370,15 @@ heading (trimmed, case folded); a heading's edits split into separate discussion
 function talkProcesses(edits: readonly ProcessEdit[], options?: ProcessSpanOptions): ProcessSpan[];
 ```
 
+### talkSection
+
+The text under a heading (level 2 to 6), down to the next heading at its level or above; null when no heading
+matches. Headings match folded, with links and bold read as their words.
+
+```ts
+function talkSection(wikitext: string, heading: string): string | null;
+```
+
 ### termLag
 
 The dropped terms a text dated `at` still uses, in `dropped`'s order.
@@ -1394,6 +1439,15 @@ included. Run it on another edition's wikitext before definitionalSentence or op
 
 ```ts
 function withoutFileEmbeds(wikitext: string): string;
+```
+
+### withoutSignature
+
+A statement with its signature cut off: from the last user link before its last timestamp, when that link sits
+within 400 characters of it. A link further back is something the closer cited, and stays.
+
+```ts
+function withoutSignature(statement: string): string;
 ```
 
 ### wordDiff
@@ -1779,6 +1833,42 @@ interface ClosestTextOptions {
     lang?: string;
     /** Scores the text against one candidate. Default: `contentWordOverlap`'s Dice score. */
     score?: (text: string, candidate: string) => number;
+}
+```
+
+### ClosingBox
+
+The closing box at the top of a section.
+
+```ts
+interface ClosingBox {
+    /** The closing statement, signature included; empty when the box carries none. */
+    statement: string;
+    /** Where the box ends in the section. */
+    end: number;
+}
+```
+
+### ClosingExcerpt
+
+```ts
+interface ClosingExcerpt {
+    text: string;
+    /** The excerpt is part of a longer statement. */
+    cut: boolean;
+}
+```
+
+### ClosingExcerptOptions
+
+```ts
+interface ClosingExcerptOptions {
+    /** Names never to quote, folded and lower-cased; by default those collected from `context`. */
+    avoid?: ReadonlySet<string>;
+    /** The text names are collected from when `avoid` isn't given, such as the section; by default the statement. */
+    context?: string;
+    /** Words quoted at most (default 50). */
+    maxWords?: number;
 }
 ```
 

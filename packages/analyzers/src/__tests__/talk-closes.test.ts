@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import {
+  closingBox,
+  closingExcerpt,
+  openingQuestion,
+  signatureDate,
+  talkSection,
+  withoutSignature,
+} from "../talk-closes.js";
+
+// Made-up talk text in the two shapes closes take on Wikipedia, with made-up editors.
+const ARCHIVE_TOP = `{{archive top|Clear consensus here. One editor's argument, a {{xt|"blood libel"}}, cited no policy. '''There is a consensus that the sentence referenced in the OP is compliant with NPOV and should remain in the lead and the body.''' Several participants, including [[User:Fernwick|Fernwick]], raised weight. [[User:Quillmoss|Quillmoss]] ([[User talk:Quillmoss|talk]]) 20:19, 4 January 2025 (UTC) }} <!-- [[User:DoNotArchiveUntil]] 19:01, 4 January 2025 (UTC) -->{{User:ClueBot III/DoNotArchiveUntil|1736017267}}
+{{rfc|pol|rfcid=ABC}}
+Should the sentence "X was described as Y" be removed from the lead and the body? [[User:Brindle Oak|Brindle Oak]] ([[User talk:Brindle Oak|talk]]) 10:00, 1 November 2024 (UTC)
+:Keep. [[User:Fernwick|Fernwick]] ([[User talk:Fernwick|talk]]) 11:00, 1 November 2024 (UTC)
+{{archive bottom}}`;
+
+const CLOSED_RFC_TOP = `{{closed rfc top | result =There is '''consensus against Option A'''. On the balance of arguments, support for D is somewhat stronger. {{ping|Brindle Oak}} asked for a reclose. [[User:Quillmoss|Quillmoss]] 09:15, 2 June 2026 (UTC)}}
+Which wording should the section on history use? Options A, B, C, D. [[User:Fernwick|Fernwick]] 08:00, 1 April 2026 (UTC)
+{{closed rfc bottom}}`;
+
+describe("talkSection", () => {
+  const page = "== Intro ==\nhi\n== RfC on the '''lead''' ==\nbody\n=== Survey ===\nvotes\n== Next ==\nother";
+  it("reads down to the next heading at its level, matching headings folded", () => {
+    expect(talkSection(page, "RfC on the lead")).toBe("body\n=== Survey ===\nvotes");
+    expect(talkSection(page, "rfc_on_the_LEAD")).toBe("body\n=== Survey ===\nvotes");
+    expect(talkSection(page, "Survey")).toBe("votes");
+    expect(talkSection(page, "Missing")).toBeNull();
+  });
+});
+
+describe("closingBox", () => {
+  it("reads the first unnamed parameter and the result parameter", () => {
+    expect(closingBox(ARCHIVE_TOP)?.statement).toMatch(/^Clear consensus here\./);
+    expect(closingBox(CLOSED_RFC_TOP)?.statement).toMatch(/^There is '''consensus against Option A'''/);
+    expect(closingBox("{{rfc|pol}}\nJust a question. [[User:A|A]] 10:00, 1 May 2020 (UTC)")).toBeNull();
+  });
+
+  it("dates a close by the closer's signature", () => {
+    expect(signatureDate(closingBox(ARCHIVE_TOP)?.statement ?? "")).toBe("2025-01-04");
+    expect(signatureDate(closingBox(CLOSED_RFC_TOP)?.statement ?? "")).toBe("2026-06-02");
+    expect(signatureDate("no signature")).toBeNull();
+    expect(signatureDate("10:00, 1 Smarch 2020 (UTC)")).toBeNull();
+  });
+
+  it("a box further down, around a side thread, isn't the close", () => {
+    const side = `Is the lead fine? [[User:A1|A1]] 10:00, 1 May 2020 (UTC)\n{{atop|Off topic. [[User:B2|B2]] 11:00, 1 May 2020 (UTC)}}\nchat\n{{abot}}`;
+    expect(closingBox(side)).toBeNull();
+  });
+
+  it("a box whose braces never close is none", () => {
+    expect(closingBox("{{atop|unfinished")).toBeNull();
+  });
+});
+
+describe("openingQuestion", () => {
+  it("is what follows the box, up to the first signature", () => {
+    const q = openingQuestion(ARCHIVE_TOP, closingBox(ARCHIVE_TOP));
+    expect(q).toContain("removed from the lead and the body");
+    expect(q).not.toContain("Keep.");
+    expect(q).not.toContain("DoNotArchiveUntil]]");
+  });
+
+  it("with no box and no signature, the first 2,000 characters", () => {
+    expect(openingQuestion("x".repeat(3000), null)).toHaveLength(2000);
+  });
+});
+
+describe("closingExcerpt", () => {
+  const avoid = new Set(["fernwick", "quillmoss", "brindle oak"]);
+
+  it("quotes the bold decision, with no signature", () => {
+    const e = closingExcerpt(closingBox(ARCHIVE_TOP)?.statement ?? "", { avoid });
+    expect(e?.text).toBe(
+      "There is a consensus that the sentence referenced in the OP is compliant with NPOV and should remain in the lead and the body.",
+    );
+    expect(e?.cut).toBe(true);
+  });
+
+  it("never quotes a sentence that names an editor", () => {
+    const e = closingExcerpt(closingBox(CLOSED_RFC_TOP)?.statement ?? "", { avoid });
+    expect(e?.text).toBe("There is consensus against Option A.");
+    for (const n of ["Quillmoss", "Fernwick", "Brindle", "User:", "UTC"]) expect(e?.text ?? "").not.toContain(n);
+  });
+
+  it("collects the names to avoid from the context, by default the statement", () => {
+    const statement = "There is consensus per Fernwick. Discussion ran a month.";
+    expect(closingExcerpt(statement)?.text).toBe("There is consensus per Fernwick.");
+    expect(closingExcerpt(statement, { context: "[[User:Fernwick|F]] 10:00, 3 March 2021 (UTC)" })?.text).toBe(
+      "Discussion ran a month.",
+    );
+    const pinged = "{{ping|Harrowgate}} There is consensus per Harrowgate. Discussion ran a month.";
+    expect(closingExcerpt(pinged)?.text).toBe("Discussion ran a month.");
+    const at = "@Harrowgate: There is consensus per Harrowgate. Discussion ran a month.";
+    expect(closingExcerpt(at)?.text).toBe("Discussion ran a month.");
+  });
+
+  it("without bold, the last sentence naming a consensus, else the first", () => {
+    const s =
+      "Discussion ran a month. There is no consensus to change the wording. Editors may revisit later. [[User:Quillmoss|Q]] 10:00, 3 March 2021 (UTC)";
+    expect(closingExcerpt(s, { avoid })?.text).toBe("There is no consensus to change the wording.");
+    expect(closingExcerpt("Withdrawn by the proposer. Nothing else to add.", { avoid })?.text).toBe(
+      "Withdrawn by the proposer.",
+    );
+  });
+
+  it("keeps an inline quote's words and drops other templates and references", () => {
+    const s = "Consensus for {{tq|the second wording}}.{{efn|a note}}<ref>a source</ref>";
+    expect(closingExcerpt(s, { avoid })?.text).toBe("Consensus for the second wording.");
+  });
+
+  it("caps the excerpt's length", () => {
+    const long = `'''${Array.from({ length: 80 }, (_, i) => `word${i}`).join(" ")}.'''`;
+    const e = closingExcerpt(long, { avoid });
+    expect(e?.text.split(/\s+/).length).toBeLessThanOrEqual(50);
+    expect(e?.text.endsWith("…")).toBe(true);
+    expect(e?.cut).toBe(true);
+    expect(closingExcerpt(long, { avoid, maxWords: 5 })?.text).toBe("word0 word1 word2 word3 word4…");
+  });
+
+  it("a statement that is only a signature gives nothing", () => {
+    expect(closingExcerpt("[[User:Quillmoss|Quillmoss]] 10:00, 3 March 2021 (UTC)", { avoid })).toBeNull();
+  });
+});
+
+describe("withoutSignature", () => {
+  it("cuts the signature, not a user the closer cited earlier", () => {
+    const s =
+      "Per [[User:Fernwick|Fernwick]]'s summary, consensus to keep. [[User:Quillmoss|Q]] 10:00, 3 March 2021 (UTC)";
+    expect(withoutSignature(s)).toContain("consensus to keep.");
+    expect(withoutSignature(s)).not.toContain("Quillmoss");
+    expect(withoutSignature(s)).toContain("Fernwick");
+  });
+
+  it("leaves a statement with no signature as it is", () => {
+    expect(withoutSignature("Consensus to keep.")).toBe("Consensus to keep.");
+  });
+});
