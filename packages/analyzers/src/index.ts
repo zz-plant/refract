@@ -263,6 +263,7 @@ export {
   DEFINITION_OPENINGS,
   definitionalSentence,
   definitionHead,
+  leadParagraphs,
   sameWording,
 } from "./wording.js";
 export type { ClosestText, ClosestTextOptions, DroppedTerm, TermLag, WordingRow } from "./wording-lag.js";
