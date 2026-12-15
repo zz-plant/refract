@@ -222,6 +222,18 @@ function params(body: string): string[] {
   return out;
 }
 
+/** Where each closed HTML comment starts and ends, end exclusive: a template inside one is hidden. */
+function commentSpans(s: string): [number, number][] {
+  const out: [number, number][] = [];
+  for (let from = 0; ; ) {
+    const open = s.indexOf("<!--", from);
+    const close = open < 0 ? -1 : s.indexOf("-->", open + 4);
+    if (close < 0) return out;
+    out.push([open, close + 3]);
+    from = close + 3;
+  }
+}
+
 /** HTML comments taken out, as `/<!--[\s\S]*?-->/g` would, in one pass: an unclosed comment is left as it is. */
 function uncommented(s: string): string {
   let out = "";
@@ -257,7 +269,13 @@ const MONTHS = [
  * closes a side thread, not the discussion.
  */
 export function closingBox(section: string): ClosingBox | null {
+  const hidden = commentSpans(section);
   for (let i = section.indexOf("{{"); i >= 0; i = section.indexOf("{{", i + 2)) {
+    const comment = hidden.find(([from, to]) => i >= from && i < to);
+    if (comment) {
+      i = comment[1] - 2;
+      continue;
+    }
     const t = templateAt(section, i);
     if (!t) return null;
     const [name, ...rest] = params(t.body);
@@ -295,18 +313,29 @@ export function openingQuestion(section: string, box: ClosingBox | null): string
 
 const USER_LINK = /\[\[\s*(?:user(?:[ _]talk)?|special:contrib(?:ution)?s|u|ut)\s*[:/][^\]]*\]\]/gi;
 
+/** What may sit between the links of one signature: spaces, brackets and separators, as in "A (talk · contribs)". */
+const SIGNATURE_GLUE = /^[\s()[\]|·•/–—-]*$/;
+
 /**
- * A statement with its signature cut off: from the last user link before its last timestamp, when that link sits
- * within 400 characters of it. A link further back is something the closer cited, and stays.
+ * A statement with its signature cut off: from the first user link of the signature before its last timestamp,
+ * when the signature starts within 400 characters of it. The signature's links run together, joined only by spaces,
+ * brackets and separators, so "[[User:A|A]] ([[User talk:A|talk]])" goes whole. A link further back is something the
+ * closer cited, and stays. A statement with no timestamp has no signature to cut, and comes back as it is.
  */
 export function withoutSignature(statement: string): string {
-  const stamps = [...statement.matchAll(TIMESTAMP)];
-  const last = stamps.at(-1);
-  const upTo = last?.index ?? statement.length;
+  const last = [...statement.matchAll(TIMESTAMP)].at(-1);
+  if (last?.index === undefined) return statement;
+  const upTo = last.index;
   const links = [...statement.slice(0, upTo).matchAll(USER_LINK)];
-  const sig = links.at(-1);
-  const cutAt = sig?.index !== undefined && upTo - sig.index < 400 ? sig.index : upTo;
-  return statement.slice(0, cutAt);
+  let k = links.length - 1;
+  if (k < 0 || upTo - (links[k].index ?? 0) >= 400) return statement.slice(0, upTo);
+  while (k > 0) {
+    const prev = links[k - 1];
+    const gap = statement.slice((prev.index ?? 0) + prev[0].length, links[k].index);
+    if (!SIGNATURE_GLUE.test(gap) || upTo - (prev.index ?? 0) >= 400) break;
+    k--;
+  }
+  return statement.slice(0, links[k].index);
 }
 
 /** Markup taken out, inline quotes kept as their words, bold marked ⟦…⟧ so the decision can be found. */

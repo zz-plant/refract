@@ -1443,8 +1443,10 @@ function withoutFileEmbeds(wikitext: string): string;
 
 ### withoutSignature
 
-A statement with its signature cut off: from the last user link before its last timestamp, when that link sits
-within 400 characters of it. A link further back is something the closer cited, and stays.
+A statement with its signature cut off: from the first user link of the signature before its last timestamp,
+when the signature starts within 400 characters of it. The signature's links run together, joined only by spaces,
+brackets and separators, so "[[User:A|A]] ([[User talk:A|talk]])" goes whole. A link further back is something the
+closer cited, and stays. A statement with no timestamp has no signature to cut, and comes back as it is.
 
 ```ts
 function withoutSignature(statement: string): string;
