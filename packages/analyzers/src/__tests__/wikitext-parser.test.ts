@@ -736,6 +736,18 @@ describe("stripLead on early and template-heavy leads", () => {
     ).toBe("Nazism, the common name, is an ideology.");
   });
 
+  it("keeps the space before a bracket that follows an emptied one", () => {
+    // ar Pluto read "بلوتو(الرموز: …)" with the space between the two brackets gone.
+    expect(stripLead("'''بلوتو''' ({{اللغة|la|Pluto}}) ([[رمز فلكي|الرموز]]: ♇) هو كوكب قزم.")).toBe(
+      "بلوتو (الرموز: ♇) هو كوكب قزم.",
+    );
+    expect(
+      stripLead("'''Pluto''' ({{IPA|ˈpluːtoʊ}}) (minor-planet designation: 134340 Pluto) is a dwarf planet."),
+    ).toBe("Pluto (minor-planet designation: 134340 Pluto) is a dwarf planet.");
+    expect(stripLead("'''X''' ({{IPA|x}}) \"the letter\" is a letter.")).toBe('X "the letter" is a letter.');
+    expect(stripLead("'''X''' ({{IPA|x}}). It is a letter.")).toBe("X. It is a letter.");
+  });
+
   it("drops the separator a removed template leaves at a bracket's end, and keeps the rest", () => {
     expect(stripLead("'''Eswatini''' ({{IPAc-en|ˌ|ɛ|s|w|ɑː|ˈ|t|iː|n|i}}; Swazi: Umbuso weSwatini) is a country.")).toBe(
       "Eswatini (Swazi: Umbuso weSwatini) is a country.",
