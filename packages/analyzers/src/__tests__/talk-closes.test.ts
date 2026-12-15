@@ -56,6 +56,14 @@ describe("closingBox", () => {
     expect(closingBox(side)).toBeNull();
   });
 
+  it("skips a closing box hidden in a comment", () => {
+    const section =
+      "<!-- {{atop|Old draft decision}} -->\n{{atop|Consensus to keep. [[User:Quillmoss|Q]] 10:00, 3 March 2021 (UTC)}}\nWhat should the lead say?";
+    const box = closingBox(section);
+    expect(box?.statement).toMatch(/^Consensus to keep\./);
+    expect(openingQuestion(section, box).trim()).toBe("What should the lead say?");
+  });
+
   it("a box whose braces never close is none", () => {
     expect(closingBox("{{atop|unfinished")).toBeNull();
   });
@@ -142,5 +150,17 @@ describe("withoutSignature", () => {
 
   it("leaves a statement with no signature as it is", () => {
     expect(withoutSignature("Consensus to keep.")).toBe("Consensus to keep.");
+  });
+
+  it("cuts a signature with a user link and a talk link whole", () => {
+    const s =
+      "There is consensus to keep the wording. [[User:Quillmoss|Quillmoss]] ([[User talk:Quillmoss|talk]]) 10:00, 3 March 2021 (UTC)";
+    expect(withoutSignature(s).trim()).toBe("There is consensus to keep the wording.");
+    expect(closingExcerpt(s)?.text).toBe("There is consensus to keep the wording.");
+  });
+
+  it("with no timestamp, cuts nothing, even after a user link", () => {
+    const s = "Per [[User:Fernwick|Fernwick]], there is consensus to keep the wording.";
+    expect(withoutSignature(s)).toBe(s);
   });
 });
