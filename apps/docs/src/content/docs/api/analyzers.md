@@ -887,6 +887,18 @@ or absorption that happened without a substantive response.
 function isDriftTerminal(state: TerminalState, substantiveResponsePresent: boolean): boolean;
 ```
 
+### leadParagraphs
+
+The lead's paragraphs as a reader sees them, each on one line, with list, indent and table lines
+kept as lines of their own. A single line break inside a paragraph renders as a space, and early
+pages wrapped their prose at about 40 characters, so reading line by line cut Anarchism's 2003
+opening to "Anarchism is a generic name given". Italic-only lines (captions, hatnotes) are left
+out before the lines are joined, so one is never read into the sentence after it.
+
+```ts
+function leadParagraphs(wikitext: string): string[];
+```
+
 ### locateChange
 
 The first of `candidates` for which `isNew` holds: the edit that introduced
