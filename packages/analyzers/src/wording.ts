@@ -441,14 +441,50 @@ export function definitionalSentence(wikitext: string, title: string, options: D
   const lang = options.lang ?? "en";
   const subject = subjectOf(title);
   const copula = copulaPattern(options);
-  for (const line of stripLead(wikitext).split("\n")) {
-    const prose = line.replace(/\s+/g, " ").trim();
+  for (const prose of leadParagraphs(wikitext)) {
     if (!LETTER_OR_DIGIT.test(prose) || /^[:*#;|!{]/.test(prose)) continue;
     for (const sentence of sentences(prose, lang)) {
       if (splitDefinition(sentence, subject, copula, lang, options.also)) return sentence;
     }
   }
   return null;
+}
+
+/**
+ * Lines that are one italic span, such as an old image caption ("''This photo of Pluto, taken with the
+ * Hubble Space Telescope, is currently our best view…''") or a plain-text hatnote. An opening sentence
+ * never is: it leads with the bold subject. A line with italics inside ("''Moby-Dick'' is a novel…
+ * ''The Whale''") stays.
+ */
+const ITALIC_LINE = /^[ \t]*''(?!')(?:(?!'').)*''[ \t]*\r?$/gm;
+
+/**
+ * The lead's paragraphs as a reader sees them, each on one line, with list, indent and table lines
+ * kept as lines of their own. A single line break inside a paragraph renders as a space, and early
+ * pages wrapped their prose at about 40 characters, so reading line by line cut Anarchism's 2003
+ * opening to "Anarchism is a generic name given". Italic-only lines (captions, hatnotes) are left
+ * out before the lines are joined, so one is never read into the sentence after it.
+ */
+export function leadParagraphs(wikitext: string): string[] {
+  const out: string[] = [];
+  let paragraph: string[] = [];
+  const flush = () => {
+    if (paragraph.length > 0) out.push(paragraph.join(" "));
+    paragraph = [];
+  };
+  for (const raw of stripLead(wikitext.replace(ITALIC_LINE, "")).split("\n")) {
+    const line = raw.replace(/\s+/g, " ").trim();
+    if (!line) {
+      flush();
+    } else if (/^[:*#;|!{]/.test(line)) {
+      flush();
+      out.push(line);
+    } else {
+      paragraph.push(line);
+    }
+  }
+  flush();
+  return out;
 }
 
 /** A word without the hyphens and apostrophes at its ends; those inside it stay. */
