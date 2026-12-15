@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.2 (2026-12-15)
+
+Publishes `@refract-org/analyzers` 0.10.2 and `@refract-org/mcp` 0.1.12 (for the new range) with the CLI.
+
+### Fixed
+- **A bracket that held only emptied brackets and templates goes too** (`@refract-org/analyzers`). Emptying ran once, on innermost brackets, so Arabic Turkey's "التُّرْكِيَّةُ (({{اللغة|tr|…}}) {{صوت|…}}) هي" read "التُّرْكِيَّةُ ( ) هي". An emptied bracket now leaves a mark that the bracket around it counts as empty, and the cleanup repeats until nothing changes; two emptied brackets before a comma no longer leave a space before it.
+
 ## 0.13.1 (2026-12-15)
 
 Publishes `@refract-org/analyzers` 0.10.1 and `@refract-org/mcp` 0.1.11 (for the new range) with the CLI.

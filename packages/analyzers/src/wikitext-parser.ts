@@ -649,6 +649,11 @@ const INNERMOST_BRACKET = /\(([^()]*)\)/g;
 const ONLY_SEPARATORS = new RegExp(`^[\\s,;${TEMPLATE_MARK}]*$`);
 // What follows a word with no space before it: punctuation, closing brackets and line ends.
 const CLOSES_UP = /[\s,.;:!?)\]}،؛。、，]/u;
+// Text ending in a space, or in a space or opening bracket, before any marks a removed bracket left.
+const SPACE_BEFORE = new RegExp(`[ \\t]${TEMPLATE_MARK}*$`);
+// The space at the end of text, before any marks a removed bracket left, so a second removal can take it back.
+const TRAILING_SPACE = new RegExp(`[ \\t]+(${TEMPLATE_MARK}*)$`);
+const NO_SPACE_AFTER = new RegExp(`[\\s([]${TEMPLATE_MARK}*$`);
 const LEADING_EMPTIED = new RegExp(`^[ \\t${TEMPLATE_MARK}]*${TEMPLATE_MARK}[ \\t${TEMPLATE_MARK}]*[,;][ \\t]*`);
 const TRAILING_EMPTIED = new RegExp(`[ \\t]*[,;][ \\t${TEMPLATE_MARK}]*${TEMPLATE_MARK}[ \\t${TEMPLATE_MARK}]*$`);
 
@@ -661,6 +666,17 @@ const TRAILING_EMPTIED = new RegExp(`[ \\t]*[,;][ \\t${TEMPLATE_MARK}]*${TEMPLAT
  */
 function withoutEmptiedBrackets(text: string): string {
   if (!text.includes(TEMPLATE_MARK)) return text;
+  // An emptied bracket leaves a mark in its place, so a bracket around it that held nothing else empties in
+  // the next pass: "(({{lang|tr|…}}) {{audio|…}})" goes whole, where one pass left "( )".
+  for (let pass = 0; pass < 8; pass++) {
+    const next = emptyBracketsOnce(text);
+    if (next === text) break;
+    text = next;
+  }
+  return text.replaceAll(TEMPLATE_MARK, "");
+}
+
+function emptyBracketsOnce(text: string): string {
   let out = "";
   let at = 0;
   for (const match of text.matchAll(INNERMOST_BRACKET)) {
@@ -670,18 +686,19 @@ function withoutEmptiedBrackets(text: string): string {
     out += text.slice(at, start);
     at = start + match[0].length;
     if (ONLY_SEPARATORS.test(inner)) {
-      const spaced = /[ \t]$/.test(out) || text[at] === " " || text[at] === "\t";
-      out = out.replace(/[ \t]+$/, "");
+      const spaced = SPACE_BEFORE.test(out) || text[at] === " " || text[at] === "\t";
+      out = out.replace(TRAILING_SPACE, "$1");
       while (text[at] === " " || text[at] === "\t") at++;
       // Keep one space where the bracket stood between spaces, unless what follows sits against the word
-      // before it: "Fascism () is" reads "Fascism is", "Pluto () (symbol: ♇)" reads "Pluto (symbol: ♇)",
-      // and "Nazism ( ; ), the" reads "Nazism, the".
-      if (spaced && out && !/\s$/.test(out) && at < text.length && !CLOSES_UP.test(text[at])) out += " ";
+      // before it or the bracket opened another: "Fascism () is" reads "Fascism is", "Pluto () (symbol: ♇)"
+      // reads "Pluto (symbol: ♇)", and "Nazism ( ; ), the" reads "Nazism, the".
+      if (spaced && out && !NO_SPACE_AFTER.test(out) && at < text.length && !CLOSES_UP.test(text[at])) out += " ";
+      out += TEMPLATE_MARK;
     } else {
       out += `(${inner.replace(LEADING_EMPTIED, "").replace(TRAILING_EMPTIED, "")})`;
     }
   }
-  return (out + text.slice(at)).replaceAll(TEMPLATE_MARK, "");
+  return out + text.slice(at);
 }
 
 /**
