@@ -748,6 +748,17 @@ describe("stripLead on early and template-heavy leads", () => {
     expect(stripLead("'''X''' ({{IPA|x}}). It is a letter.")).toBe("X. It is a letter.");
   });
 
+  it("drops a bracket that held only emptied brackets and templates", () => {
+    // ar Turkey read "التُّرْكِيَّةُ ( ) هي" once the inner bracket and the audio template had gone.
+    expect(
+      stripLead("'''تركيا''' (({{اللغة|tr|Türkiye Cumhuriyeti}}) {{صوت|Tur-Türkiye Cumhuriyeti.ogg|استمع}}) هي دولة."),
+    ).toBe("تركيا هي دولة.");
+    expect(stripLead("'''X''' (({{lang|tr|Xa}}) ({{IPA|x}})) is a letter.")).toBe("X is a letter.");
+    expect(stripLead("'''X''' (({{lang|tr|Xa}}); Latin: Xus) is a letter.")).toBe("X (Latin: Xus) is a letter.");
+    // Two emptied brackets before a comma take back the space the first left: ar Zionism.
+    expect(stripLead("'''X''' ({{lang|he|Ξ}}) ({{lang|en|X}}), a letter.")).toBe("X, a letter.");
+  });
+
   it("drops the separator a removed template leaves at a bracket's end, and keeps the rest", () => {
     expect(stripLead("'''Eswatini''' ({{IPAc-en|ˌ|ɛ|s|w|ɑː|ˈ|t|iː|n|i}}; Swazi: Umbuso weSwatini) is a country.")).toBe(
       "Eswatini (Swazi: Umbuso weSwatini) is a country.",
