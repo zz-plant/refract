@@ -26,11 +26,11 @@ as this tree. `publish.yml` publishes in the order the script prints.
 | Package | In this tree | On npm (2026-12-08) | Downstream consumers |
 |---|---|---|---|
 | `@refract-org/evidence-graph` | 0.5.9 | 0.5.9 | every package; NextConsensus; ism.wiki; `apps/ui` (types only, from this tree) |
-| `@refract-org/ingestion` | 0.7.1 | 0.7.1 | mcp, cli; NextConsensus; ism.wiki |
-| `@refract-org/analyzers` | 0.9.1 | 0.9.1 | mcp, cli; NextConsensus; ism.wiki |
-| `@refract-org/mcp` | 0.1.9 | 0.1.9 | cli |
+| `@refract-org/ingestion` | 0.8.0 | 0.7.1 | mcp, cli; NextConsensus; ism.wiki |
+| `@refract-org/analyzers` | 0.10.0 | 0.9.1 | mcp, cli; NextConsensus; ism.wiki |
+| `@refract-org/mcp` | 0.1.10 | 0.1.9 | cli |
 | `@refract-org/eval` | 0.2.4 | 0.2.4 | cli (optional) |
-| `@refract-org/cli` | 0.12.2 | 0.12.2 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
+| `@refract-org/cli` | 0.13.0 | 0.12.2 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
 | `@refract-org/persistence` | 0.1.1 | private | cli `--cache` from a source checkout |
 
 The npm column is what the registry served on that date, after 0.12.2 was

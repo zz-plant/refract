@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 (2026-12-15)
+
+Publishes `@refract-org/analyzers` 0.10.0, `@refract-org/ingestion` 0.8.0 and `@refract-org/mcp` 0.1.10 (for the new ranges) with the CLI; evidence-graph and eval are unchanged. Analyzers and ingestion move a minor version because they add exports; on 0.x, a `^0.9.1` range does not take 0.10.0, so a pinned or caret consumer moves its range to reach it.
 
 ### Added
 - **How a talk-page discussion was closed, read from the talk page's wikitext: `talkSection`, `closingBox`, `signatureDate`, `openingQuestion`, `withoutSignature` and `closingExcerpt`** (`@refract-org/analyzers`). `talkSection` gives the text under a heading. `closingBox` finds the box a closer puts at the top of a closed discussion ({{closed rfc top}}, {{archive top}}, {{atop}} and the like) above its first signature, and its closing statement; a box further down, around a side thread, is not the close, and neither is one inside an HTML comment. `signatureDate` dates a text by its last signature, `openingQuestion` gives the words the discussion opened with, up to the first signature. `closingExcerpt` quotes a closing statement's bold sentences, else the last that names a consensus, else the first, at most 50 words, with the signature cut off (`withoutSignature`: its user, talk and contributions links go together, and a statement with no timestamp keeps all its text); a sentence that holds a name from the text's signatures, user links or pings is dropped rather than changed, so an excerpt never names an editor. English Wikipedia's signature format. Moved from ism.wiki, where it reads how requests for comment on an article's lead were closed; which discussions count stays with the caller.
