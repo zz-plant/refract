@@ -647,6 +647,8 @@ const TEMPLATE_MARK = "\u0003";
 const INNERMOST_BRACKET = /\(([^()]*)\)/g;
 // Built from TEMPLATE_MARK, as HEADING_MARKS is from HEADING_MARK, so no control character is written in a pattern.
 const ONLY_SEPARATORS = new RegExp(`^[\\s,;${TEMPLATE_MARK}]*$`);
+// What follows a word with no space before it: punctuation, closing brackets and line ends.
+const CLOSES_UP = /[\s,.;:!?)\]}،؛。、，]/u;
 const LEADING_EMPTIED = new RegExp(`^[ \\t${TEMPLATE_MARK}]*${TEMPLATE_MARK}[ \\t${TEMPLATE_MARK}]*[,;][ \\t]*`);
 const TRAILING_EMPTIED = new RegExp(`[ \\t]*[,;][ \\t${TEMPLATE_MARK}]*${TEMPLATE_MARK}[ \\t${TEMPLATE_MARK}]*$`);
 
@@ -668,10 +670,13 @@ function withoutEmptiedBrackets(text: string): string {
     out += text.slice(at, start);
     at = start + match[0].length;
     if (ONLY_SEPARATORS.test(inner)) {
-      out = out.trimEnd();
-      // Keep the space between two words the bracket stood between: "Fascism () is" reads "Fascism is".
-      if (out && /^\s*[\p{L}\p{N}]/u.test(text.slice(at))) out += " ";
-      while (text[at] === " ") at++;
+      const spaced = /[ \t]$/.test(out) || text[at] === " " || text[at] === "\t";
+      out = out.replace(/[ \t]+$/, "");
+      while (text[at] === " " || text[at] === "\t") at++;
+      // Keep one space where the bracket stood between spaces, unless what follows sits against the word
+      // before it: "Fascism () is" reads "Fascism is", "Pluto () (symbol: ♇)" reads "Pluto (symbol: ♇)",
+      // and "Nazism ( ; ), the" reads "Nazism, the".
+      if (spaced && out && !/\s$/.test(out) && at < text.length && !CLOSES_UP.test(text[at])) out += " ";
     } else {
       out += `(${inner.replace(LEADING_EMPTIED, "").replace(TRAILING_EMPTIED, "")})`;
     }

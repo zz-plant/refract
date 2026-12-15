@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.1 (2026-12-15)
+
+Publishes `@refract-org/analyzers` 0.10.1 and `@refract-org/mcp` 0.1.11 (for the new range) with the CLI.
+
+### Fixed
+- **A bracket after an emptied one keeps the space before it** (`@refract-org/analyzers`). 0.10.0 dropped the space whenever what followed an emptied bracket was not a letter, so Arabic Pluto's "'''بلوتو''' ({{اللغة|la|Pluto}}) ([[رمز فلكي|الرموز]]: …)" read "بلوتو(الرموز: …)". The space now stays unless punctuation, a closing bracket or a line end follows; a line break before an emptied bracket is no longer joined into the line above.
+
 ## 0.13.0 (2026-12-15)
 
 Publishes `@refract-org/analyzers` 0.10.0, `@refract-org/ingestion` 0.8.0 and `@refract-org/mcp` 0.1.10 (for the new ranges) with the CLI; evidence-graph and eval are unchanged. Analyzers and ingestion move a minor version because they add exports; on 0.x, a `^0.9.1` range does not take 0.10.0, so a pinned or caret consumer moves its range to reach it.
