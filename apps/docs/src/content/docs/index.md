@@ -34,7 +34,7 @@ Rows are excerpts and skip the edits between them. [Open the captured events in 
 Follow that sentence yourself (Node.js 20+ and network access). This prints it from each of the 43 revisions:
 
 ```bash
-npx @refract-org/cli@0.13.2 claim "Pluto" --text "ninth and smallest" --from 71593043 --to 71601937
+npx @refract-org/cli@0.14.0 claim "Pluto" --text "ninth and smallest" --from 71593043 --to 71601937
 ```
 
 ## What you receive
