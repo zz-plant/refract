@@ -1,6 +1,6 @@
 # How Refract Relates to ism.wiki
 
-Refract derives deterministic observations from public revision histories. `ism.wiki` is a public application built downstream of Refract that tracks how contested concepts, definitions, and editorial histories evolve across Wikipedia editions. Together with [NextConsensus](./refract-and-nextconsensus.md), it demonstrates how both public and commercial applications compose on top of Refract's domain-neutral engine.
+Refract derives deterministic observations from public revision histories. `ism.wiki` is a public application built downstream of Refract: a dated, citable record of how Wikipedia defines things, free for anyone to question. It dates every lasting wording of an article's first sentence to the edit that made it, so anyone can question a definition without an expert's time or access. Together with [NextConsensus](./refract-and-nextconsensus.md), it demonstrates how both public and commercial applications compose on top of Refract's domain-neutral engine.
 
 ## The Split
 
