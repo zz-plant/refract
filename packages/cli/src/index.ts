@@ -33,6 +33,7 @@ import { runVisualize } from "./commands/visualize.js";
 import { runWatch } from "./commands/watch.js";
 import { INFERENCE_BOUNDARIES, OpenAICompatibleProvider } from "./inference-provider.js";
 import { bold, cyan, dim, formatEvent, gray, green, heading, red, success } from "./render.js";
+import { progressFormatFrom, type RunObservation, startRunObservation } from "./run-observer.js";
 import { REFRACT_VERSION } from "./version.js";
 
 function withGlobal(cmd: Command, includeCacheDir = true): Command {
@@ -115,6 +116,48 @@ export function requestsPerMinuteFrom(given: string | undefined): number | undef
 
 const DOCS_URL = "https://zz-plant.github.io/refract/";
 
+/** The arguments the current `cli()` call was given, for the run receipt. */
+let runArgs: readonly string[] = [];
+/** The run being observed, when --progress, --progress-file or --receipt asked for it. */
+let observation: RunObservation | undefined;
+let observationHandlersInstalled = false;
+
+/** The value given by a flag or else an environment variable, with an empty string read as unset. */
+function flagOrEnv(flag: string | undefined, env: string | undefined): string | undefined {
+  const value = flag ?? env;
+  return value === undefined || value.trim() === "" ? undefined : value;
+}
+
+/**
+ * Ends the observed run however the process ends: a signal is recorded as an interruption, then
+ * the process exits as it would have (130 for SIGINT, 143 for SIGTERM), and the `exit` handler
+ * writes the final receipt. Installed only once a run is observed, so Ctrl-C is untouched
+ * otherwise.
+ */
+function installObservationHandlers(): void {
+  if (observationHandlersInstalled) return;
+  observationHandlersInstalled = true;
+  process.on("exit", (code) => observation?.finish(code));
+  for (const [signal, code] of [
+    ["SIGINT", 130],
+    ["SIGTERM", 143],
+  ] as const) {
+    process.on(signal, () => {
+      observation?.interrupt(signal);
+      process.exit(code);
+    });
+  }
+}
+
+function startObservation(command: Command, opts: { progress?: string; progressFile?: string; receipt?: string }) {
+  const progress = progressFormatFrom(flagOrEnv(opts.progress, process.env.REFRACT_PROGRESS));
+  const progressFile = flagOrEnv(opts.progressFile, process.env.REFRACT_PROGRESS_FILE);
+  const receipt = flagOrEnv(opts.receipt, process.env.REFRACT_RECEIPT);
+  if (!progress && !progressFile && !receipt) return;
+  observation = startRunObservation({ command: command.name(), argv: runArgs, progress, progressFile, receipt });
+  installObservationHandlers();
+}
+
 export const program = new Command();
 
 program
@@ -129,13 +172,26 @@ program
     "--requests-per-minute <n>",
     "requests a minute to Wikimedia's wikis, for an account allowed more than the default 180 (or REFRACT_REQUESTS_PER_MINUTE)",
   )
+  .option("--progress <format>", "print each step on stderr as it happens: text or ndjson (or REFRACT_PROGRESS)")
+  .option("--progress-file <path>", "append each step to this file as NDJSON (or REFRACT_PROGRESS_FILE)")
+  .option(
+    "--receipt <path>",
+    "write a run receipt: start, end, how far it got, why it stopped, API calls; a directory gets one file per run (or REFRACT_RECEIPT)",
+  )
   .hook("preAction", (_program, command) => {
-    const opts = command.optsWithGlobals() as { userAgent?: string; requestsPerMinute?: string };
+    const opts = command.optsWithGlobals() as {
+      userAgent?: string;
+      requestsPerMinute?: string;
+      progress?: string;
+      progressFile?: string;
+      receipt?: string;
+    };
     setDefaultUserAgent(cliUserAgent(opts.userAgent ?? process.env.REFRACT_USER_AGENT));
     setDefaultClientCredentials(clientCredentialsFromEnv());
     setWikimediaRequestsPerMinute(
       requestsPerMinuteFrom(opts.requestsPerMinute ?? process.env.REFRACT_REQUESTS_PER_MINUTE),
     );
+    startObservation(command, opts);
   })
   .addHelpCommand("help [command]", "show help for a specific command")
   .addHelpText(
@@ -781,6 +837,7 @@ cronCmd.action(async (pagesFile, opts) => {
     extractAuth(opts),
   );
   if (result.totalNewEvents > 0) {
+    observation?.expectExit(1, `${result.totalNewEvents} new events`);
     process.exit(1);
   }
 });
@@ -1008,5 +1065,13 @@ export async function cli(args: string[]): Promise<void> {
     program.outputHelp();
     return;
   }
-  await program.parseAsync(args, { from: "user" });
+  runArgs = args;
+  try {
+    await program.parseAsync(args, { from: "user" });
+  } catch (err) {
+    // The receipt is written as the process exits, by the handler above; this gives it the reason.
+    observation?.fail(err);
+    throw err;
+  }
+  observation?.finish(Number(process.exitCode ?? 0));
 }

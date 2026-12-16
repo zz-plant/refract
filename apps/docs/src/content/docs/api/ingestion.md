@@ -70,6 +70,14 @@ plain text; anything else, `.wiki` included, is read as wikitext, unchanged.
 function documentFormatOf(path: string): DocumentFormat;
 ```
 
+### emitRunEvent
+
+Stamps `event` with the time and passes it to every listener.
+
+```ts
+function emitRunEvent(event: RunEventBody): void;
+```
+
 ### fetchWikidataEntity
 
 The entity `qid` as Wikidata serves it now, or as it stood at `revisionId`
@@ -124,6 +132,14 @@ A number for `options` is the window in hours.
 function findRevertedStates(metadata: readonly RevisionMetadata[], options?: number | RevertedStateOptions): Set<number>;
 ```
 
+### hasRunEventListeners
+
+Whether anything is listening, so a caller can skip building an event nobody reads.
+
+```ts
+function hasRunEventListeners(): boolean;
+```
+
 ### isIpAddress
 
 Whether a revision's user is an IP address: dotted IPv4, or IPv6, which a username cannot be, since it cannot contain ":".
@@ -163,6 +179,15 @@ A document's text in the form the analyzers read. Wikitext and plain text keep t
 
 ```ts
 function normalizeDocument(content: string, format: DocumentFormat): string;
+```
+
+### onRunEvent
+
+Calls `listener` with every run event emitted from now on, in this process, until the returned
+function is called. A listener that throws is skipped for that event; it never stops the run.
+
+```ts
+function onRunEvent(listener: RunEventListener): () => void;
 ```
 
 ### parseWikidataEntity
@@ -640,7 +665,8 @@ class RateLimiter {
     private budget?;
     private nextSlot;
     constructor(minDelayMs?: number, budget?: MinuteBudget | undefined);
-    acquire(): Promise<void>;
+    /** Waits for the next free slot and resolves with how long that took, in milliseconds. */
+    acquire(): Promise<number>;
     private sleep;
 }
 ```
@@ -1170,6 +1196,99 @@ interface RevisionOptions {
 interface RevisionSource {
     revisions(pageTitle: string, options?: RevisionOptions): AsyncIterable<Revision>;
 }
+```
+
+### RunEvent
+
+A run event with the time it was emitted, as an ISO string.
+
+```ts
+type RunEvent = RunEventBody & {
+    at: string;
+};
+```
+
+### RunEventBody
+
+What a run is doing, as it happens: each request sent to a wiki, each batch of revisions that
+arrives, each retry and its wait, each page started and finished. Nothing is emitted to anyone
+until a listener subscribes, so a library caller that never calls `onRunEvent` pays one array
+check per request and sees no change in output.
+
+The CLI turns these into `--progress` lines, an NDJSON `--progress-file` and a `--receipt`;
+the MCP server turns them into `notifications/progress` for a tool call that asked for them.
+
+```ts
+type RunEventBody = 
+/** A command began. `pages` is how many it was given, when it was given a list. */
+{
+    type: "run_start";
+    command: string;
+    pages?: number;
+}
+/** A command ended. `status` is `ok` for exit code 0. */
+ | {
+    type: "run_end";
+    command: string;
+    status: "ok" | "failed" | "interrupted";
+    exitCode: number;
+    reason?: string;
+}
+/** A request went to a wiki. `queuedMs` is how long it waited for a slot under the rate limit. */
+ | {
+    type: "request";
+    host: string;
+    queuedMs: number;
+}
+/**
+ * A request is being sent again. `reason` is what came back: `status 429`, `API error maxlag`,
+ * or the network failure. `waitMs` is the wait before the next attempt.
+ */
+ | {
+    type: "retry";
+    host: string;
+    attempt: number;
+    maxAttempts: number;
+    reason: string;
+    waitMs: number;
+}
+/** A batch of revisions arrived for `page`: `fetched` in this batch, `total` so far. */
+ | {
+    type: "revisions";
+    page: string;
+    fetched: number;
+    total: number;
+    more: boolean;
+}
+/** Revisions for `page` were read from the local cache instead of the wiki. */
+ | {
+    type: "cache_hit";
+    page: string;
+    revisions: number;
+}
+/** The cache was asked for `page` and could not serve the range, so the wiki was read. */
+ | {
+    type: "cache_miss";
+    page: string;
+} | {
+    type: "page_start";
+    page: string;
+} | {
+    type: "page_done";
+    page: string;
+    revisions?: number;
+    events?: number;
+} | {
+    type: "page_error";
+    page: string;
+    error: string;
+};
+```
+
+### RunEventListener
+
+```ts
+type RunEventListener = (event: RunEvent) => void;
 ```
 
 ### SelectLongitudinalOptions

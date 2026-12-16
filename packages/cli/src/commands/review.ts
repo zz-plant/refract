@@ -6,7 +6,7 @@ import { annotateEvents, buildRevisionEvents } from "@refract-org/analyzers";
 import type { EvidenceEvent, Revision } from "@refract-org/evidence-graph";
 import { createEventIdentity } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
-import { MediaWikiClient } from "@refract-org/ingestion";
+import { emitRunEvent, MediaWikiClient } from "@refract-org/ingestion";
 import type { HistoryCoverage } from "../coverage.js";
 import { contiguousRevisionGroups, describeCoverage, formatCoverage } from "../coverage.js";
 import { onboardingPageTitle, onboardingRevisions } from "../onboarding-sample.js";
@@ -168,6 +168,7 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
           inputRevisions: [],
           entries: [],
         };
+        emitRunEvent({ type: "page_start", page: title });
         try {
           const client = new MediaWikiClient({ apiUrl: source.apiUrl, auth: options.auth });
           const sample = onboardingRevisions.map((r) => ({ ...r, parentId: r.revId - 1, contentAvailable: true }));
@@ -254,9 +255,16 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
           };
           if (!prior || JSON.stringify(prior) !== JSON.stringify(next)) stateChanged = true;
           state.sources[source.key] = next;
+          emitRunEvent({
+            type: "page_done",
+            page: title,
+            revisions: page.inputRevisions.length,
+            events: page.entries.length,
+          });
         } catch (error) {
           page.status = "error";
           page.error = (error as Error).message;
+          emitRunEvent({ type: "page_error", page: title, error: page.error });
         }
         pages.push(page);
       }

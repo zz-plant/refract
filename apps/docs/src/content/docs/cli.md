@@ -633,6 +633,9 @@ Without `--user-agent` or `REFRACT_USER_AGENT` (0.11.0+) it sends Refract's own 
 every other unnamed copy does. Printable ASCII only.
 
 | `--requests-per-minute <n>` | Requests a minute to Wikimedia's wikis, on every command (default 180). Also read from `REFRACT_REQUESTS_PER_MINUTE`; the flag wins |
+| `--progress <format>` | Print each step on stderr as it happens, on every command: `text` or `ndjson`. Also read from `REFRACT_PROGRESS`. See [Watching a run](#watching-a-run) |
+| `--progress-file <path>` | Append each step to this file as NDJSON. Also read from `REFRACT_PROGRESS_FILE` |
+| `--receipt <path>` | Write a run receipt to this file, or one file per run into this directory. Also read from `REFRACT_RECEIPT` |
 
 To sign in to a wiki with an OAuth 2 consumer, set `REFRACT_WIKI_CLIENT_ID` and
 `REFRACT_WIKI_CLIENT_SECRET` (0.11.0+). Refract trades them for a short-lived access
@@ -644,6 +647,87 @@ Client-credential headers (`X-OAuth-Client-Id`, `X-OAuth-Client-Secret`) come fr
 (0.5.17+). Up to 0.5.7 they were read from `OAUTH_CLIENT_ID` and
 `OAUTH_CLIENT_SECRET` and sent to whatever wiki was queried, Wikipedia included; do
 not set those names for Refract.
+
+## Watching a run
+
+A long reconstruction or a scheduled job can go quiet for many reasons: a rate limit, a
+page with a long history, a wiki that keeps refusing requests, or a run that never
+started. Three options, on every command, make that visible. All three leave stdout as it
+was, so `--json` output is unchanged.
+
+`--progress text` prints a line on stderr for each step as it happens:
+
+```
+refract: started cron
+refract: Bitcoin: started
+refract: Bitcoin: +50 revisions (50 so far, more to fetch)
+refract: waited 2.4s for a request slot under the rate limit (en.wikipedia.org)
+refract: Bitcoin: +12 revisions (62 so far, done)
+refract: Bitcoin: done (62 revisions, 18 events)
+refract: finished cron in 14.2s (exit 0). 1 page, 62 revisions, 3 requests.
+```
+
+Retries keep the line they always printed (`refract: retrying request ...`). A request
+that went out on time gets no line of its own; it counts toward the totals.
+
+`--progress ndjson` prints the same steps as one JSON object per line, and
+`--progress-file <path>` appends them to a file, so they do not mix with other stderr
+output. Each line has `type`, `at` (ISO time) and `runId`, which is the same for every
+line of one run:
+
+| `type` | Fields | When |
+|---|---|---|
+| `run_start` | `command` | The command began |
+| `run_end` | `command`, `status` (`ok`, `failed`, `interrupted`), `exitCode`, `reason` | The command ended |
+| `page_start` | `page` | A page of a batch, `cron` or `review` began |
+| `page_done` | `page`, `revisions`, `events` | It finished; the counts where the command knows them |
+| `page_error` | `page`, `error` | It failed |
+| `request` | `host`, `queuedMs` | A request went to the wiki, after waiting `queuedMs` for a slot under the rate limit |
+| `retry` | `host`, `attempt`, `maxAttempts`, `reason`, `waitMs` | A request is being sent again |
+| `revisions` | `page`, `fetched`, `total`, `more` | A batch of revisions arrived |
+| `cache_hit`, `cache_miss` | `page`, `revisions` | `--cache` served the range, or could not |
+
+`--receipt <path>` writes a JSON record of the run. It is written when the run starts,
+rewritten as each page finishes, and written a last time when the run stops, whether it
+finished, failed, or was stopped by SIGINT or SIGTERM. Given a directory (one that exists,
+or a path ending in `/`), it writes one file per run, named by start time, command and
+run ID.
+
+```json
+{
+  "format": "refract-run-receipt/v1",
+  "runId": "3f2a9c1e",
+  "command": "cron",
+  "argv": ["cron", "pages.txt", "--receipt", "receipts/"],
+  "startedAt": "2026-12-16T06:00:00.120Z",
+  "updatedAt": "2026-12-16T06:00:14.310Z",
+  "endedAt": "2026-12-16T06:00:14.310Z",
+  "durationMs": 14190,
+  "status": "ok",
+  "exitCode": 1,
+  "stopReason": "completed",
+  "outcome": "2 new events",
+  "pages": { "started": 3, "done": 3, "failed": 0, "last": "Climate change" },
+  "revisionsFetched": 62,
+  "api": { "requests": 9, "retries": 1, "retryWaitMs": 5000, "queuedMs": 2400, "longQueues": 1, "cacheHits": 0, "cacheMisses": 0 },
+  "errors": []
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `status` | `running` while the run goes; then `ok`, `failed` or `interrupted` |
+| `stopReason` | `completed`, `nonzero_exit`, `error` (with `message`), or `signal` (with `message`) |
+| `outcome` | What an exit code that reports a result meant: `cron` exits 1 when it found new events, and its receipt still says `ok` |
+| `pages.last` | The page the run was on most recently |
+| `api.queuedMs`, `api.longQueues` | Time requests waited under the rate limit, and how many waited a second or more |
+| `errors` | The first 20 errors, with the page each came from |
+
+Credential values in `argv` (`--api-key`, `--api-password`) are written as `***`.
+
+A receipt still marked `running` long after its `updatedAt` is a run that died without
+saying so: killed, or the machine went down. No receipt at all, where a schedule expected
+one, is a run that never started.
 
 ## Analyzer options
 

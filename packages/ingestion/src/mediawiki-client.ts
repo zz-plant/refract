@@ -22,6 +22,7 @@ import type {
 } from "./index.js";
 import { protectionExpiry, protectionLevel, protectionReasonCategory } from "./protection-log.js";
 import { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
+import { emitRunEvent, hasRunEventListeners, hostOf } from "./run-events.js";
 import { defaultUserAgent, isWikimediaUrl, wikimediaBudget, wikimediaConcurrency } from "./wikimedia.js";
 
 const DEFAULT_API_URL = "https://en.wikipedia.org/w/api.php";
@@ -312,6 +313,8 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
     let rvcontinue: string | undefined;
 
     let pageInfo: PageInfo | null = null;
+    // Revisions already reported in a `revisions` event, so each event counts only its batch.
+    let reported = 0;
 
     while (true) {
       const params = new URLSearchParams({
@@ -364,6 +367,13 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
             revisions.push(this.mapRevision(rev, pageInfo));
           }
         }
+      }
+
+      const more = !!data.continue?.rvcontinue && !(options?.limit !== undefined && revisions.length >= options.limit);
+      if (hasRunEventListeners()) {
+        const total = options?.limit !== undefined ? Math.min(revisions.length, options.limit) : revisions.length;
+        emitRunEvent({ type: "revisions", page: pageTitle, fetched: total - reported, total, more });
+        reported = total;
       }
 
       if (data.continue?.rvcontinue) {
@@ -652,6 +662,14 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
         console.error(
           `refract: retrying request (attempt ${attempt + 1}/${MAX_ATTEMPTS}, API error ${code}, wait ${waitMs}ms)...`,
         );
+        emitRunEvent({
+          type: "retry",
+          host: hostOf(target),
+          attempt: attempt + 1,
+          maxAttempts: MAX_ATTEMPTS,
+          reason: `API error ${code}`,
+          waitMs,
+        });
         await this.sleep(waitMs);
         continue;
       }
@@ -664,7 +682,8 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
     for (let attempt = 0; attempt < retries; attempt++) {
       // Before the rate limiter, so the wait for a token is not a slot spent.
       const token = await this.grant?.accessToken();
-      await this.rateLimiter.acquire();
+      const queuedMs = await this.rateLimiter.acquire();
+      emitRunEvent({ type: "request", host: hostOf(url), queuedMs });
       const headers: Record<string, string> = {
         "User-Agent": this.userAgent,
         Accept: "application/json",
@@ -696,6 +715,14 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
           console.error(
             `refract: retrying request (attempt ${attempt + 2}/${retries}, ${describeFailure(err)}, wait ${waitMs}ms)...`,
           );
+          emitRunEvent({
+            type: "retry",
+            host: hostOf(url),
+            attempt: attempt + 2,
+            maxAttempts: retries,
+            reason: describeFailure(err),
+            waitMs,
+          });
           await this.sleep(waitMs);
           continue;
         }
@@ -721,6 +748,14 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
         console.error(
           `refract: retrying request (attempt ${attempt + 2}/${retries}, status ${response.status}, wait ${waitMs}ms)...`,
         );
+        emitRunEvent({
+          type: "retry",
+          host: hostOf(url),
+          attempt: attempt + 2,
+          maxAttempts: retries,
+          reason: `status ${response.status}`,
+          waitMs,
+        });
         await this.sleep(waitMs);
         continue;
       }

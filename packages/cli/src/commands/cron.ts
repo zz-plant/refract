@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { diffObservations } from "@refract-org/analyzers";
 import type { EvidenceEvent, ObservationReport } from "@refract-org/evidence-graph";
-import type { AuthConfig } from "@refract-org/ingestion";
+import { type AuthConfig, emitRunEvent } from "@refract-org/ingestion";
 import type { NotifyConfig } from "../notify.js";
 import { sendNotifications } from "../notify.js";
 import { buildObservationReport, runAnalyze } from "./analyze.js";
@@ -128,6 +128,7 @@ export async function runCron(
     }
 
     console.log(`  ${title}: observing since ${fromTimestamp ?? "beginning"}...`);
+    emitRunEvent({ type: "page_start", page: title });
 
     const { events, revisions } = await runAnalyze(
       title,
@@ -142,7 +143,11 @@ export async function runCron(
       auth,
       undefined,
       { recordObservation: false },
-    );
+    ).catch((err: unknown) => {
+      // A page that fails still ends the run, as before; the event says which page it was.
+      emitRunEvent({ type: "page_error", page: title, error: err instanceof Error ? err.message : String(err) });
+      throw err;
+    });
 
     const isFirstObservation = !hadPrior;
     // New is judged against everything seen before. Resolved is judged only
@@ -201,6 +206,7 @@ export async function runCron(
     } else {
       console.log(`    No changes`);
     }
+    emitRunEvent({ type: "page_done", page: title, revisions: revisions.length, events: events.length });
   }
 
   const result: CronResult = {
