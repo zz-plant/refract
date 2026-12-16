@@ -7,7 +7,7 @@ Refract's event output is newline-delimited JSON (NDJSON). [DuckDB](https://duck
 can query it directly with SQL — no loading step, no schema definition, no extensions
 needed.
 
-**Quick start**: Refract ships a [`refract-analytics.sql`](https://github.com/refract-org/refract/blob/main/examples/refract-analytics.sql) file with pre-built views.
+**Quick start**: Refract ships a [`refract-analytics.sql`](https://github.com/zz-plant/refract/blob/main/examples/refract-analytics.sql) file with pre-built views.
 The views read `events.jsonl` in the working directory, so export to that name first:
 
 ```bash

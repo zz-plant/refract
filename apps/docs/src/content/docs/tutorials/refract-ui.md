@@ -118,4 +118,4 @@ relationships between event types become visible at a glance.
 - [Complete end-to-end workflow](../complete-workflow.md) — analyze, export, query, visualize
 - [Track Wikipedia changes](wikipedia-history.md) — build a claim timeline
 - [Analytics with DuckDB](../analytics.md) — query the raw data
-- [Refract UI source](https://github.com/refract-org/refract/tree/main/apps/ui) — develop the viewer
+- [Refract UI source](https://github.com/zz-plant/refract/tree/main/apps/ui) — develop the viewer

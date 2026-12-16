@@ -98,7 +98,7 @@ const baselines = {
 
 Refract's event stream is purely mechanical. All interpretation happens downstream. Refract provides the deterministic record; the consumer provides the judgment.
 
-See [COMPATIBILITY.md](https://github.com/refract-org/refract/blob/main/COMPATIBILITY.md) for current external consumers (NextConsensus and `ism.wiki`) and the [single-adapter repository pattern](#repository-pattern) recommended for isolating package upgrades.
+See [COMPATIBILITY.md](https://github.com/zz-plant/refract/blob/main/COMPATIBILITY.md) for current external consumers (NextConsensus and `ism.wiki`) and the [single-adapter repository pattern](#repository-pattern) recommended for isolating package upgrades.
 
 ## What downstream systems build
 
@@ -122,9 +122,9 @@ Refract pairs naturally with these modern tools. The event stream is standard JS
 | Category | Technology | How they fit |
 |----------|-----------|-------------|
 | **Vector databases** | Pinecone, Weaviate, pgvector, Chroma | Store claim embeddings alongside stability metadata. Query: "find claims similar to X that are stable and well-sourced." |
-| **RAG frameworks** | LangChain, LlamaIndex, Vercel AI SDK | Use Refract's stability/contestation signals as retrieval filters or reranking features. A [LangChain document loader](https://github.com/refract-org/refract/blob/main/clients/python/src/refract_langchain.py) is available in the `refract-py` package. |
+| **RAG frameworks** | LangChain, LlamaIndex, Vercel AI SDK | Use Refract's stability/contestation signals as retrieval filters or reranking features. A [LangChain document loader](https://github.com/zz-plant/refract/blob/main/clients/python/src/refract_langchain.py) is available in the `refract-py` package. |
 | **AI coding agents** | Claude Code, Cline, Codex CLI, OpenClaw | Agents connect via Refract's built-in MCP server (`refract mcp`) to read claim histories, track changes, and cite provenance in their reasoning. |
-| **Python SDK** | `refract-py` ([source](https://github.com/refract-org/refract/tree/main/clients/python)) | Typed dataclasses, pandas DataFrame integration, `RefractError` handling. Install: `pip install "git+https://github.com/refract-org/refract.git#subdirectory=clients/python"` (not on PyPI; needs the Refract CLI on `PATH`). |
+| **Python SDK** | `refract-py` ([source](https://github.com/zz-plant/refract/tree/main/clients/python)) | Typed dataclasses, pandas DataFrame integration, `RefractError` handling. Install: `pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"` (not on PyPI; needs the Refract CLI on `PATH`). |
 | **MCP (Model Context Protocol)** | Any MCP client (Claude Desktop, VS Code, Cursor, ChatGPT) | `refract mcp` is a native MCP server exposing tools for analyze, claim, export, cron, and classify. AI agents use these tools to retrieve claim history directly. |
 | **Data lakes & query** | DuckDB, Apache Parquet, ClickHouse | Query `refract export --format ndjson` output with SQL. DuckDB can query JSONL files directly: `SELECT "eventType", count(*) FROM 'events.jsonl' GROUP BY "eventType";` |
 | **Streaming** | Apache Kafka, Redpanda, Cloudflare Queues | Feed event streams into real-time claim monitoring pipelines. Each `EvidenceEvent` is one message; key it by page title or `eventId`, since CLI events carry no `claimId`. |

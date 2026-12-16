@@ -44,7 +44,7 @@ In the full viewer toolbar, use **Embed: \<panel\> → Copy iframe** to copy a r
 To change the viewer, run it from a clone of the repository:
 
 ```bash
-git clone https://github.com/refract-org/refract
+git clone https://github.com/zz-plant/refract
 cd refract
 bun install
 cd apps/ui
@@ -98,4 +98,4 @@ Download filtered data as JSON, JSONL, or CSV using the toolbar buttons. Filters
 
 ## Source
 
-[Source: `apps/ui`](https://github.com/refract-org/refract/tree/main/apps/ui) · [Full tutorial](tutorials/refract-ui)
+[Source: `apps/ui`](https://github.com/zz-plant/refract/tree/main/apps/ui) · [Full tutorial](tutorials/refract-ui)

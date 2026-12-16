@@ -111,7 +111,7 @@ stopped, and how many requests and retries it made. Its `status` separates the t
 meanings of exit 1: a run that found new events is `ok` with `outcome` naming the count,
 and a run that failed is `failed` with the error in `message`. A gap in the receipts is a
 run that never started; a receipt stuck at `running` is one that died. See
-[Watching a run](cli#watching-a-run) for every field, and `--progress text` for a line per
+[Watching a run](cli.md#watching-a-run) for every field, and `--progress text` for a line per
 step while it runs.
 
 ## Where state lives

@@ -12,7 +12,7 @@ notebook or Python script.
 ## Prerequisites
 
 ```bash
-pip install "git+https://github.com/refract-org/refract.git#subdirectory=clients/python" pandas matplotlib  # not on PyPI
+pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python" pandas matplotlib  # not on PyPI
 ```
 
 The Python SDK wraps the Refract CLI via subprocess. Install the CLI:
@@ -189,7 +189,7 @@ print(f"Verified: {result.verified}, Outdated: {result.outdated}")
 ```
 
 See the [model evaluation tutorial](model-evaluation.md) for full benchmark workflows and
-the [benchmark specification](https://github.com/refract-org/refract/blob/main/BENCHMARK.md)
+the [benchmark specification](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md)
 for standard pages and submission format.
 
 ## Next steps

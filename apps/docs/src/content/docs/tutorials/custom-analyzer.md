@@ -13,7 +13,7 @@ benchmark, and verify the build gate.
 ## Prerequisites
 
 - Bun 1.2+
-- Clone of the refract monorepo (`git clone https://github.com/refract-org/refract`)
+- Clone of the refract monorepo (`git clone https://github.com/zz-plant/refract`)
 - Passing build gate before you start: `bun run ci`
 
 ## Step 1: Define the event type
@@ -218,4 +218,4 @@ will catch it.
 
 - [SDK reference](../sdk.md) — all packages and their APIs
 - [Architecture decisions](../architecture-decisions.md) — why deterministic-only
-- [Workqueue protocol](https://github.com/refract-org/refract/blob/main/AGENTS.md) — how tasks are structured
+- [Workqueue protocol](https://github.com/zz-plant/refract/blob/main/AGENTS.md) — how tasks are structured

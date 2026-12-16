@@ -17,11 +17,11 @@ The engine records these transitions. Your review criteria determine whether the
 
 ## Inspect the complete record
 
-- [Computed sample events](https://github.com/refract-org/refract/blob/main/docs/examples/sample-events.ndjson) include text, revision IDs, and the facts each analyzer recorded.
-- [Input revisions](https://github.com/refract-org/refract/blob/main/packages/cli/src/onboarding-sample.ts) define the fictional history.
-- [Saved review report](https://github.com/refract-org/refract/blob/main/docs/examples/review.md) shows pending changes, coverage, and explicit acknowledgment.
-- [Captured Pluto and Bitcoin changes](https://github.com/refract-org/refract/blob/main/docs/example-output.md) include actual source revision links.
-- [Multi-year longitudinal audit demo](https://github.com/refract-org/refract/blob/main/examples/07-longitudinal-multi-year-audit.ts) scans 100% of revision metadata across multiple years, tracks pseudonymous revert pairs, and extracts structural citation tiers and DOIs/ISBNs.
+- [Computed sample events](https://github.com/zz-plant/refract/blob/main/docs/examples/sample-events.ndjson) include text, revision IDs, and the facts each analyzer recorded.
+- [Input revisions](https://github.com/zz-plant/refract/blob/main/packages/cli/src/onboarding-sample.ts) define the fictional history.
+- [Saved review report](https://github.com/zz-plant/refract/blob/main/docs/examples/review.md) shows pending changes, coverage, and explicit acknowledgment.
+- [Captured Pluto and Bitcoin changes](https://github.com/zz-plant/refract/blob/main/docs/example-output.md) include actual source revision links.
+- [Multi-year longitudinal audit demo](https://github.com/zz-plant/refract/blob/main/examples/07-longitudinal-multi-year-audit.ts) scans 100% of revision metadata across multiple years, tracks pseudonymous revert pairs, and extracts structural citation tiers and DOIs/ISBNs.
 
 ## Try it yourself
 
