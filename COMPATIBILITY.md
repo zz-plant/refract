@@ -23,20 +23,22 @@ as this tree. `publish.yml` publishes in the order the script prints.
 
 ## Version Matrix
 
-| Package | In this tree | On npm (2026-12-15) | Downstream consumers |
+| Package | In this tree | On npm (2026-12-16) | Downstream consumers |
 |---|---|---|---|
 | `@refract-org/evidence-graph` | 0.5.9 | 0.5.9 | every package; NextConsensus; ism.wiki; `apps/ui` (types only, from this tree) |
-| `@refract-org/ingestion` | 0.8.0 | 0.8.0 | mcp, cli; NextConsensus; ism.wiki |
-| `@refract-org/analyzers` | 0.10.2 | 0.10.1 | mcp, cli; NextConsensus; ism.wiki |
-| `@refract-org/mcp` | 0.1.12 | 0.1.11 | cli |
+| `@refract-org/ingestion` | 0.9.0 | 0.9.0 | mcp, cli; NextConsensus; ism.wiki |
+| `@refract-org/analyzers` | 0.10.2 | 0.10.2 | mcp, cli; NextConsensus; ism.wiki |
+| `@refract-org/mcp` | 0.1.13 | 0.1.13 | cli |
 | `@refract-org/eval` | 0.2.4 | 0.2.4 | cli (optional) |
-| `@refract-org/cli` | 0.13.2 | 0.13.1 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
+| `@refract-org/cli` | 0.14.0 | 0.14.0 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
 | `@refract-org/persistence` | 0.1.1 | private | cli `--cache` from a source checkout |
 
-The npm column is what the registry served on that date, after 0.12.2 was
-published. On 2026-12-08, `npx @refract-org/cli@0.12.2 --version` prints 0.12.2,
-and `npm install @refract-org/cli@0.12.2` into an empty directory installs one
-copy of analyzers, 0.9.1.
+The npm column is what the registry served on that date, after 0.14.0 (#164)
+was published. On 2026-12-16, `bunx @refract-org/cli@^0.14.0 --version` prints
+0.14.0, and npm's CLI 0.14.0 declares ingestion `^0.9.0`, mcp `^0.1.13` and
+analyzers `^0.10.2`. 0.14.0 adds run progress (`--progress`, `--progress-file`)
+and run receipts (`--receipt`); ingestion 0.9.0 adds the run events they are
+built on.
 
 0.12.1 was tagged on 2026-12-05 but never reached npm: its CLI asked for
 `@refract-org/analyzers@^0.9.1` while analyzers was still 0.9.0, so
@@ -60,8 +62,8 @@ that only analyzers 0.5.0 has.
 
 | Repo/Dir | Depends On | Current Version | Update When |
 |---|---|---|---|
-| NextConsensus (`nextconsensus`, one repository; its app is at `apps/workbench`) | `@refract-org/analyzers@^0.9.0`, `@refract-org/evidence-graph@^0.5.9`, `@refract-org/ingestion@^0.7.1`, imported only through `tools/lib/wikipedia-provenance-adapter.mts` (`apps/workbench` also declares analyzers `^0.9.0`); scripts run `@refract-org/cli@^0.12.0` through `tools/lib/refract-cli.mjs` | 0.9.0 / 0.5.9 / 0.7.1 in its lockfile, CLI ^0.12.0 (2026-12-08) | any library release, and any CLI minor release its scripts should reach. Its ranges accept analyzers 0.9.1 and CLI 0.12.2; a lockfile refresh picks up analyzers 0.9.1, which is faster with the same output (#140). See [docs/refract-and-nextconsensus.md](./docs/refract-and-nextconsensus.md) |
-| ism.wiki (`ism-wiki`) | `@refract-org/analyzers@0.9.0`, `@refract-org/evidence-graph@0.5.9`, `@refract-org/ingestion@0.7.1`, pinned exactly and imported across `src/` | 0.9.0 / 0.5.9 / 0.7.1 (2026-12-08) | any library release. One patch behind on analyzers: 0.9.1 is faster with the same output (#140), and reaching it means changing the exact pin |
+| NextConsensus (`nextconsensus`, one repository; its app is at `apps/workbench`) | `@refract-org/analyzers@^0.9.0`, `@refract-org/evidence-graph@^0.5.9`, `@refract-org/ingestion@^0.7.1`, imported only through `tools/lib/wikipedia-provenance-adapter.mts` (`apps/workbench` also declares analyzers `^0.9.0`); scripts run `@refract-org/cli@^0.14.0` through `tools/lib/refract-cli.mjs` | 0.9.0 / 0.5.9 / 0.7.1 in its lockfile, CLI ^0.14.0 (2026-12-16) | any library release, and any CLI minor release its scripts should reach. Its daily job reads the CLI's run receipts (nextconsensus#811), so it needs CLI 0.14.0 or later. Its library ranges stop at analyzers 0.9.x and ingestion 0.7.x, so it is behind npm's analyzers 0.10.2 and ingestion 0.9.0 until those ranges change. See [docs/refract-and-nextconsensus.md](./docs/refract-and-nextconsensus.md) |
+| ism.wiki (`ism-wiki`) | `@refract-org/analyzers@0.10.2`, `@refract-org/evidence-graph@0.5.9`, `@refract-org/ingestion@0.9.0`, pinned exactly and imported across `src/` | 0.10.2 / 0.5.9 / 0.9.0 (2026-12-16) | any library release. It reads ingestion's run events for its own run receipts (ism-wiki#245), so it needs ingestion 0.9.0 or later |
 | `demo-data/` (monorepo) | JSONL format matching evidence-graph types | — | EvidenceEvent schema change |
 | `apps/ui` (monorepo) | `EventType` and `EvidenceEvent` imported from `packages/evidence-graph` as types only | this tree | checked on every evidence-graph change by `viewer.yml` |
 | `clients/python` (monorepo) | Wraps `@refract-org/cli` via subprocess | this tree | checked on every CLI, schema or `docs/examples` change by `python.yml` |
@@ -101,7 +103,7 @@ As documented in `schema.md`:
 
 | refract CLI | `@refract-org/evidence-graph` | `EVENT_SCHEMA_VERSION` |
 |---|---|---|
-| 0.12.0–0.12.2 (0.12.1 never on npm) | 0.5.9 | `"0.5.0"` |
+| 0.12.0–0.14.0 (0.12.1 never on npm) | 0.5.9 | `"0.5.0"` |
 | 0.11.1 | 0.5.8 | `"0.5.0"` |
 | 0.10.0–0.11.0 | 0.5.7 | `"0.5.0"` |
 | 0.8.0–0.9.1 | 0.5.6 | `"0.5.0"` |
