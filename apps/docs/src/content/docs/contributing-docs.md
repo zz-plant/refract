@@ -143,4 +143,4 @@ bun run preview      # Serve dist/ as GitHub Pages will
 
 - PRs to `main` run lint, tests and the build (see `.github/workflows/docs-site.yml`)
 - Merged PRs deploy to GitHub Pages automatically (see `.github/workflows/docs-deploy.yml`)
-- Documentation PRs follow the same [code of conduct](https://github.com/refract-org/refract/blob/main/.github/CODE_OF_CONDUCT.md) as code PRs
+- Documentation PRs follow the same [code of conduct](https://github.com/zz-plant/refract/blob/main/.github/CODE_OF_CONDUCT.md) as code PRs

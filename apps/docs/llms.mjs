@@ -36,7 +36,7 @@ export const LLMS_SECTIONS = [
 		entries: [
 			{
 				page: "cli",
-				note: "every `refract` command and its flags, with the global and analyzer options",
+				note: "every `refract` command and its flags, with the global and analyzer options, and how to watch a run with `--progress` and keep a run receipt with `--receipt`",
 			},
 			{
 				page: "schema",

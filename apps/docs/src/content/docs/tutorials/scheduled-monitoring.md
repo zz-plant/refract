@@ -71,6 +71,27 @@ Wikimedia allows, and retries a 429 or 503 after the server's `Retry-After`. A s
 job should name its operator: set `REFRACT_USER_AGENT` to a name and contact, such as
 `PolicyWatch/1.0 (https://example.org/watch; ops@example.org)`.
 
+### Know that each run happened
+
+A scheduled job that stops running prints nothing, and neither does one that finds no
+changes. Give `cron` a receipt directory, and every run leaves a JSON file there,
+written when it starts and again when it stops:
+
+```bash
+0 */6 * * * refract cron /path/to/watch-pages.txt --interval 6 --cache-dir /path/to/state --receipt /path/to/receipts/
+```
+
+Each receipt records when the run started and ended, how many pages it finished, why it
+stopped, and how many requests and retries it made. `cron` exits 1 both when it finds new
+events and when it fails; the receipt tells them apart: `status` is `ok` with the count in
+`outcome`, or `failed` with the error in `message`. A gap in the receipts is a run that
+never started, and a receipt still at `running` is one that died.
+
+To see each step while a run goes, such as revisions fetched, waits under the rate limit
+and retries, add `--progress text`, or `--progress-file /path/to/steps.ndjson` to keep
+them as JSON lines. Neither changes stdout. [Watching a run](../cli.md#watching-a-run)
+lists every field.
+
 ## Step 4: Set up notifications
 
 Notifications go out only when a page has new or resolved events.

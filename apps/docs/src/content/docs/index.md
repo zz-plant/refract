@@ -29,7 +29,7 @@ On 24 August 2006, the International Astronomical Union reclassified Pluto as a 
 | 14:20 | Pluto **at one time was considered** the ninth… | [diff](https://en.wikipedia.org/w/index.php?diff=71599252&oldid=71599033) |
 | 14:37 | Pluto **was considered** the ninth and smallest of the planets of the Solar system… | [diff](https://en.wikipedia.org/w/index.php?diff=71601937&oldid=71601076) |
 
-Rows are excerpts and skip the edits between them. [Open the captured events in the viewer](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson) · [Walkthrough](https://github.com/refract-org/refract/blob/main/docs/example-output.md). Article text by Wikipedia contributors, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
+Rows are excerpts and skip the edits between them. [Open the captured events in the viewer](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson) · [Walkthrough](https://github.com/zz-plant/refract/blob/main/docs/example-output.md). Article text by Wikipedia contributors, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
 
 Follow that sentence yourself (Node.js 20+ and network access). This prints it from each of the 43 revisions:
 
@@ -107,7 +107,7 @@ npx @refract-org/cli@0.14.0 claim "Pluto" --text "ninth and smallest" --from 715
 | [Browser viewer](visualizer.md) | Browse events with no install: [open it on the Pluto events](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson), or drop in an exported NDJSON file, which stays in your browser |
 | [Python adapter](python-sdk.md) | Call the CLI from notebooks and read events as dataclasses or DataFrames |
 
-All three live in [the Refract repository](https://github.com/refract-org/refract). Event contracts and reproducible examples are maintained with the engine. The public [review](../../../../../docs/review.md) and [history-range](../../../../../docs/usage.md) pages are built directly from those core guides.
+All three live in [the Refract repository](https://github.com/zz-plant/refract). Event contracts and reproducible examples are maintained with the engine. The public [review](../../../../../docs/review.md) and [history-range](../../../../../docs/usage.md) pages are built directly from those core guides.
 
 ## License
 
