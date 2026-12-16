@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 (2026-12-16)
+
+Publishes `@refract-org/ingestion` 0.9.0 and `@refract-org/mcp` 0.1.13 (for the new range) with the CLI; analyzers, evidence-graph and eval are unchanged. Ingestion moves a minor version because it adds exports; on 0.x, a `^0.8.0` range does not take 0.9.0, so a pinned or caret consumer moves its range to reach it.
+
+### Added
+- **Watch a run as it goes: `--progress text|ndjson` and `--progress-file <path>`, on every command** (#163). `text` prints a line on stderr as each page starts and finishes, as revisions arrive, when a request waited a second or more for its turn under the rate limit, and when a request is sent again, then one summary line: pages, revisions, requests, retries and cache hits. `ndjson` prints the same events as JSON, one a line; `--progress-file` appends them to a file. Also read from `REFRACT_PROGRESS` and `REFRACT_PROGRESS_FILE`. Nothing changes on stdout, so `--json` and exports read the same.
+- **A run receipt: `--receipt <path>`** (#163). A JSON record (`refract-run-receipt/v1`) written when the run starts, again as pages finish, and last when it stops: the command and its arguments (credentials shown as `***`), start, end and duration, status (`ok`, `failed`, `interrupted`), why it stopped (`completed`, `nonzero_exit`, `error`, `signal`) and the error, pages started, done and failed, revisions fetched, and API requests, retries, retry waits, rate-limit waits and cache hits. A directory gets one file per run. A receipt still `running` long after its `updatedAt` is a run that died without saying so. `refract cron`'s exit 1 for new events reads as `ok`, with the reason as `outcome`. Also read from `REFRACT_RECEIPT`.
+- **MCP progress notifications** (#163). A tool call that sends a `progressToken` gets `notifications/progress` as the call reads the wiki, with the same messages as `--progress text`; one without a token sees no change.
+- **Run events in `@refract-org/ingestion`: `onRunEvent`, `emitRunEvent`, `hasRunEventListeners` and the `RunEvent` type** (#163). `MediaWikiClient` emits a `request` event for each request, with how long it waited for its turn (`queuedMs`), a `retry` event with the reason and the wait, and a `revisions` event for each batch. Nothing is emitted until something subscribes. `src/run-events.ts` imports nothing, so a Worker can import `dist/src/run-events.js` directly. `RateLimiter.acquire()` now resolves to the milliseconds it waited; a replacement limiter that resolves to nothing gives requests an undefined `queuedMs`.
+
 ## 0.13.2 (2026-12-15)
 
 Publishes `@refract-org/analyzers` 0.10.2 and `@refract-org/mcp` 0.1.12 (for the new range) with the CLI.

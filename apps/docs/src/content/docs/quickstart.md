@@ -1,20 +1,20 @@
 ---
 title: "Quick start"
-description: "Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.13.2."
+description: "Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.14.0."
 ---
 
-Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.13.2.
+Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.14.0.
 
 ## Install
 
 Use Node.js 20+ and npm:
 
 ```bash
-npm install -g @refract-org/cli@0.13.2
+npm install -g @refract-org/cli@0.14.0
 refract --version
 ```
 
-Fetching Wikipedia histories requires an internet connection. You can also run a command with `npx @refract-org/cli@0.13.2` without a global installation; npx downloads the package when needed. See [installation](install.md) for other options.
+Fetching Wikipedia histories requires an internet connection. You can also run a command with `npx @refract-org/cli@0.14.0` without a global installation; npx downloads the package when needed. See [installation](install.md) for other options.
 
 ## Compare a known span
 
