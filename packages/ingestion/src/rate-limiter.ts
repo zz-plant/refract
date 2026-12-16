@@ -42,7 +42,8 @@ export class RateLimiter {
     this.nextSlot = Date.now();
   }
 
-  async acquire(): Promise<void> {
+  /** Waits for the next free slot and resolves with how long that took, in milliseconds. */
+  async acquire(): Promise<number> {
     const now = Date.now();
     let slot = Math.max(now, this.nextSlot);
     if (this.budget) slot = this.budget.reserve(slot);
@@ -52,6 +53,7 @@ export class RateLimiter {
     if (waitMs > 0) {
       await this.sleep(waitMs);
     }
+    return Math.max(0, waitMs);
   }
 
   private sleep(ms: number): Promise<void> {

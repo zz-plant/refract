@@ -172,6 +172,14 @@ export {
 export type { ProtectionLevel, ProtectionReasonCategory } from "./protection-log.js";
 export { protectionExpiry, protectionLevel, protectionReasonCategory } from "./protection-log.js";
 export { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
+export {
+  emitRunEvent,
+  hasRunEventListeners,
+  onRunEvent,
+  type RunEvent,
+  type RunEventBody,
+  type RunEventListener,
+} from "./run-events.js";
 export { SnapshotDirectorySource, type SnapshotItem, snapshotTimestamp } from "./snapshot-source.js";
 export type { StreamClientOptions, StreamEvent } from "./stream-client.js";
 export { WikimediaStreamClient } from "./stream-client.js";

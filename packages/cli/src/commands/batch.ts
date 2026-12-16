@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { emitRunEvent } from "@refract-org/ingestion";
 
 /** Page titles from a batch file: one per line, blank lines and lines starting with "#" skipped. */
 export function readPagesFile(path: string): string[] {
@@ -53,11 +54,15 @@ export async function forEachPage<T>(
     while (next < titles.length) {
       const index = next++;
       const title = titles[index];
+      emitRunEvent({ type: "page_start", page: title });
       try {
         settled.set(index, { title, result: await work(title) });
+        emitRunEvent({ type: "page_done", page: title });
       } catch (error) {
         failed++;
-        settled.set(index, { title, error: error instanceof Error ? error.message : String(error) });
+        const message = error instanceof Error ? error.message : String(error);
+        settled.set(index, { title, error: message });
+        emitRunEvent({ type: "page_error", page: title, error: message });
       }
       flush();
     }

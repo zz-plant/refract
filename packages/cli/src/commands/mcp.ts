@@ -1,8 +1,10 @@
 import { isAbsolute, join } from "node:path";
 import type { AnalyzerConfig, EvidenceEvent, InferenceBoundary } from "@refract-org/evidence-graph";
 import { buildInferencePrompt, DEFAULT_ANALYZER_CONFIG, parseInferenceResponse } from "@refract-org/evidence-graph";
+import { onRunEvent } from "@refract-org/ingestion";
 import { type StatementHistoryOptions, statementHistoryOptions, statementHistoryResponse } from "@refract-org/mcp";
 import { OpenAICompatibleProvider } from "../inference-provider.js";
+import { formatRunEvent } from "../run-observer.js";
 import { REFRACT_VERSION } from "../version.js";
 import { runAnalyze } from "./analyze.js";
 import { runClaim, runClaimHistory } from "./claim.js";
@@ -22,6 +24,35 @@ function send(response: JsonRpcResponse): void {
 
 function sendError(id: number | string, code: number, message: string): void {
   send({ jsonrpc: "2.0", id, error: { code, message } });
+}
+
+/**
+ * While `work` runs, sends the client a `notifications/progress` for each step of the run that
+ * has a line to show (a batch of revisions, a retry, a long wait for a request slot, a page
+ * started or done), under the `progressToken` the client put in the call's `_meta`. Without a
+ * token, the client asked for none and gets none. Calls are handled one at a time, so every run
+ * event in that window belongs to this call.
+ */
+export async function withProgressNotifications<T>(
+  progressToken: unknown,
+  work: () => Promise<T>,
+  write: (line: string) => void = (line) => process.stdout.write(line),
+): Promise<T> {
+  if (typeof progressToken !== "string" && typeof progressToken !== "number") return work();
+  let progress = 0;
+  const unsubscribe = onRunEvent((event) => {
+    const message = formatRunEvent(event);
+    if (!message) return;
+    progress++;
+    write(
+      `${JSON.stringify({ jsonrpc: "2.0", method: "notifications/progress", params: { progressToken, progress, message } })}\n`,
+    );
+  });
+  try {
+    return await work();
+  } finally {
+    unsubscribe();
+  }
 }
 
 function sendRequest(request: {
@@ -549,13 +580,18 @@ async function handleRequest(request: {
       break;
 
     case "tools/call": {
-      const toolParams = request.params as { name?: string; arguments?: Record<string, unknown> } | undefined;
+      const toolParams = request.params as
+        | { name?: string; arguments?: Record<string, unknown>; _meta?: { progressToken?: unknown } }
+        | undefined;
       if (!toolParams?.name) {
         sendError(request.id, -32602, "Missing tool name");
         break;
       }
+      const name = toolParams.name;
       try {
-        const result = await handleToolCall(toolParams.name, toolParams.arguments);
+        const result = await withProgressNotifications(toolParams._meta?.progressToken, () =>
+          handleToolCall(name, toolParams.arguments),
+        );
         send({ jsonrpc: "2.0", id: request.id, result });
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);

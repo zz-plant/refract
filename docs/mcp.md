@@ -198,6 +198,7 @@ the CLI acknowledgment, and a separate one for each independent review.
 - **Transport:** stdio (stdin for requests, stdout for responses)
 - **Format:** JSON-RPC 2.0
 - **Initialization:** Send `tools/list` to discover tools, `tools/call` to invoke
+- **Progress:** a `tools/call` whose `params._meta` holds a `progressToken` gets a `notifications/progress` for each step while it runs (a batch of revisions fetched, a retry and its wait, a long wait for a request slot, a page started or done), with the step in `message` and a `progress` count that rises by one each time. A call without a token gets none.
 
 ## Authentication
 

@@ -52,6 +52,9 @@ refract init
 - `--api <url>` — override MediaWiki API endpoint
 - `--api-key <token>` — API key for private wiki auth
 - `--interval <ms>` — poll interval for watch (default: 60000)
+- `--progress text|ndjson` — print each step on stderr as it happens (revisions fetched, rate-limit waits, retries, cache hits, pages done)
+- `--progress-file <path>` — append each step to a file as NDJSON
+- `--receipt <path>` — write a run receipt: start and end time, how far the run got, why it stopped, API requests and retries; a directory gets one file per run
 
 ### Examples
 

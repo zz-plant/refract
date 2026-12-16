@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { annotateEvents, correlateTalkRevisions, diffObservations } from "@refract-org/analyzers";
 import type { AnalyzerConfig, EvidenceEvent, Revision } from "@refract-org/evidence-graph";
 import type { AuthConfig, RevisionOptions } from "@refract-org/ingestion";
-import { MediaWikiClient } from "@refract-org/ingestion";
+import { emitRunEvent, MediaWikiClient } from "@refract-org/ingestion";
 import type { HistoryCoverage } from "../coverage.js";
 import { describeCoverage, formatCoverage } from "../coverage.js";
 import { spinner } from "../render.js";
@@ -63,7 +63,10 @@ export async function fetchRevisionsWithCache(
       const cached = (await loadCachedRevisions(pageTitle, 500, cacheDir))
         .filter((r) => r.revId >= fromRevId && r.revId <= toRevId)
         .sort((a, b) => a.revId - b.revId);
-      if (describeCoverage(cached, request).status === "complete") revisions = cached;
+      if (describeCoverage(cached, request).status === "complete") {
+        revisions = cached;
+        emitRunEvent({ type: "cache_hit", page: pageTitle, revisions: cached.length });
+      } else emitRunEvent({ type: "cache_miss", page: pageTitle });
     }
     if (source) {
       revisions = await readRevisionsFromSource(
