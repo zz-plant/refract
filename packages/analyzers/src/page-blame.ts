@@ -75,16 +75,26 @@ interface MutableProvenance {
   survivalRevisions: number;
 }
 
-function splitSentences(plain: string): BlameSentence[] {
+const MAX_BLAME_SENTENCE_POOL = 8192;
+
+function splitSentences(plain: string, pool: Map<string, BlameSentence>): BlameSentence[] {
   const raw = plain.split(SENTENCE_SPLIT);
   const out: BlameSentence[] = [];
   for (let i = 0; i < raw.length; i++) {
     const trimmed = raw[i].trim();
     if (trimmed.length <= 20) continue;
+    const cached = pool.get(trimmed);
+    if (cached) {
+      out.push(cached);
+      continue;
+    }
     const norm = trimmed.toLowerCase().replace(/\s+/g, " ");
     const words = new Set(norm.split(" ").filter(Boolean));
     const exactKey = [...words].sort().join(" ");
-    out.push({ trimmed, norm, words, exactKey });
+    const entry: BlameSentence = { trimmed, norm, words, exactKey };
+    if (pool.size >= MAX_BLAME_SENTENCE_POOL) pool.clear();
+    pool.set(trimmed, entry);
+    out.push(entry);
   }
   return out;
 }
@@ -130,14 +140,23 @@ export function blamePage(revisions: readonly Revision[], options: PageBlameOpti
 
   let active: MutableProvenance[] = [];
   const removedByNorm = new Map<string, MutableProvenance>();
+  const sentencePool = new Map<string, BlameSentence>();
   let targetStripped = stripWikitextWithSections(span[0].content);
+  let prevContent = span[0].content;
 
   for (let r = 0; r < span.length; r++) {
     const rev = span[r];
+    if (r > 0 && rev.content === prevContent) {
+      for (let i = 0; i < active.length; i++) {
+        active[i].survivalRevisions++;
+      }
+      continue;
+    }
+    prevContent = rev.content;
     const stripped = r === 0 ? targetStripped : stripWikitextWithSections(rev.content);
     if (r === span.length - 1) targetStripped = stripped;
 
-    const current = splitSentences(stripped.text);
+    const current = splitSentences(stripped.text, sentencePool);
     const actor = rev.user ? pseudonyms.get(rev.user) : undefined;
 
     if (r === 0) {

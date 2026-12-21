@@ -16,8 +16,9 @@ import { contentWords, sameWording } from "./wording.js";
 export function diceCoefficient(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
   const total = a.size + b.size;
   if (!total) return 0;
+  const [smaller, larger] = a.size <= b.size ? [a, b] : [b, a];
   let shared = 0;
-  for (const w of a) if (b.has(w)) shared++;
+  for (const w of smaller) if (larger.has(w)) shared++;
   return (2 * shared) / total;
 }
 
@@ -46,18 +47,22 @@ export interface DiffPart {
   text: string;
 }
 
+const SPACE_SPLIT = /(\s+)/;
+const LEADING_SPACE = /^\s/;
+const TOKEN_RE = /[\p{L}\p{N}]+(?:['’.\-–][\p{L}\p{N}]+)*|\S/gu;
+
 /** Words (with inner apostrophes, hyphens and dots) and single punctuation marks, each with the space before it. */
 function tokens(s: string): string[] {
   // Split on the spaces first: one pattern with leading \s* rescans every run of spaces it can't end a token in.
   const out: string[] = [];
   let space = "";
-  for (const chunk of s.split(/(\s+)/)) {
+  for (const chunk of s.split(SPACE_SPLIT)) {
     if (!chunk) continue;
-    if (/^\s/.test(chunk)) {
+    if (LEADING_SPACE.test(chunk)) {
       space = chunk;
       continue;
     }
-    for (const t of chunk.match(/[\p{L}\p{N}]+(?:['’.\-–][\p{L}\p{N}]+)*|\S/gu) ?? []) {
+    for (const t of chunk.match(TOKEN_RE) ?? []) {
       out.push(space + t);
       space = "";
     }
@@ -195,9 +200,11 @@ function matched(
   list: readonly string[],
   i: number,
   other: readonly string[],
+  otherSet: ReadonlySet<string>,
   same: (a: string, b: string) => boolean,
 ): boolean {
   const s = list[i];
+  if (otherSet.has(s)) return true;
   if (other.some((o) => same(s, o))) return true;
   // Split: s became two adjacent sentences.
   for (let j = 0; j + 1 < other.length; j++) if (same(s, `${other[j]} ${other[j + 1]}`)) return true;
@@ -220,9 +227,11 @@ export function sentenceDiff(
   options: { threshold?: number; lang?: string } = {},
 ): SentenceChange {
   const same = (a: string, b: string) => sameWording(a, b, { threshold: options.threshold ?? 0.9, lang: options.lang });
+  const beforeSet = new Set(before);
+  const afterSet = new Set(after);
   return {
-    added: after.filter((_, i) => !matched(after, i, before, same)),
-    removed: before.filter((_, i) => !matched(before, i, after, same)),
+    added: after.filter((_, i) => !matched(after, i, before, beforeSet, same)),
+    removed: before.filter((_, i) => !matched(before, i, after, afterSet, same)),
   };
 }
 
@@ -291,15 +300,22 @@ export function recurrences(
 ): Recurrence[] {
   const same = options.same ?? ((a: string, b: string) => sameWording(a, b));
   const found: Recurrence[] = [];
-  seq.forEach((s, i) => {
-    if (i < 2 || same(seq[i - 1].text, s.text)) return;
-    const before = seq.slice(0, i - 1).some((p) => same(p.text, s.text));
-    if (!before) return;
+  for (let i = 2; i < seq.length; i++) {
+    const s = seq[i];
+    if (same(seq[i - 1].text, s.text)) continue;
+    let before = false;
+    for (let k = 0; k < i - 1; k++) {
+      if (same(seq[k].text, s.text)) {
+        before = true;
+        break;
+      }
+    }
+    if (!before) continue;
     const known = found.find((f) => same(f.text, s.text));
     if (known) {
       known.times++;
       known.revIds.push(s.revId);
     } else found.push({ text: s.text, times: 1, revIds: [s.revId] });
-  });
+  }
   return found.sort((a, b) => b.times - a.times);
 }

@@ -32,18 +32,40 @@ export function correlateTalkRevisions(
     const windowStart = articleTime - windowBefore;
     const windowEnd = articleTime + windowAfter;
 
+    // Binary search for the first talk revision with ts >= articleTime.
+    // The closest talk revision in [windowStart, windowEnd] is either at `lo` or `lo - 1`
+    // (tie-breaking toward the earlier revision to match `delta < closestDelta`).
+    let lo = 0;
+    let hi = sortedTalk.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (sortedTalk[mid].ts < articleTime) lo = mid + 1;
+      else hi = mid;
+    }
+
     let closest: Revision | null = null;
     let closestDelta = Infinity;
 
-    for (let t = 0; t < sortedTalk.length; t++) {
-      const talkTime = sortedTalk[t].ts;
-      if (talkTime < windowStart) continue;
-      if (talkTime > windowEnd) break;
+    if (lo > 0) {
+      // Walk back to the first revision with the same timestamp as sortedTalk[lo - 1]
+      // so tie-breaking matches an ascending scan.
+      let left = lo - 1;
+      const leftTs = sortedTalk[left].ts;
+      if (leftTs >= windowStart && leftTs <= windowEnd) {
+        while (left > 0 && sortedTalk[left - 1].ts === leftTs) left--;
+        closestDelta = articleTime - leftTs;
+        closest = sortedTalk[left].r;
+      }
+    }
 
-      const delta = Math.abs(talkTime - articleTime);
-      if (delta < closestDelta) {
-        closestDelta = delta;
-        closest = sortedTalk[t].r;
+    if (lo < sortedTalk.length) {
+      const rightTs = sortedTalk[lo].ts;
+      if (rightTs >= windowStart && rightTs <= windowEnd) {
+        const delta = rightTs - articleTime;
+        if (delta < closestDelta) {
+          closestDelta = delta;
+          closest = sortedTalk[lo].r;
+        }
       }
     }
 

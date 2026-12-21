@@ -6,14 +6,19 @@ import type { Revision } from "@refract-org/evidence-graph";
 import type { RevisionOptions, RevisionSource } from "./index.js";
 
 function decodeXmlEntities(text: string): string {
-  return text
+  if (!text.includes("&")) return text;
+  let out = text
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(parseInt(n, 10)))
-    .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)));
+    .replace(/&#39;/g, "'");
+  if (out.includes("&#")) {
+    out = out
+      .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(parseInt(n, 10)))
+      .replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)));
+  }
+  return out;
 }
 
 /** Titles compare with underscores as spaces, as MediaWiki stores them. */
@@ -45,10 +50,13 @@ function extractPageXml(text: string, title: string): string | null {
 }
 
 /** The editor a revision's <contributor> names: its <username>, or the <ip> of a logged-out edit. */
-function readContributor(xml: string): string | undefined {
+function readContributor(xml: string): { user?: string; isIp: boolean } {
   const block = between(xml, "<contributor>", "</contributor>")?.inner;
-  if (block === undefined) return undefined;
-  return between(block, "<username>", "</username>")?.inner ?? between(block, "<ip>", "</ip>")?.inner;
+  if (block === undefined) return { isIp: false };
+  const username = between(block, "<username>", "</username>")?.inner;
+  if (username !== undefined) return { user: username, isIp: block.includes("<ip>") };
+  const ip = between(block, "<ip>", "</ip>")?.inner;
+  return { user: ip, isIp: ip !== undefined };
 }
 
 /** The first <text …> tag: its attributes, whether it closes itself, and where it ends. */
@@ -82,7 +90,7 @@ function parseRevision(xml: string, pageTitle: string, pageId: number): Revision
   const parentMatch = xml.match(/<parentid>(\d+)<\/parentid>/);
   const commentRaw = between(xml, "<comment>", "</comment>")?.inner;
   const comment = commentRaw !== undefined ? decodeXmlEntities(commentRaw) : "";
-  const user = readContributor(xml);
+  const { user, isIp } = readContributor(xml);
 
   // A revision whose text was deleted is exported as <text … deleted="deleted" />.
   // Read as empty text, it looked like the page being blanked.
@@ -101,9 +109,7 @@ function parseRevision(xml: string, pageTitle: string, pageId: number): Revision
     timestamp: ts,
     ...(user !== undefined ? { user: decodeXmlEntities(user) } : {}),
     // A logged-out edit names an <ip> rather than a <username>.
-    ...(user !== undefined && /<ip>/.test(between(xml, "<contributor>", "</contributor>")?.inner ?? "")
-      ? { actorClass: "ip" as const }
-      : {}),
+    ...(user !== undefined && isIp ? { actorClass: "ip" as const } : {}),
     comment,
     content,
     size: bytes ? parseInt(bytes[1], 10) : Buffer.byteLength(content, "utf8"),

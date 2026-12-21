@@ -1008,27 +1008,45 @@ function accountFacts(rev: Revision): Pick<ActorCohortSummary, "actorClass" | "a
  * `revertedAccountAge`; cluster events carry neither. No name is attached.
  */
 export function annotateActorCohorts(events: EvidenceEvent[], revisions: readonly Revision[]): EvidenceEvent[] {
-  const pseudonyms = buildActorSessionPseudonyms(revisions);
+  const withTs = revisions.map((rev) => ({ rev, ts: new Date(rev.timestamp).getTime() }));
+  withTs.sort((a, b) => a.ts - b.ts);
+
+  const pseudonyms = new Map<string, string>();
+  let nextIndex = 1;
+  const byRevId = new Map<number, { rev: Revision; ts: number }>();
+  for (let i = 0; i < withTs.length; i++) {
+    const entry = withTs[i];
+    byRevId.set(entry.rev.revId, entry);
+    if (entry.rev.user && !pseudonyms.has(entry.rev.user)) {
+      pseudonyms.set(entry.rev.user, `Actor_${nextIndex++}`);
+    }
+  }
   if (pseudonyms.size === 0) return events;
 
-  const sorted = [...revisions].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-  const byRevId = new Map<number, Revision>();
-  for (const rev of sorted) byRevId.set(rev.revId, rev);
-
   for (const event of events) {
-    const toRev = byRevId.get(event.toRevisionId);
-    const fromRev = byRevId.get(event.fromRevisionId);
+    const toEntry = byRevId.get(event.toRevisionId);
+    const fromEntry = byRevId.get(event.fromRevisionId);
+    const toRev = toEntry?.rev;
+    const fromRev = fromEntry?.rev;
     const actorPseudonym = toRev?.user ? pseudonyms.get(toRev.user) : undefined;
     const fromPseudonym = fromRev?.user ? pseudonyms.get(fromRev.user) : undefined;
 
     if (event.eventType === "edit_cluster_detected") {
-      const fromTime = fromRev ? new Date(fromRev.timestamp).getTime() : -1;
-      const toTime = toRev ? new Date(toRev.timestamp).getTime() : -1;
+      const fromTime = fromEntry ? fromEntry.ts : -1;
+      const toTime = toEntry ? toEntry.ts : -1;
       const clusterActors = new Set<string>();
-      for (const rev of sorted) {
-        const t = new Date(rev.timestamp).getTime();
-        if (t >= fromTime && t <= toTime && rev.user) {
-          const p = pseudonyms.get(rev.user);
+      // Binary search for first revision with ts >= fromTime
+      let lo = 0;
+      let hi = withTs.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (withTs[mid].ts < fromTime) lo = mid + 1;
+        else hi = mid;
+      }
+      for (let i = lo; i < withTs.length && withTs[i].ts <= toTime; i++) {
+        const user = withTs[i].rev.user;
+        if (user) {
+          const p = pseudonyms.get(user);
           if (p) clusterActors.add(p);
         }
       }
