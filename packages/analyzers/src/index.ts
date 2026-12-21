@@ -151,6 +151,8 @@ export {
   unspacedLanguage,
   withoutFileEmbeds,
 } from "./opening-readers.js";
+export type { PageBlameOptions, PageBlameResult, SentenceBlame } from "./page-blame.js";
+export { blamePage } from "./page-blame.js";
 export {
   buildPageMoveEvents,
   mergePageMoves,

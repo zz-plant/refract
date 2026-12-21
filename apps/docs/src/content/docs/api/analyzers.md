@@ -44,6 +44,16 @@ Modifies the events in place and returns the same array.
 function annotateEvents(events: EvidenceEvent[], revisions?: readonly Revision[]): EvidenceEvent[];
 ```
 
+### blamePage
+
+Attribute every surviving sentence in a page's target revision to the
+earliest revision that introduced it, tracking wording edits, removals,
+reintroductions (including blank-and-restore reverts), and survival duration.
+
+```ts
+function blamePage(revisions: readonly Revision[], options?: PageBlameOptions): PageBlameResult;
+```
+
 ### buildActorSessionPseudonyms
 
 Build a deterministic, run-scoped pseudonymous actor map (`Actor_1`, `Actor_2`, ...)
@@ -2211,6 +2221,33 @@ The editions read here rather than by definitionalSentence.
 type OpeningLanguage = "he" | "ar" | "zh" | "ja" | "fa" | "tr";
 ```
 
+### PageBlameOptions
+
+Options for `blamePage`.
+
+```ts
+interface PageBlameOptions {
+    /** Word-overlap ratio at or above which a changed sentence inherits the prior sentence's provenance. Default `0.8`. */
+    similarityThreshold?: number;
+    /** Stop at this revision ID instead of the latest readable revision. */
+    targetRevId?: number;
+}
+```
+
+### PageBlameResult
+
+Full-page deterministic provenance map ("git blame" for a revision history).
+
+```ts
+interface PageBlameResult {
+    pageTitle: string;
+    targetRevId: number;
+    targetTimestamp: string;
+    analyzedRevisions: number;
+    sentences: SentenceBlame[];
+}
+```
+
 ### PageMoveRecord
 
 ```ts
@@ -2645,6 +2682,41 @@ interface SemanticEnrichmentResult {
     quantitativeFindings: QuantitativeFinding[];
     /** Strictly typed provenance block carrying the Merkle root of source + parameters. */
     provenance: FactProvenance;
+}
+```
+
+### SentenceBlame
+
+Provenance and survival record for one sentence present in the target revision.
+
+```ts
+interface SentenceBlame {
+    /** Current text of the sentence in the target revision. */
+    text: string;
+    /** Section heading containing this sentence, or `"(lead)"`. */
+    section: string;
+    /** Earliest revision in the observed history that introduced this sentence (or its ancestor wording). */
+    introducedRevId: number;
+    /** Timestamp of `introducedRevId`. */
+    introducedAt: string;
+    /** Run-scoped pseudonymous actor label (`Actor_1`, …) for `introducedRevId`, when user metadata is present. */
+    introducedActorPseudonym?: string;
+    /** Text as originally introduced, included when the sentence was later modified. */
+    originalText?: string;
+    /** Most recent revision that modified the sentence's wording. */
+    lastModifiedRevId: number;
+    /** Timestamp of `lastModifiedRevId`. */
+    lastModifiedAt: string;
+    /** Number of wording modifications since introduction. */
+    editCount: number;
+    /** Number of times this sentence disappeared in an intermediate revision before returning. */
+    removalCount: number;
+    /** Number of times this sentence returned after disappearing (e.g., via revert or restoration). */
+    reintroductionCount: number;
+    /** Number of readable revisions in which this sentence was present, up to and including the target revision. */
+    survivalRevisions: number;
+    /** Milliseconds elapsed between `introducedAt` and the target revision's timestamp. */
+    survivalMs: number;
 }
 ```
 
