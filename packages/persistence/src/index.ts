@@ -5,6 +5,14 @@ export interface PersistenceConfig {
   dbPath: string;
 }
 
+export interface CheckpointRecord {
+  scopeKey: string;
+  pageTitle: string;
+  lastRevId: number;
+  stateJson: string;
+  updatedAt: string;
+}
+
 export interface PersistenceAdapter {
   insertRevision(rev: Revision): void;
   insertRevisions(revisions: Revision[]): void;
@@ -20,6 +28,9 @@ export interface PersistenceAdapter {
     first_seen_rev_id: number;
     first_seen_at: string;
   }>;
+  saveCheckpoint(scopeKey: string, pageTitle: string, lastRevId: number, stateJson: string): void;
+  getCheckpoint(scopeKey: string): CheckpointRecord | undefined;
+  deleteCheckpoint(scopeKey: string): void;
   close(): void;
 }
 
@@ -27,11 +38,14 @@ export class Persistence implements PersistenceAdapter {
   private db: Database;
   private insertRevStmt: Statement;
   private insertClaimStmt: Statement;
+  private saveCheckpointStmt: Statement;
+  private deleteCheckpointStmt: Statement;
   private getRevisionsAsc: QueryBuilder;
   private getRevisionsDesc: QueryBuilder;
   private hasRevisionQuery: QueryBuilder;
   private latestTimestampQuery: QueryBuilder;
   private getClaimsQuery: QueryBuilder;
+  private getCheckpointQuery: QueryBuilder;
 
   constructor(config: PersistenceConfig) {
     this.db = new Database(config.dbPath);
@@ -54,6 +68,12 @@ export class Persistence implements PersistenceAdapter {
          last_seen_rev_id, last_seen_at, phase)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
+    this.saveCheckpointStmt = this.db.prepare(`
+      INSERT OR REPLACE INTO checkpoints
+        (scope_key, page_title, last_rev_id, state_json, updated_at)
+      VALUES (?, ?, ?, ?, datetime('now'))
+    `);
+    this.deleteCheckpointStmt = this.db.prepare("DELETE FROM checkpoints WHERE scope_key = ?");
     this.getRevisionsAsc = this.db.query(`
       SELECT rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available
       FROM revisions
@@ -74,6 +94,10 @@ export class Persistence implements PersistenceAdapter {
       SELECT claim_id, identity_key, current_state, proposition_type,
              first_seen_rev_id, first_seen_at
       FROM claims WHERE page_title = ?
+    `);
+    this.getCheckpointQuery = this.db.query(`
+      SELECT scope_key, page_title, last_rev_id, state_json, updated_at
+      FROM checkpoints WHERE scope_key = ? LIMIT 1
     `);
   }
 
@@ -123,6 +147,16 @@ export class Persistence implements PersistenceAdapter {
     this.db.run(`
       CREATE INDEX IF NOT EXISTS idx_claims_page
       ON claims(page_title)
+    `);
+
+    this.db.run(`
+      CREATE TABLE IF NOT EXISTS checkpoints (
+        scope_key TEXT PRIMARY KEY,
+        page_title TEXT NOT NULL,
+        last_rev_id INTEGER NOT NULL,
+        state_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )
     `);
   }
 
@@ -221,6 +255,35 @@ export class Persistence implements PersistenceAdapter {
       first_seen_rev_id: number;
       first_seen_at: string;
     }>;
+  }
+
+  saveCheckpoint(scopeKey: string, pageTitle: string, lastRevId: number, stateJson: string): void {
+    this.saveCheckpointStmt.run(scopeKey, pageTitle, lastRevId, stateJson);
+  }
+
+  getCheckpoint(scopeKey: string): CheckpointRecord | undefined {
+    const row = this.getCheckpointQuery.get(scopeKey) as
+      | {
+          scope_key: string;
+          page_title: string;
+          last_rev_id: number;
+          state_json: string;
+          updated_at: string;
+        }
+      | null
+      | undefined;
+    if (!row) return undefined;
+    return {
+      scopeKey: row.scope_key,
+      pageTitle: row.page_title,
+      lastRevId: row.last_rev_id,
+      stateJson: row.state_json,
+      updatedAt: row.updated_at,
+    };
+  }
+
+  deleteCheckpoint(scopeKey: string): void {
+    this.deleteCheckpointStmt.run(scopeKey);
   }
 
   close(): void {

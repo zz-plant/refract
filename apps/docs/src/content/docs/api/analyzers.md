@@ -488,6 +488,16 @@ function countKeywordMentions(wikitext: string, phrases: string[]): {
 };
 ```
 
+### createRevisionEventStepper
+
+Create an incremental revision-event stepper that processes one chronological
+revision at a time in bounded memory. Passing a previously saved `checkpoint`
+resumes seamlessly from that revision with byte-identical output to a full run.
+
+```ts
+function createRevisionEventStepper(options?: RevisionStreamOptions): RevisionEventStepper;
+```
+
 ### daysSinceDay
 
 Whole days from the start of the UTC day the instant `from` falls on to `to`, rounded down.
@@ -1306,6 +1316,16 @@ trimmed. Those shorter than `minLength` (default 1) are left out.
 function splitSentences(paragraph: string, options?: {
     minLength?: number;
 }): string[];
+```
+
+### streamRevisionEvents
+
+Stream events from a chronological `AsyncIterable` or `Iterable` of revisions,
+yielding each event as soon as its revision pair is processed without
+buffering the full revision history in memory.
+
+```ts
+function streamRevisionEvents(revisions: AsyncIterable<Revision> | Iterable<Revision>, options?: RevisionStreamOptions): AsyncGenerator<EvidenceEvent>;
 ```
 
 ### stripLead
@@ -2501,6 +2521,22 @@ interface RevisionEventOptions {
 }
 ```
 
+### RevisionEventStepper
+
+Incremental, single-revision-at-a-time driver for the per-pair revision
+event pipeline. Feeds revisions in chronological order and emits the same
+events as `buildRevisionEvents`, holding only the previous revision and
+compact identity/sentence history in memory.
+
+```ts
+interface RevisionEventStepper {
+    /** Process the next chronological revision and return events for `(previous, revision)`. */
+    step(revision: Revision): EvidenceEvent[];
+    /** Export a JSON-serializable checkpoint at the current position, or null before any revision has been stepped. */
+    checkpoint(): RevisionStreamCheckpoint | null;
+}
+```
+
 ### RevisionMetadata
 
 ```ts
@@ -2509,6 +2545,38 @@ interface RevisionMetadata {
     isBot?: boolean;
     /** Rights level of the editing account (e.g. "admin", "autoconfirmed", "anon"). */
     rightsLevel?: string;
+}
+```
+
+### RevisionStreamCheckpoint
+
+Serializable state of a streaming revision-event run after a revision,
+allowing a later run to resume from that revision without re-processing
+earlier history.
+
+```ts
+interface RevisionStreamCheckpoint {
+    /** Checkpoint format version. */
+    version: 1;
+    /** The last revision processed; the next revision is diffed against it. */
+    lastRevision: Revision;
+    /** SHA-1 hex hashes of normalized sentences seen so far, for `sentence_reintroduced` detection. */
+    seenSentenceHashes: string[];
+    /** Pairs of `[contentSha1Hex, latestRevId]` seen so far, for `identity_revert` detection. */
+    contentHashes: Array<[string, number]>;
+    /** Content SHA-1 hex of `lastRevision`, or undefined when its text was withheld. */
+    lastContentHash?: string;
+}
+```
+
+### RevisionStreamOptions
+
+Options for `createRevisionEventStepper` and `streamRevisionEvents`.
+
+```ts
+interface RevisionStreamOptions extends RevisionEventOptions {
+    /** Resume from a checkpoint exported by an earlier stepper. */
+    checkpoint?: RevisionStreamCheckpoint;
 }
 ```
 

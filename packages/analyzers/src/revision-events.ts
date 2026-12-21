@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type {
   ActorCohortSummary,
   DeterministicFact,
@@ -18,7 +19,7 @@ import {
 } from "./citation-tracker.js";
 import type { CitationChange, CitationRef, Template, TemplateType } from "./index.js";
 import type { ProtectionLogRecord } from "./protection-tracker.js";
-import { findIdentityReverts, revertDetector } from "./revert-detector.js";
+import { revertDetector } from "./revert-detector.js";
 import { sectionDiffer } from "./section-differ.js";
 import {
   computeCertaintyProfile,
@@ -491,6 +492,7 @@ const SENTENCE_SPLIT = /(?:[.!?]\s+|[。！？؟]\s*|\n{2,})/;
 interface PreparedSentence {
   trimmed: string;
   norm: string;
+  normHash: string;
   words: Set<string>;
   wordList: string[];
   exactKey: string;
@@ -510,11 +512,13 @@ function prepareSentences(plain: string, pool?: Map<string, PreparedSentence>): 
       continue;
     }
     const norm = trimmed.toLowerCase().replace(/\s+/g, " ");
+    const normHash = createHash("sha1").update(norm).digest("hex");
     const words = new Set(norm.split(" ").filter(Boolean));
     const wordList = [...words].sort();
     const entry: PreparedSentence = {
       trimmed,
       norm,
+      normHash,
       words,
       wordList,
       exactKey: wordList.join(" "),
@@ -577,8 +581,8 @@ function diffSentences(
 
   if (beforePlain === afterPlain) {
     for (let i = 0; i < afterPrepared.length; i++) {
-      const norm = afterPrepared[i].norm;
-      if (norm) allSeenSentences.add(norm);
+      const h = afterPrepared[i].normHash;
+      if (h) allSeenSentences.add(h);
     }
     return [];
   }
@@ -695,7 +699,7 @@ function diffSentences(
         });
       }
     } else {
-      const wasSeenBefore = allSeenSentences.has(normAfter);
+      const wasSeenBefore = allSeenSentences.has(ap.normHash);
       const section = sectionAfter(trimmed);
       events.push({
         eventType: wasSeenBefore ? "sentence_reintroduced" : "sentence_first_seen",
@@ -729,11 +733,223 @@ function diffSentences(
   }
 
   for (let i = 0; i < afterPrepared.length; i++) {
-    const normalized = afterPrepared[i].norm;
-    if (normalized) allSeenSentences.add(normalized);
+    const h = afterPrepared[i].normHash;
+    if (h) allSeenSentences.add(h);
   }
 
   return events;
+}
+
+/**
+ * Serializable state of a streaming revision-event run after a revision,
+ * allowing a later run to resume from that revision without re-processing
+ * earlier history.
+ */
+export interface RevisionStreamCheckpoint {
+  /** Checkpoint format version. */
+  version: 1;
+  /** The last revision processed; the next revision is diffed against it. */
+  lastRevision: Revision;
+  /** SHA-1 hex hashes of normalized sentences seen so far, for `sentence_reintroduced` detection. */
+  seenSentenceHashes: string[];
+  /** Pairs of `[contentSha1Hex, latestRevId]` seen so far, for `identity_revert` detection. */
+  contentHashes: Array<[string, number]>;
+  /** Content SHA-1 hex of `lastRevision`, or undefined when its text was withheld. */
+  lastContentHash?: string;
+}
+
+/**
+ * Incremental, single-revision-at-a-time driver for the per-pair revision
+ * event pipeline. Feeds revisions in chronological order and emits the same
+ * events as `buildRevisionEvents`, holding only the previous revision and
+ * compact identity/sentence history in memory.
+ */
+export interface RevisionEventStepper {
+  /** Process the next chronological revision and return events for `(previous, revision)`. */
+  step(revision: Revision): EvidenceEvent[];
+  /** Export a JSON-serializable checkpoint at the current position, or null before any revision has been stepped. */
+  checkpoint(): RevisionStreamCheckpoint | null;
+}
+
+/** Options for `createRevisionEventStepper` and `streamRevisionEvents`. */
+export interface RevisionStreamOptions extends RevisionEventOptions {
+  /** Resume from a checkpoint exported by an earlier stepper. */
+  checkpoint?: RevisionStreamCheckpoint;
+}
+
+/**
+ * Create an incremental revision-event stepper that processes one chronological
+ * revision at a time in bounded memory. Passing a previously saved `checkpoint`
+ * resumes seamlessly from that revision with byte-identical output to a full run.
+ */
+export function createRevisionEventStepper(options: RevisionStreamOptions = {}): RevisionEventStepper {
+  const isBrief = options.depth === "brief";
+  const isForensic = options.depth === "forensic";
+  const similarityThreshold = options.similarityThreshold ?? 0.8;
+  const protectionLogs = options.protectionLogs ?? [];
+
+  const cp = options.checkpoint;
+  const allSeenSentences = new Set<string>(cp?.seenSentenceHashes ?? []);
+  const latestWithContentHash = new Map<string, number>(cp?.contentHashes ?? []);
+  let lastContentHash: string | undefined = cp?.lastContentHash;
+  let previous: Revision | undefined = cp?.lastRevision;
+
+  const strippedCache = new Map<number, StrippedWikitext>();
+  const sentencesCache = new Map<number, PreparedSentence[]>();
+  const sentencePool = new Map<string, PreparedSentence>();
+  const parsedCache = new Map<number, ParsedContent>();
+  const locatorCache = new Map<number, (plainText: string) => string>();
+  const anchorCache = new Map<number, CitationAnchors>();
+
+  const getStrippedPage = (rev: Revision): StrippedWikitext => {
+    const cached = strippedCache.get(rev.revId);
+    if (cached) return cached;
+    const result = stripWikitextWithSections(rev.content);
+    strippedCache.set(rev.revId, result);
+    return result;
+  };
+  const getStripped = (rev: Revision): string => getStrippedPage(rev).text;
+  const getPrepared = (rev: Revision): PreparedSentence[] => {
+    const cached = sentencesCache.get(rev.revId);
+    if (cached) return cached;
+    const result = prepareSentences(getStripped(rev), sentencePool);
+    sentencesCache.set(rev.revId, result);
+    return result;
+  };
+  const getSectionOf = (rev: Revision) => {
+    let locate = locatorCache.get(rev.revId);
+    if (!locate) {
+      locate = sectionLocator(getStrippedPage(rev));
+      locatorCache.set(rev.revId, locate);
+    }
+    return locate;
+  };
+  const getAnchors = (rev: Revision): CitationAnchors => {
+    const cached = anchorCache.get(rev.revId);
+    if (cached) return cached;
+    const result = extractCitationAnchors(rev.content);
+    anchorCache.set(rev.revId, result);
+    return result;
+  };
+  const getParsed = (rev: Revision): ParsedContent => {
+    const cached = parsedCache.get(rev.revId);
+    if (cached) return cached;
+    const result = parseContent(rev.content);
+    parsedCache.set(rev.revId, result);
+    return result;
+  };
+
+  return {
+    step(rev: Revision): EvidenceEvent[] {
+      let restoredRevisionId: number | undefined;
+      if (rev.contentAvailable === false) {
+        lastContentHash = undefined;
+      } else {
+        const contentHash = createHash("sha1").update(rev.content).digest("hex");
+        const earlier = latestWithContentHash.get(contentHash);
+        if (earlier !== undefined && contentHash !== lastContentHash) {
+          restoredRevisionId = earlier;
+        }
+        latestWithContentHash.set(contentHash, rev.revId);
+        lastContentHash = contentHash;
+      }
+
+      if (!previous) {
+        previous = rev;
+        return [];
+      }
+
+      const before = previous;
+      const after = rev;
+
+      const pairExtraFacts = isForensic
+        ? [
+            { fact: "full_wikitext_before", detail: before.content },
+            { fact: "full_wikitext_after", detail: after.content },
+          ]
+        : [];
+
+      const beforeParsed = getParsed(before);
+      const afterParsed = getParsed(after);
+
+      const pairEvents: EvidenceEvent[] = [
+        ...computeStructuralDiffs(
+          before,
+          after,
+          beforeParsed,
+          afterParsed,
+          isBrief,
+          pairExtraFacts,
+          {
+            renameDetection: options.sectionRename,
+            similarityThreshold: options.similarityThreshold,
+          },
+          getAnchors,
+        ),
+        ...detectEditorialSignals(
+          before,
+          after,
+          beforeParsed,
+          afterParsed,
+          isBrief,
+          pairExtraFacts,
+          protectionLogs,
+          options.revertPatterns,
+          restoredRevisionId,
+        ),
+        ...diffSentences(
+          before,
+          after,
+          getStripped,
+          getPrepared,
+          getSectionOf,
+          allSeenSentences,
+          similarityThreshold,
+          isBrief,
+          pairExtraFacts,
+        ),
+      ];
+
+      if (before.revId !== after.revId) {
+        strippedCache.delete(before.revId);
+        sentencesCache.delete(before.revId);
+        locatorCache.delete(before.revId);
+        parsedCache.delete(before.revId);
+        anchorCache.delete(before.revId);
+      }
+
+      previous = after;
+      return pairEvents;
+    },
+
+    checkpoint(): RevisionStreamCheckpoint | null {
+      if (!previous) return null;
+      return {
+        version: 1,
+        lastRevision: previous,
+        seenSentenceHashes: [...allSeenSentences],
+        contentHashes: [...latestWithContentHash.entries()],
+        ...(lastContentHash !== undefined ? { lastContentHash } : {}),
+      };
+    },
+  };
+}
+
+/**
+ * Stream events from a chronological `AsyncIterable` or `Iterable` of revisions,
+ * yielding each event as soon as its revision pair is processed without
+ * buffering the full revision history in memory.
+ */
+export async function* streamRevisionEvents(
+  revisions: AsyncIterable<Revision> | Iterable<Revision>,
+  options: RevisionStreamOptions = {},
+): AsyncGenerator<EvidenceEvent> {
+  const stepper = createRevisionEventStepper(options);
+  for await (const rev of revisions) {
+    for (const event of stepper.step(rev)) {
+      yield event;
+    }
+  }
 }
 
 /**
@@ -751,125 +967,11 @@ export function buildRevisionEvents(
   options: RevisionEventOptions = {},
 ): EvidenceEvent[] {
   const sortedRevs = [...revisions].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-  const isBrief = options.depth === "brief";
-  const isForensic = options.depth === "forensic";
-  const similarityThreshold = options.similarityThreshold ?? 0.8;
-  const protectionLogs = options.protectionLogs ?? [];
-
+  const stepper = createRevisionEventStepper(options);
   const events: EvidenceEvent[] = [];
-  const allSeenSentences = new Set<string>();
-  const strippedCache = new Map<number, StrippedWikitext>();
-  const sentencesCache = new Map<number, PreparedSentence[]>();
-  const sentencePool = new Map<string, PreparedSentence>();
-  const parsedCache = new Map<number, ParsedContent>();
-
-  const getStrippedPage = (rev: Revision): StrippedWikitext => {
-    const cached = strippedCache.get(rev.revId);
-    if (cached) return cached;
-    const result = stripWikitextWithSections(rev.content);
-    strippedCache.set(rev.revId, result);
-    return result;
-  };
-  const getStripped = (rev: Revision): string => getStrippedPage(rev).text;
-  const getPrepared = (rev: Revision): PreparedSentence[] => {
-    const cached = sentencesCache.get(rev.revId);
-    if (cached) return cached;
-    const result = prepareSentences(getStripped(rev), sentencePool);
-    sentencesCache.set(rev.revId, result);
-    return result;
-  };
-  // One locator per revision, kept as long as its stripped text: a revision is the "after" of one
-  // pair and the "before" of the next, and both name sections in it.
-  const locatorCache = new Map<number, (plainText: string) => string>();
-  const getSectionOf = (rev: Revision) => {
-    let locate = locatorCache.get(rev.revId);
-    if (!locate) {
-      locate = sectionLocator(getStrippedPage(rev));
-      locatorCache.set(rev.revId, locate);
-    }
-    return locate;
-  };
-
-  const anchorCache = new Map<number, CitationAnchors>();
-  const getAnchors = (rev: Revision): CitationAnchors => {
-    const cached = anchorCache.get(rev.revId);
-    if (cached) return cached;
-    const result = extractCitationAnchors(rev.content);
-    anchorCache.set(rev.revId, result);
-    return result;
-  };
-
-  const getParsed = (rev: Revision): ParsedContent => {
-    const cached = parsedCache.get(rev.revId);
-    if (cached) return cached;
-    const result = parseContent(rev.content);
-    parsedCache.set(rev.revId, result);
-    return result;
-  };
-
-  const identityReverts = findIdentityReverts(sortedRevs);
-
-  for (let i = 1; i < sortedRevs.length; i++) {
-    const before = sortedRevs[i - 1];
-    const after = sortedRevs[i];
-
-    const pairExtraFacts = isForensic
-      ? [
-          { fact: "full_wikitext_before", detail: before.content },
-          { fact: "full_wikitext_after", detail: after.content },
-        ]
-      : [];
-
-    const beforeParsed = getParsed(before);
-    const afterParsed = getParsed(after);
-
-    events.push(
-      ...computeStructuralDiffs(
-        before,
-        after,
-        beforeParsed,
-        afterParsed,
-        isBrief,
-        pairExtraFacts,
-        {
-          renameDetection: options.sectionRename,
-          similarityThreshold: options.similarityThreshold,
-        },
-        getAnchors,
-      ),
-      ...detectEditorialSignals(
-        before,
-        after,
-        beforeParsed,
-        afterParsed,
-        isBrief,
-        pairExtraFacts,
-        protectionLogs,
-        options.revertPatterns,
-        identityReverts.get(after.revId),
-      ),
-      ...diffSentences(
-        before,
-        after,
-        getStripped,
-        getPrepared,
-        getSectionOf,
-        allSeenSentences,
-        similarityThreshold,
-        isBrief,
-        pairExtraFacts,
-      ),
-    );
-
-    if (before.revId !== after.revId) {
-      strippedCache.delete(before.revId);
-      sentencesCache.delete(before.revId);
-      locatorCache.delete(before.revId);
-      parsedCache.delete(before.revId);
-      anchorCache.delete(before.revId);
-    }
+  for (let i = 0; i < sortedRevs.length; i++) {
+    events.push(...stepper.step(sortedRevs[i]));
   }
-
   return events;
 }
 

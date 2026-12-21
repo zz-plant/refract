@@ -169,15 +169,24 @@ export { protectionAt, protectionPeriods } from "./protection-periods.js";
 export type { ProtectionChange, ProtectionLogRecord, ProtectionTracker } from "./protection-tracker.js";
 export { protectionTracker } from "./protection-tracker.js";
 export { findIdentityReverts, revertDetector } from "./revert-detector.js";
-export type { ParsedContent, RevisionEventDepth, RevisionEventOptions } from "./revision-events.js";
+export type {
+  ParsedContent,
+  RevisionEventDepth,
+  RevisionEventOptions,
+  RevisionEventStepper,
+  RevisionStreamCheckpoint,
+  RevisionStreamOptions,
+} from "./revision-events.js";
 export {
   annotateActorCohorts,
   annotateEvents,
   buildActorSessionPseudonyms,
   buildRevisionEvents,
   computeStructuralDiffs,
+  createRevisionEventStepper,
   detectEditorialSignals,
   parseContent,
+  streamRevisionEvents,
   wordOverlapRatio,
 } from "./revision-events.js";
 export type { SectionEvent, SectionLineage } from "./section-differ.js";
