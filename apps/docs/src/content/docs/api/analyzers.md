@@ -658,6 +658,17 @@ words each has. 0 when both are empty.
 function diceCoefficient(a: ReadonlySet<string>, b: ReadonlySet<string>): number;
 ```
 
+### diffAllTemplateParams
+
+Diff parameters across all matched template instances (including 2nd..Nth repeated templates)
+keyed by `instanceKey`.
+
+```ts
+function diffAllTemplateParams(before: readonly TemplateInstance[], after: readonly TemplateInstance[]): Array<ParamChange & {
+    instanceKey: string;
+}>;
+```
+
 ### diffCategories
 
 Diff two category lists, returning added and removed categories.
@@ -676,6 +687,15 @@ both, matched by event type, revision IDs and section.
 
 ```ts
 function diffObservations(prior: EvidenceEvent[], current: EvidenceEvent[]): ObservationDiff;
+```
+
+### diffTables
+
+Diff two lists of extracted tables, emitting deterministic table additions/removals,
+row additions/removals, and cell-level value changes matched by row key and column header.
+
+```ts
+function diffTables(before: readonly ExtractedTable[], after: readonly ExtractedTable[]): TableChange[];
 ```
 
 ### diffTalkThreads
@@ -754,6 +774,15 @@ function enrichEvidenceEvent(event: EvidenceEvent, options?: {
 }): SemanticEnrichmentResult;
 ```
 
+### extractAllTemplates
+
+Extract every top-level template occurrence in wikitext, including repeated templates
+of the same name (unlike `templateTracker.extractTemplates`, which keeps only the first).
+
+```ts
+function extractAllTemplates(wikitext: string): TemplateInstance[];
+```
+
 ### extractAnchorSnippet
 
 The wikitext around the first phrase found, case-insensitively, up to radius characters each
@@ -820,6 +849,14 @@ percentages and counts.
 
 ```ts
 function extractQuantitativeFindings(text: string): QuantitativeFinding[];
+```
+
+### extractTables
+
+Extract all MediaWiki (`&#123;| ... |&#125;`) and Markdown pipe tables from a revision's text.
+
+```ts
+function extractTables(text: string): ExtractedTable[];
 ```
 
 ### extractWikilinks
@@ -2096,6 +2133,23 @@ interface EditStretch<E> {
 }
 ```
 
+### ExtractedTable
+
+A parsed MediaWiki or Markdown table with headers and rows.
+
+```ts
+interface ExtractedTable {
+    /** Zero-based index of this table in the document. */
+    index: number;
+    /** Table caption when present (`|+ Caption`). */
+    caption?: string;
+    /** Column headers (sanitized plain text). */
+    headers: string[];
+    /** Data rows, each an array of sanitized cell strings aligned to `headers`. */
+    rows: string[][];
+}
+```
+
 ### FirstChangeOptions
 
 ```ts
@@ -2936,6 +2990,24 @@ interface SurvivalItem {
 }
 ```
 
+### TableChange
+
+One structural change in a table between two revisions.
+
+```ts
+interface TableChange {
+    kind: "table_added" | "table_removed" | "row_added" | "row_removed" | "cell_changed";
+    /** Table identifier: caption, header signature, or `table#<index>`. */
+    tableKey: string;
+    /** Row identifier (first cell value or row index) for row/cell changes. */
+    rowKey?: string;
+    /** Column header (or `col#<index>`) for cell changes. */
+    column?: string;
+    before?: string;
+    after?: string;
+}
+```
+
 ### TalkActivityOptions
 
 ```ts
@@ -3017,6 +3089,19 @@ interface Template {
 interface TemplateChange {
     type: "added" | "removed" | "unchanged";
     template: Template;
+}
+```
+
+### TemplateInstance
+
+One occurrence of a template in wikitext, preserving repeated instances of the same template name.
+
+```ts
+interface TemplateInstance extends Template {
+    /** Zero-based occurrence index among templates with the same normalized name. */
+    occurrence: number;
+    /** Deterministic instance key (`<normalizedName>#<occurrence>`). */
+    instanceKey: string;
 }
 ```
 

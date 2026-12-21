@@ -215,6 +215,8 @@ export type {
   SnapshotScope,
 } from "./snapshot-at.js";
 export { snapshotAt } from "./snapshot-at.js";
+export type { ExtractedTable, TableChange } from "./table-differ.js";
+export { diffTables, extractTables } from "./table-differ.js";
 export type { TalkActivityOptions, TalkActivityResult } from "./talk-activity-detector.js";
 export { detectTalkActivitySpikes } from "./talk-activity-detector.js";
 export type { ClosingBox, ClosingExcerpt, ClosingExcerptOptions } from "./talk-closes.js";
@@ -239,8 +241,14 @@ export type {
 export { parseCloseOutcome, summaryProcesses, talkProcesses } from "./talk-processes.js";
 export type { TalkReply, TalkThread, TalkThreadChange } from "./talk-section-parser.js";
 export { buildTalkThreadEvents, diffTalkThreads, parseTalkThreads } from "./talk-section-parser.js";
-export type { ParamChange } from "./template-tracker.js";
-export { buildParamChangeEvents, diffTemplateParams, templateTracker } from "./template-tracker.js";
+export type { ParamChange, TemplateInstance } from "./template-tracker.js";
+export {
+  buildParamChangeEvents,
+  diffAllTemplateParams,
+  diffTemplateParams,
+  extractAllTemplates,
+  templateTracker,
+} from "./template-tracker.js";
 export type { DiffPart, Recurrence, Rewording, SentenceChange } from "./text-compare.js";
 export {
   changedSpan,
