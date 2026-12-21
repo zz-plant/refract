@@ -715,15 +715,23 @@ class WaybackRevisionSource implements RevisionSource {
 
 ### WikimediaStreamClient
 
-Reads Wikimedia's recent-changes event stream (server-sent events) and yields each article edit
-(namespace 0, not by a bot) on the wiki and title the optional filter names.
+Reads Wikimedia's recent-changes event stream (server-sent events) and yields matching
+edits with optional multi-page, multi-wiki, and namespace filtering, `Last-Event-ID`
+tracking, and automatic reconnect backoff.
 
 ```ts
 class WikimediaStreamClient {
     private streamUrl;
     private filter?;
     private userAgent;
+    private lastEventId?;
+    private reconnect;
+    private maxReconnectAttempts;
+    private reconnectBaseDelayMs;
+    private signal?;
     constructor(opts?: StreamClientOptions);
+    /** The most recent SSE `id:` seen on the stream, for resuming with `Last-Event-ID`. */
+    getLastEventId(): string | undefined;
     connect(): AsyncGenerator<StreamEvent>;
     static toRevision(event: StreamEvent): Revision;
 }
@@ -1389,9 +1397,25 @@ interface StreamClientOptions {
     streamUrl?: string;
     /** Sent as is. Without it, the one set with setDefaultUserAgent, or DEFAULT_USER_AGENT. */
     userAgent?: string;
+    /** Resume from a previous SSE `id:` via the `Last-Event-ID` request header. */
+    lastEventId?: string;
+    /** Automatically reconnect on transient disconnects using `Last-Event-ID`. Default `false`. */
+    reconnect?: boolean;
+    /** Maximum consecutive reconnect attempts when `reconnect` is `true`. Default `5`. */
+    maxReconnectAttempts?: number;
+    /** Base delay in ms for exponential reconnect backoff. Default `500`. */
+    reconnectBaseDelayMs?: number;
+    /** Optional abort signal to stop streaming cleanly. */
+    signal?: AbortSignal;
     filter?: {
         wiki?: string;
+        wikis?: readonly string[];
         title?: string;
+        titles?: readonly string[];
+        /** Allowed MediaWiki namespaces. Default `[0]` (mainspace only); pass `[0, 1]` to include Talk pages. */
+        namespaces?: readonly number[];
+        /** Include bot edits when `true`. Default `false`. */
+        includeBots?: boolean;
     };
 }
 ```
@@ -1410,6 +1434,10 @@ interface StreamEvent {
     comment: string;
     minor: boolean;
     type: "edit" | "new";
+    /** MediaWiki namespace ID (0 = main article, 1 = Talk, etc.). */
+    namespace?: number;
+    /** SSE `id:` cursor for resuming with `Last-Event-ID`. */
+    eventId?: string;
 }
 ```
 
