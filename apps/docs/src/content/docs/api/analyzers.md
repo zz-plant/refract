@@ -44,6 +44,16 @@ Modifies the events in place and returns the same array.
 function annotateEvents(events: EvidenceEvent[], revisions?: readonly Revision[]): EvidenceEvent[];
 ```
 
+### blamePage
+
+Attribute every surviving sentence in a page's target revision to the
+earliest revision that introduced it, tracking wording edits, removals,
+reintroductions (including blank-and-restore reverts), and survival duration.
+
+```ts
+function blamePage(revisions: readonly Revision[], options?: PageBlameOptions): PageBlameResult;
+```
+
 ### buildActorSessionPseudonyms
 
 Build a deterministic, run-scoped pseudonymous actor map (`Actor_1`, `Actor_2`, ...)
@@ -488,6 +498,16 @@ function countKeywordMentions(wikitext: string, phrases: string[]): {
 };
 ```
 
+### createRevisionEventStepper
+
+Create an incremental revision-event stepper that processes one chronological
+revision at a time in bounded memory. Passing a previously saved `checkpoint`
+resumes seamlessly from that revision with byte-identical output to a full run.
+
+```ts
+function createRevisionEventStepper(options?: RevisionStreamOptions): RevisionEventStepper;
+```
+
 ### daysSinceDay
 
 Whole days from the start of the UTC day the instant `from` falls on to `to`, rounded down.
@@ -638,6 +658,17 @@ words each has. 0 when both are empty.
 function diceCoefficient(a: ReadonlySet<string>, b: ReadonlySet<string>): number;
 ```
 
+### diffAllTemplateParams
+
+Diff parameters across all matched template instances (including 2nd..Nth repeated templates)
+keyed by `instanceKey`.
+
+```ts
+function diffAllTemplateParams(before: readonly TemplateInstance[], after: readonly TemplateInstance[]): Array<ParamChange & {
+    instanceKey: string;
+}>;
+```
+
 ### diffCategories
 
 Diff two category lists, returning added and removed categories.
@@ -656,6 +687,15 @@ both, matched by event type, revision IDs and section.
 
 ```ts
 function diffObservations(prior: EvidenceEvent[], current: EvidenceEvent[]): ObservationDiff;
+```
+
+### diffTables
+
+Diff two lists of extracted tables, emitting deterministic table additions/removals,
+row additions/removals, and cell-level value changes matched by row key and column header.
+
+```ts
+function diffTables(before: readonly ExtractedTable[], after: readonly ExtractedTable[]): TableChange[];
 ```
 
 ### diffTalkThreads
@@ -734,6 +774,15 @@ function enrichEvidenceEvent(event: EvidenceEvent, options?: {
 }): SemanticEnrichmentResult;
 ```
 
+### extractAllTemplates
+
+Extract every top-level template occurrence in wikitext, including repeated templates
+of the same name (unlike `templateTracker.extractTemplates`, which keeps only the first).
+
+```ts
+function extractAllTemplates(wikitext: string): TemplateInstance[];
+```
+
 ### extractAnchorSnippet
 
 The wikitext around the first phrase found, case-insensitively, up to radius characters each
@@ -800,6 +849,14 @@ percentages and counts.
 
 ```ts
 function extractQuantitativeFindings(text: string): QuantitativeFinding[];
+```
+
+### extractTables
+
+Extract all MediaWiki (`&#123;| ... |&#125;`) and Markdown pipe tables from a revision's text.
+
+```ts
+function extractTables(text: string): ExtractedTable[];
 ```
 
 ### extractWikilinks
@@ -1306,6 +1363,16 @@ trimmed. Those shorter than `minLength` (default 1) are left out.
 function splitSentences(paragraph: string, options?: {
     minLength?: number;
 }): string[];
+```
+
+### streamRevisionEvents
+
+Stream events from a chronological `AsyncIterable` or `Iterable` of revisions,
+yielding each event as soon as its revision pair is processed without
+buffering the full revision history in memory.
+
+```ts
+function streamRevisionEvents(revisions: AsyncIterable<Revision> | Iterable<Revision>, options?: RevisionStreamOptions): AsyncGenerator<EvidenceEvent>;
 ```
 
 ### stripLead
@@ -2066,6 +2133,23 @@ interface EditStretch<E> {
 }
 ```
 
+### ExtractedTable
+
+A parsed MediaWiki or Markdown table with headers and rows.
+
+```ts
+interface ExtractedTable {
+    /** Zero-based index of this table in the document. */
+    index: number;
+    /** Table caption when present (`|+ Caption`). */
+    caption?: string;
+    /** Column headers (sanitized plain text). */
+    headers: string[];
+    /** Data rows, each an array of sanitized cell strings aligned to `headers`. */
+    rows: string[][];
+}
+```
+
 ### FirstChangeOptions
 
 ```ts
@@ -2189,6 +2273,33 @@ The editions read here rather than by definitionalSentence.
 
 ```ts
 type OpeningLanguage = "he" | "ar" | "zh" | "ja" | "fa" | "tr";
+```
+
+### PageBlameOptions
+
+Options for `blamePage`.
+
+```ts
+interface PageBlameOptions {
+    /** Word-overlap ratio at or above which a changed sentence inherits the prior sentence's provenance. Default `0.8`. */
+    similarityThreshold?: number;
+    /** Stop at this revision ID instead of the latest readable revision. */
+    targetRevId?: number;
+}
+```
+
+### PageBlameResult
+
+Full-page deterministic provenance map ("git blame" for a revision history).
+
+```ts
+interface PageBlameResult {
+    pageTitle: string;
+    targetRevId: number;
+    targetTimestamp: string;
+    analyzedRevisions: number;
+    sentences: SentenceBlame[];
+}
 ```
 
 ### PageMoveRecord
@@ -2501,6 +2612,22 @@ interface RevisionEventOptions {
 }
 ```
 
+### RevisionEventStepper
+
+Incremental, single-revision-at-a-time driver for the per-pair revision
+event pipeline. Feeds revisions in chronological order and emits the same
+events as `buildRevisionEvents`, holding only the previous revision and
+compact identity/sentence history in memory.
+
+```ts
+interface RevisionEventStepper {
+    /** Process the next chronological revision and return events for `(previous, revision)`. */
+    step(revision: Revision): EvidenceEvent[];
+    /** Export a JSON-serializable checkpoint at the current position, or null before any revision has been stepped. */
+    checkpoint(): RevisionStreamCheckpoint | null;
+}
+```
+
 ### RevisionMetadata
 
 ```ts
@@ -2509,6 +2636,38 @@ interface RevisionMetadata {
     isBot?: boolean;
     /** Rights level of the editing account (e.g. "admin", "autoconfirmed", "anon"). */
     rightsLevel?: string;
+}
+```
+
+### RevisionStreamCheckpoint
+
+Serializable state of a streaming revision-event run after a revision,
+allowing a later run to resume from that revision without re-processing
+earlier history.
+
+```ts
+interface RevisionStreamCheckpoint {
+    /** Checkpoint format version. */
+    version: 1;
+    /** The last revision processed; the next revision is diffed against it. */
+    lastRevision: Revision;
+    /** SHA-1 hex hashes of normalized sentences seen so far, for `sentence_reintroduced` detection. */
+    seenSentenceHashes: string[];
+    /** Pairs of `[contentSha1Hex, latestRevId]` seen so far, for `identity_revert` detection. */
+    contentHashes: Array<[string, number]>;
+    /** Content SHA-1 hex of `lastRevision`, or undefined when its text was withheld. */
+    lastContentHash?: string;
+}
+```
+
+### RevisionStreamOptions
+
+Options for `createRevisionEventStepper` and `streamRevisionEvents`.
+
+```ts
+interface RevisionStreamOptions extends RevisionEventOptions {
+    /** Resume from a checkpoint exported by an earlier stepper. */
+    checkpoint?: RevisionStreamCheckpoint;
 }
 ```
 
@@ -2577,6 +2736,41 @@ interface SemanticEnrichmentResult {
     quantitativeFindings: QuantitativeFinding[];
     /** Strictly typed provenance block carrying the Merkle root of source + parameters. */
     provenance: FactProvenance;
+}
+```
+
+### SentenceBlame
+
+Provenance and survival record for one sentence present in the target revision.
+
+```ts
+interface SentenceBlame {
+    /** Current text of the sentence in the target revision. */
+    text: string;
+    /** Section heading containing this sentence, or `"(lead)"`. */
+    section: string;
+    /** Earliest revision in the observed history that introduced this sentence (or its ancestor wording). */
+    introducedRevId: number;
+    /** Timestamp of `introducedRevId`. */
+    introducedAt: string;
+    /** Run-scoped pseudonymous actor label (`Actor_1`, …) for `introducedRevId`, when user metadata is present. */
+    introducedActorPseudonym?: string;
+    /** Text as originally introduced, included when the sentence was later modified. */
+    originalText?: string;
+    /** Most recent revision that modified the sentence's wording. */
+    lastModifiedRevId: number;
+    /** Timestamp of `lastModifiedRevId`. */
+    lastModifiedAt: string;
+    /** Number of wording modifications since introduction. */
+    editCount: number;
+    /** Number of times this sentence disappeared in an intermediate revision before returning. */
+    removalCount: number;
+    /** Number of times this sentence returned after disappearing (e.g., via revert or restoration). */
+    reintroductionCount: number;
+    /** Number of readable revisions in which this sentence was present, up to and including the target revision. */
+    survivalRevisions: number;
+    /** Milliseconds elapsed between `introducedAt` and the target revision's timestamp. */
+    survivalMs: number;
 }
 ```
 
@@ -2796,6 +2990,24 @@ interface SurvivalItem {
 }
 ```
 
+### TableChange
+
+One structural change in a table between two revisions.
+
+```ts
+interface TableChange {
+    kind: "table_added" | "table_removed" | "row_added" | "row_removed" | "cell_changed";
+    /** Table identifier: caption, header signature, or `table#<index>`. */
+    tableKey: string;
+    /** Row identifier (first cell value or row index) for row/cell changes. */
+    rowKey?: string;
+    /** Column header (or `col#<index>`) for cell changes. */
+    column?: string;
+    before?: string;
+    after?: string;
+}
+```
+
 ### TalkActivityOptions
 
 ```ts
@@ -2877,6 +3089,19 @@ interface Template {
 interface TemplateChange {
     type: "added" | "removed" | "unchanged";
     template: Template;
+}
+```
+
+### TemplateInstance
+
+One occurrence of a template in wikitext, preserving repeated instances of the same template name.
+
+```ts
+interface TemplateInstance extends Template {
+    /** Zero-based occurrence index among templates with the same normalized name. */
+    occurrence: number;
+    /** Deterministic instance key (`<normalizedName>#<occurrence>`). */
+    instanceKey: string;
 }
 ```
 

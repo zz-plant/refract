@@ -7,7 +7,8 @@
  * Like any comparison of words, this says which period of the page a text
  * reads like, not where its writer learned it. Pure: no network, no clock.
  */
-import { contentWordOverlap } from "./text-compare.js";
+import { diceCoefficient } from "./text-compare.js";
+import { contentWords } from "./wording.js";
 
 export interface ClosestTextOptions {
   /** The lowest score a clear match may have. */
@@ -35,7 +36,12 @@ export interface ClosestText {
  * tied at the top are never `margin` apart unless `margin` is 0.
  */
 export function closestText(text: string, candidates: readonly string[], options: ClosestTextOptions): ClosestText {
-  const score = options.score ?? ((a: string, b: string) => contentWordOverlap(a, b, { lang: options.lang }).score);
+  const customScore = options.score;
+  const textWords = customScore ? undefined : contentWords(text, { lang: options.lang });
+  const score =
+    customScore ??
+    ((_a: string, b: string) =>
+      diceCoefficient(textWords as ReadonlySet<string>, contentWords(b, { lang: options.lang })));
   const scale = options.digits === undefined ? null : 10 ** options.digits;
   const scores = candidates.map((c) => {
     const s = score(text, c);
@@ -93,8 +99,12 @@ export function droppedTerms(
       if (!sets[i].has(key)) last.set(key, { term, key, droppedAt: rows[i].from, revId: rows[i].revId, index: i });
     }
   }
-  // Back in a later wording: not dropped any more, whatever an earlier change did.
-  for (const [key, d] of last) if (sets.slice(d.index).some((s) => s.has(key))) last.delete(key);
+  // Since `last` records each term's final drop, a term reappeared after its final drop
+  // if and only if it is still present in the final wording.
+  const finalSet = sets[sets.length - 1];
+  for (const key of last.keys()) {
+    if (finalSet.has(key)) last.delete(key);
+  }
   // A fixed collation, so the order doesn't depend on the host's locale.
   return [...last.values()].sort(
     (a, b) => a.droppedAt.localeCompare(b.droppedAt, "en") || a.term.localeCompare(b.term, "en"),
@@ -129,7 +139,16 @@ export function termLag(
   options: { minDays?: number } = {},
 ): TermLag[] {
   const minDays = options.minDays ?? 1;
-  return dropped
-    .filter((d) => terms.has(d.key) && daysSinceDay(d.droppedAt, at) >= minDays)
-    .map((d) => ({ term: d.term, droppedAt: d.droppedAt, days: daysSinceDay(d.droppedAt, at) }));
+  const atMs = Date.parse(at);
+  const out: TermLag[] = [];
+  for (let i = 0; i < dropped.length; i++) {
+    const d = dropped[i];
+    if (!terms.has(d.key)) continue;
+    const day = Math.floor(Date.parse(d.droppedAt) / 86_400_000) * 86_400_000;
+    const days = Math.floor((atMs - day) / 86_400_000);
+    if (days >= minDays) {
+      out.push({ term: d.term, droppedAt: d.droppedAt, days });
+    }
+  }
+  return out;
 }

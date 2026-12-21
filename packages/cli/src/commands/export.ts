@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import type { RevisionStreamCheckpoint, RevisionStreamOptions } from "@refract-org/analyzers";
+import { annotateEvents, createRevisionEventStepper } from "@refract-org/analyzers";
 import type { AnalyzerConfig, EvidenceEvent, PolicySignal, Report, Revision } from "@refract-org/evidence-graph";
 import {
   createEventIdentity,
@@ -93,6 +95,39 @@ export async function runBatchExport(
   );
   console.error(`Exported ${total} events from ${titles.length - failed} of ${titles.length} pages.`);
   return { failed, events: total };
+}
+
+/**
+ * Stream revisions directly into annotated NDJSON lines in bounded memory,
+ * without buffering the full revision history or event list. Returns total
+ * revisions read, events written, and the final resumable checkpoint.
+ */
+export async function streamExportNdjson(
+  revisions: AsyncIterable<Revision> | Iterable<Revision>,
+  options: RevisionStreamOptions & { write?: (line: string) => void } = {},
+): Promise<{ revisions: number; events: number; checkpoint: RevisionStreamCheckpoint | null }> {
+  const { write = (line: string) => console.log(line), ...streamOptions } = options;
+  const stepper = createRevisionEventStepper(streamOptions);
+  let revisionCount = 0;
+  let eventCount = 0;
+
+  for await (const rev of revisions) {
+    revisionCount++;
+    const pairEvents = stepper.step(rev);
+    if (pairEvents.length === 0) continue;
+    annotateEvents(pairEvents);
+    for (const event of pairEvents) {
+      write(
+        JSON.stringify({
+          ...event,
+          eventId: event.eventId ?? createEventIdentity(event),
+        }),
+      );
+      eventCount++;
+    }
+  }
+
+  return { revisions: revisionCount, events: eventCount, checkpoint: stepper.checkpoint() };
 }
 
 export async function runExport(
