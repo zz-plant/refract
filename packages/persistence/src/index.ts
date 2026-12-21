@@ -1,5 +1,6 @@
 import { Database, type QueryBuilder, type Statement } from "bun:sqlite";
-import type { ClaimObject, Revision } from "@refract-org/evidence-graph";
+import type { ClaimObject, EvidenceEvent, Revision } from "@refract-org/evidence-graph";
+import { createEventIdentity } from "@refract-org/evidence-graph";
 
 export interface PersistenceConfig {
   dbPath: string;
@@ -11,6 +12,37 @@ export interface CheckpointRecord {
   lastRevId: number;
   stateJson: string;
   updatedAt: string;
+}
+
+export type StoredEvent = EvidenceEvent & {
+  eventId: string;
+  pageTitle: string;
+};
+
+export interface EventQuery {
+  pageTitle?: string;
+  pages?: readonly string[];
+  eventType?: string;
+  eventTypes?: readonly string[];
+  since?: string;
+  until?: string;
+  section?: string;
+  fact?: string;
+  factDetailContains?: string;
+  domain?: string;
+  directionSignal?: string;
+  textSearch?: string;
+  unsourcedOnly?: boolean;
+  limit?: number;
+  offset?: number;
+  order?: "asc" | "desc";
+}
+
+export type EventGroupBy = "page" | "eventType" | "section" | "month" | "domain";
+
+export interface EventGroupCount {
+  key: string;
+  count: number;
 }
 
 export interface PersistenceAdapter {
@@ -31,6 +63,10 @@ export interface PersistenceAdapter {
   saveCheckpoint(scopeKey: string, pageTitle: string, lastRevId: number, stateJson: string): void;
   getCheckpoint(scopeKey: string): CheckpointRecord | undefined;
   deleteCheckpoint(scopeKey: string): void;
+  insertEvents(pageTitle: string, events: readonly EvidenceEvent[]): number;
+  queryEvents(query?: EventQuery): StoredEvent[];
+  countEvents(query?: EventQuery): number;
+  aggregateEvents(groupBy: EventGroupBy, query?: EventQuery): EventGroupCount[];
   close(): void;
 }
 
@@ -40,6 +76,11 @@ export class Persistence implements PersistenceAdapter {
   private insertClaimStmt: Statement;
   private saveCheckpointStmt: Statement;
   private deleteCheckpointStmt: Statement;
+  private insertEventStmt: Statement;
+  private deleteEventFactsStmt: Statement;
+  private insertEventFactStmt: Statement;
+  private deleteEventFtsStmt: Statement;
+  private insertEventFtsStmt: Statement;
   private getRevisionsAsc: QueryBuilder;
   private getRevisionsDesc: QueryBuilder;
   private hasRevisionQuery: QueryBuilder;
@@ -74,6 +115,20 @@ export class Persistence implements PersistenceAdapter {
       VALUES (?, ?, ?, ?, datetime('now'))
     `);
     this.deleteCheckpointStmt = this.db.prepare("DELETE FROM checkpoints WHERE scope_key = ?");
+    this.insertEventStmt = this.db.prepare(`
+      INSERT OR REPLACE INTO events
+        (event_id, page_title, event_type, from_rev_id, to_rev_id, timestamp, section,
+         before_text, after_text, layer, edit_magnitude, content_change, direction_signal, json_payload)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    this.deleteEventFactsStmt = this.db.prepare("DELETE FROM event_facts WHERE event_id = ?");
+    this.insertEventFactStmt = this.db.prepare(
+      "INSERT OR IGNORE INTO event_facts (event_id, fact, detail) VALUES (?, ?, ?)",
+    );
+    this.deleteEventFtsStmt = this.db.prepare("DELETE FROM events_fts WHERE event_id = ?");
+    this.insertEventFtsStmt = this.db.prepare(
+      "INSERT INTO events_fts (event_id, page_title, section, before_text, after_text) VALUES (?, ?, ?, ?, ?)",
+    );
     this.getRevisionsAsc = this.db.query(`
       SELECT rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available
       FROM revisions
@@ -156,6 +211,50 @@ export class Persistence implements PersistenceAdapter {
         last_rev_id INTEGER NOT NULL,
         state_json TEXT NOT NULL,
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )
+    `);
+
+    this.db.run(`
+      CREATE TABLE IF NOT EXISTS events (
+        event_id TEXT PRIMARY KEY,
+        page_title TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        from_rev_id INTEGER NOT NULL,
+        to_rev_id INTEGER NOT NULL,
+        timestamp TEXT NOT NULL,
+        section TEXT NOT NULL DEFAULT '',
+        before_text TEXT NOT NULL DEFAULT '',
+        after_text TEXT NOT NULL DEFAULT '',
+        layer TEXT NOT NULL DEFAULT 'observed',
+        edit_magnitude TEXT,
+        content_change TEXT,
+        direction_signal TEXT,
+        json_payload TEXT NOT NULL
+      )
+    `);
+
+    this.db.run("CREATE INDEX IF NOT EXISTS idx_events_page_ts ON events(page_title, timestamp)");
+    this.db.run("CREATE INDEX IF NOT EXISTS idx_events_type_ts ON events(event_type, timestamp)");
+    this.db.run("CREATE INDEX IF NOT EXISTS idx_events_ts ON events(timestamp)");
+
+    this.db.run(`
+      CREATE TABLE IF NOT EXISTS event_facts (
+        event_id TEXT NOT NULL,
+        fact TEXT NOT NULL,
+        detail TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY (event_id, fact, detail)
+      )
+    `);
+
+    this.db.run("CREATE INDEX IF NOT EXISTS idx_event_facts_fact ON event_facts(fact, detail)");
+
+    this.db.run(`
+      CREATE VIRTUAL TABLE IF NOT EXISTS events_fts USING fts5(
+        event_id UNINDEXED,
+        page_title,
+        section,
+        before_text,
+        after_text
       )
     `);
   }
@@ -284,6 +383,171 @@ export class Persistence implements PersistenceAdapter {
 
   deleteCheckpoint(scopeKey: string): void {
     this.deleteCheckpointStmt.run(scopeKey);
+  }
+
+  insertEvents(pageTitle: string, events: readonly EvidenceEvent[]): number {
+    if (events.length === 0) return 0;
+    let count = 0;
+    this.db.transaction(() => {
+      for (const event of events) {
+        const eventId = event.eventId ?? createEventIdentity(event);
+        const stored: StoredEvent = { ...event, eventId, pageTitle };
+        this.insertEventStmt.run(
+          eventId,
+          pageTitle,
+          event.eventType,
+          event.fromRevisionId,
+          event.toRevisionId,
+          event.timestamp,
+          event.section ?? "",
+          event.before ?? "",
+          event.after ?? "",
+          event.layer ?? "observed",
+          event.editMagnitude ?? null,
+          event.contentChange ?? null,
+          event.directionSignal ?? null,
+          JSON.stringify(stored),
+        );
+        this.deleteEventFactsStmt.run(eventId);
+        for (const f of event.deterministicFacts ?? []) {
+          this.insertEventFactStmt.run(eventId, f.fact, f.detail ?? "");
+        }
+        this.deleteEventFtsStmt.run(eventId);
+        this.insertEventFtsStmt.run(eventId, pageTitle, event.section ?? "", event.before ?? "", event.after ?? "");
+        count++;
+      }
+    })();
+    return count;
+  }
+
+  private buildEventFilter(query: EventQuery): { whereSql: string; params: Array<string | number> } {
+    const clauses: string[] = [];
+    const params: Array<string | number> = [];
+
+    if (query.pageTitle) {
+      clauses.push("e.page_title = ?");
+      params.push(query.pageTitle);
+    }
+    if (query.pages && query.pages.length > 0) {
+      clauses.push(`e.page_title IN (${query.pages.map(() => "?").join(", ")})`);
+      params.push(...query.pages);
+    }
+    if (query.eventType) {
+      clauses.push("e.event_type = ?");
+      params.push(query.eventType);
+    }
+    if (query.eventTypes && query.eventTypes.length > 0) {
+      clauses.push(`e.event_type IN (${query.eventTypes.map(() => "?").join(", ")})`);
+      params.push(...query.eventTypes);
+    }
+    if (query.since) {
+      clauses.push("e.timestamp >= ?");
+      params.push(query.since);
+    }
+    if (query.until) {
+      clauses.push("e.timestamp <= ?");
+      params.push(query.until);
+    }
+    if (query.section !== undefined) {
+      clauses.push("e.section = ?");
+      params.push(query.section);
+    }
+    if (query.directionSignal) {
+      clauses.push("e.direction_signal = ?");
+      params.push(query.directionSignal);
+    }
+    if (query.fact || query.factDetailContains) {
+      const subClauses: string[] = ["f.event_id = e.event_id"];
+      if (query.fact) {
+        subClauses.push("f.fact = ?");
+        params.push(query.fact);
+      }
+      if (query.factDetailContains) {
+        subClauses.push("f.detail LIKE ?");
+        params.push(`%${query.factDetailContains}%`);
+      }
+      clauses.push(`EXISTS (SELECT 1 FROM event_facts f WHERE ${subClauses.join(" AND ")})`);
+    }
+    if (query.domain) {
+      clauses.push(
+        "EXISTS (SELECT 1 FROM event_facts f WHERE f.event_id = e.event_id AND f.fact = 'citation_source' AND f.detail LIKE ?)",
+      );
+      params.push(`domain=${query.domain.toLowerCase()} %`);
+    }
+    if (query.unsourcedOnly) {
+      clauses.push("e.event_type = 'citation_removed'");
+      clauses.push(
+        "EXISTS (SELECT 1 FROM event_facts f WHERE f.event_id = e.event_id AND f.fact = 'citation_anchor_status' AND f.detail LIKE '%unsourced=%' AND f.detail NOT LIKE '%unsourced=0')",
+      );
+    }
+    if (query.textSearch?.trim()) {
+      const terms = query.textSearch
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((t) => `"${t.replaceAll('"', '""')}"`)
+        .join(" ");
+      if (terms) {
+        clauses.push("e.event_id IN (SELECT event_id FROM events_fts WHERE events_fts MATCH ?)");
+        params.push(terms);
+      }
+    }
+
+    const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+    return { whereSql, params };
+  }
+
+  queryEvents(query: EventQuery = {}): StoredEvent[] {
+    const { whereSql, params } = this.buildEventFilter(query);
+    const dir = query.order === "desc" ? "DESC" : "ASC";
+    const limit = query.limit ?? 1000;
+    const offset = query.offset ?? 0;
+    const sql = `SELECT e.json_payload FROM events e ${whereSql} ORDER BY e.timestamp ${dir}, e.event_id ASC LIMIT ? OFFSET ?`;
+    const rows = this.db.query(sql).all(...params, limit, offset) as Array<{ json_payload: string }>;
+    return rows.map((r) => JSON.parse(r.json_payload) as StoredEvent);
+  }
+
+  countEvents(query: EventQuery = {}): number {
+    const { whereSql, params } = this.buildEventFilter(query);
+    const sql = `SELECT COUNT(*) as total FROM events e ${whereSql}`;
+    const row = this.db.query(sql).get(...params) as { total: number } | undefined;
+    return row?.total ?? 0;
+  }
+
+  aggregateEvents(groupBy: EventGroupBy, query: EventQuery = {}): EventGroupCount[] {
+    const { whereSql, params } = this.buildEventFilter(query);
+    if (groupBy === "domain") {
+      const sql = `
+        SELECT
+          substr(f.detail, 8, instr(substr(f.detail, 8), ' ') - 1) as grp,
+          COUNT(*) as cnt
+        FROM events e
+        JOIN event_facts f ON f.event_id = e.event_id AND f.fact = 'citation_source'
+        ${whereSql}
+        GROUP BY grp
+        ORDER BY cnt DESC, grp ASC
+      `;
+      const rows = this.db.query(sql).all(...params) as Array<{ grp: string; cnt: number }>;
+      return rows.filter((r) => r.grp).map((r) => ({ key: r.grp, count: r.cnt }));
+    }
+
+    const groupExpr =
+      groupBy === "page"
+        ? "e.page_title"
+        : groupBy === "eventType"
+          ? "e.event_type"
+          : groupBy === "section"
+            ? "e.section"
+            : "substr(e.timestamp, 1, 7)";
+    const sql = `
+      SELECT ${groupExpr} as grp, COUNT(*) as cnt
+      FROM events e
+      ${whereSql}
+      GROUP BY grp
+      ORDER BY cnt DESC, grp ASC
+    `;
+    const rows = this.db.query(sql).all(...params) as Array<{ grp: string; cnt: number }>;
+    return rows.map((r) => ({ key: r.grp ?? "", count: r.cnt }));
   }
 
   close(): void {
