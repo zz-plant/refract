@@ -95,6 +95,10 @@ Claude Code calls Refract's MCP tools to fetch the analysis, reads the structure
 
 ## Available tools
 
+Answers that quote a page (`analyze`, `claim`, `export`, `snapshot`, `review` and
+`get_statement_history`) carry [`attribution`](schema.md#credit-attribution): the page, links to it and its history,
+and the license when Refract knows it. An agent that repeats the text should repeat that credit.
+
 ### `analyze`
 
 Analyze a MediaWiki page's full edit history. Returns structured events with `schemaVersion`, `FactProvenance`, and deterministic hashes.

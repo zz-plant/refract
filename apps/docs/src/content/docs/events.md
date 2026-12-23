@@ -165,6 +165,34 @@ and an unprotection's comment is read the same way. English Wikipedia's policy
 names and English wording are recognized; on another wiki, a comment that links
 the same policy pages gets the same category, and one that does not is `other`.
 
+## Hidden revisions
+
+| Event type | Trigger |
+|---|---|
+| `revision_hidden` | An administrator hid a revision's text, edit summary or editor name from public view |
+
+Administrators hide revisions that break copyright, attack someone or give away private details.
+The event records that it happened, and never what was hidden: `before` and `after` are empty, and
+the administrator is not named. `toRevisionId` is the hidden revision and `timestamp` is when it
+was hidden.
+
+Its facts:
+
+- `revision_hidden`: `fields=text,summary,editor current=text`: the parts hidden then, and the parts hidden now (`none` if it has been undone)
+- `hiding_date`: when it was hidden, or `unknown`
+- `hiding_reason`: the reason in the wiki's log with [editor names removed](#edit-summaries-carry-no-editor-names), `none given`, or `unknown`
+- `hiding_log_event`: `logId=<id>`, when the wiki's log has an entry
+- `revision_timestamp`: when the hidden edit was made
+
+Dates and reasons come from the page's public deletion log. The most serious hidings
+("suppression", as for leaked personal details) are not in it, nor are hidings logged under an
+earlier title of a moved page. Those events say `unknown` for date and reason, and their
+`timestamp` is the edit's own, since the field cannot be empty.
+
+With `--since`, a run also reports an older revision that was hidden after that time, so a
+scheduled run learns of it. A run whose wiki refuses the log still finishes, with date and reason
+`unknown`.
+
 ## Event envelope
 
 All events share a common structure:

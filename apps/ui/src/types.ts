@@ -59,6 +59,7 @@ const EVENT_TYPE_RECORD: Record<EventType, true> = {
 	category_added: true,
 	category_removed: true,
 	protection_changed: true,
+	revision_hidden: true,
 	talk_page_correlated: true,
 	talk_thread_opened: true,
 	talk_thread_archived: true,

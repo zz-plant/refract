@@ -479,6 +479,13 @@ is reported on stderr and skipped, and the command exits 2.
 refract export --pages-file pages.txt --format ndjson --since 2026-06-01 > events.ndjson
 ```
 
+Every format except `--manifest`, which holds hashes and no text, credits the page: title, links
+to the page and its history, and the license when it is known. JSON and NDJSON carry it as
+[`attribution`](schema.md#credit-attribution), CSV and Parquet as four last columns
+(`pageTitle`, `sourceUrl`, `license`, `licenseUrl` in plain CSV; `page_title`, `source_url`,
+`license`, `license_url` in Parquet and `--flatten`), and HTML as a line at the foot. Keep it with any text you
+republish.
+
 
 ## `refract verify`
 
@@ -626,6 +633,7 @@ These options apply to most commands:
 | `--api-password <pass>` | Password for basic auth |
 | `--user-agent <string>` | Who is running Refract, on every command: a name and a contact, such as `MyTool/1.0 (https://example.org/mytool; me@example.org)`. Also read from `REFRACT_USER_AGENT`; the flag wins |
 | `--requests-per-minute <n>` | Requests a minute to Wikimedia's wikis, on every command (default 180). Also read from `REFRACT_REQUESTS_PER_MINUTE`; the flag wins |
+| `--maxlag <seconds>` | Pause while the wiki's databases are more than this many seconds behind, on every command (default 5; `off` to never pause). Also read from `REFRACT_MAXLAG`; the flag wins. See [Rate limits](faq.md#rate-limits) |
 | `--progress <format>` | Print each step on stderr as it happens, on every command: `text` or `ndjson`. Also read from `REFRACT_PROGRESS`. See [Watching a run](#watching-a-run) |
 | `--progress-file <path>` | Append each step to this file as NDJSON. Also read from `REFRACT_PROGRESS_FILE` |
 | `--receipt <path>` | Write a run receipt to this file, or one file per run into this directory. Also read from `REFRACT_RECEIPT` |
@@ -683,6 +691,7 @@ line of one run:
 | `page_error` | `page`, `error` | It failed |
 | `request` | `host`, `queuedMs` | A request went to the wiki, after waiting `queuedMs` for a slot under the rate limit |
 | `retry` | `host`, `attempt`, `maxAttempts`, `reason`, `waitMs` | A request is being sent again |
+| `lag_wait` | `host`, `waitMs` | The wiki's databases were behind (`--maxlag`), and the run is waiting for them |
 | `revisions` | `page`, `fetched`, `total`, `more` | A batch of revisions arrived |
 | `cache_hit`, `cache_miss` | `page`, `revisions` | `--cache` served the range, or could not |
 

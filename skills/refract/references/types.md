@@ -19,7 +19,7 @@ type EventType =
   // Links & categories
   | "wikilink_added" | "wikilink_removed" | "category_added" | "category_removed"
   // Access control
-  | "protection_changed"
+  | "protection_changed" | "revision_hidden"
   // Content conflict
   | "revert_detected" | "edit_cluster_detected"
   // Talk page correlations
@@ -37,8 +37,18 @@ interface EvidenceEvent {
   after: string;
   deterministicFacts: DeterministicFact[];
   modelInterpretation?: ModelInterpretation;   // Set by downstream consumers, never by Refract
+  attribution?: SourceAttribution;             // Keep this with any text you quote from the event
   layer: EvidenceLayer;
   timestamp: string;                             // ISO 8601
+}
+
+interface SourceAttribution {
+  pageTitle: string;
+  url?: string;
+  historyUrl?: string;
+  license?: string;      // Absent when Refract does not know it
+  licenseUrl?: string;
+  notice: string;        // The credit as a sentence
 }
 
 interface DeterministicFact {

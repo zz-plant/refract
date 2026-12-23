@@ -96,7 +96,7 @@ refract diff "Darth_Vader" \
 |---------|-------------|
 | **Deterministic** — same input, same output, every run. Byte-for-byte identical. | Most tools depend on model calls, heuristic sampling, or non-reproducible computation |
 | **Provenance-tagged** — every event records the revision pair, section and timestamp it was observed at, and the facts that triggered it | Most tools produce output without an audit trail |
-| **26 event types** — sentence lifecycle, citations, templates, reverts, sections, categories, wikilinks, talk pages, edit clusters, protection changes | Most tools track 1–3 signal types |
+| **27 event types** — sentence lifecycle, citations, templates, reverts, sections, categories, wikilinks, talk pages, edit clusters, protection changes | Most tools track 1–3 signal types |
 | **BYO-inference** — every analyzer threshold is a pluggable function. Defaults work offline. Plug a model where you need one. | Most tools are either all-model or no-model, not selectable per boundary |
 | **Hash-verifiable** — evidence bundles carry a SHA-256 hash, replay manifests a Merkle root | Most tools export no hash to check a copy against |
 | **MCP-native** — AI agents connect via built-in MCP server | Most tools have no AI agent integration |

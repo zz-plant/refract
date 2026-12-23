@@ -76,6 +76,12 @@ export interface FakeHistoryRevision {
   anon?: boolean;
   /** Served as the revision's `temp` flag: a temporary account's edit. */
   temp?: boolean;
+  /**
+   * Parts an administrator has hidden. Served as the API does: the part left out, with
+   * `texthidden` in the slot when text is asked for, `sha1hidden` when only its hash is,
+   * `commenthidden` and `userhidden`.
+   */
+  hidden?: Array<"text" | "summary" | "editor">;
 }
 
 /** What `list=users` says about an account, as `usprop=registration|groups` returns it. */
@@ -93,6 +99,8 @@ export interface FakeMediaWikiOptions {
     string,
     Array<{ logid: number; timestamp: string; action: string; comment: string; params?: Record<string, unknown> }>
   >;
+  /** Entries for `list=logevents&leaction=delete/revision`, keyed by the title queried, served as given. */
+  visibilityLog?: Record<string, Array<Record<string, unknown>>>;
   /** Pages a bare `titles=` query finds; any other valid title is missing. */
   pages?: Array<{ pageid: number; ns: number; title: string }>;
   /** Redirects a `titles=…&redirects=1` query follows, from title to title. */
@@ -114,17 +122,22 @@ function sha1Of(text: string): string {
 }
 
 function historyEntry(rev: FakeHistoryRevision, index: number, history: FakeHistoryRevision[], withContent: boolean) {
+  const hides = (part: "text" | "summary" | "editor") => rev.hidden?.includes(part) ?? false;
   return {
     revid: rev.revid,
     parentid: index === 0 ? 0 : history[index - 1].revid,
-    user: rev.user ?? `Editor${index}`,
+    ...(hides("editor") ? { userhidden: true } : { user: rev.user ?? `Editor${index}` }),
     timestamp: rev.timestamp,
-    comment: rev.comment ?? "",
+    ...(hides("summary") ? { commenthidden: true } : { comment: rev.comment ?? "" }),
     size: rev.content.length,
     minor: false,
     ...(rev.anon ? { anon: true, userid: 0 } : {}),
     ...(rev.temp ? { temp: true } : {}),
-    ...(withContent ? { slots: { main: { content: rev.content } } } : { sha1: sha1Of(rev.content) }),
+    ...(withContent
+      ? { slots: { main: hides("text") ? { texthidden: true } : { content: rev.content } } }
+      : hides("text")
+        ? { sha1hidden: true }
+        : { sha1: sha1Of(rev.content) }),
   };
 }
 
@@ -265,6 +278,10 @@ function respond(url: URL, options: FakeMediaWikiOptions): Response {
     const title = params.get("letitle") ?? "";
     const entries = options.protectionLog[title] ?? [];
     return json({ query: { logevents: entries.map((e) => ({ title, type: "protect", ...e })) } });
+  }
+
+  if (list === "logevents" && params.get("leaction") === "delete/revision" && options.visibilityLog) {
+    return json({ query: { logevents: options.visibilityLog[params.get("letitle") ?? ""] ?? [] } });
   }
 
   if (list === "logevents") {

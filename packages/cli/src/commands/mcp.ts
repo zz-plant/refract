@@ -3,6 +3,7 @@ import type { AnalyzerConfig, EvidenceEvent, InferenceBoundary } from "@refract-
 import { buildInferencePrompt, DEFAULT_ANALYZER_CONFIG, parseInferenceResponse } from "@refract-org/evidence-graph";
 import { onRunEvent } from "@refract-org/ingestion";
 import { type StatementHistoryOptions, statementHistoryOptions, statementHistoryResponse } from "@refract-org/mcp";
+import { attributionFor, attributionLines } from "../attribution.js";
 import { OpenAICompatibleProvider } from "../inference-provider.js";
 import { formatRunEvent } from "../run-observer.js";
 import { REFRACT_VERSION } from "../version.js";
@@ -172,7 +173,7 @@ export async function handleToolCall(
         }
       }
 
-      const { events, revisions } = await runAnalyze(
+      const { events, revisions, attribution } = await runAnalyze(
         page,
         depth,
         from,
@@ -203,6 +204,7 @@ export async function handleToolCall(
         for (const e of sample) lines.push(`  ${formatEventLine(e)}`);
         if (events.length > 30) lines.push(`  ... and ${events.length - 30} more events`);
       }
+      if (attribution) lines.push("", ...attributionLines(attribution));
       return { content: [{ type: "text", text: lines.join("\n") }] };
     }
 
@@ -227,7 +229,7 @@ export async function handleToolCall(
       const page = params.page as string;
       const depth = (params.depth as string) ?? "detailed";
       const since = params.since as string | undefined;
-      const { events, revisions } = await runAnalyze(
+      const { events, revisions, attribution } = await runAnalyze(
         page,
         depth,
         undefined,
@@ -243,6 +245,7 @@ export async function handleToolCall(
         format: "refract-export/v1",
         generatedAt: new Date().toISOString(),
         pageTitle: page,
+        ...(attribution ? { attribution } : {}),
         revisionCount: revisions.length,
         eventCount: events.length,
         summary: summarizeEvents(events),
@@ -351,7 +354,11 @@ export async function handleToolCall(
         params.page as string,
         statementHistoryOptions(params),
       );
-      return { content: [{ type: "text", text: JSON.stringify(statementHistoryResponse(params, history), null, 2) }] };
+      const response = {
+        ...statementHistoryResponse(params, history),
+        attribution: attributionFor(params.page as string, apiUrl),
+      };
+      return { content: [{ type: "text", text: JSON.stringify(response, null, 2) }] };
     }
 
     case "snapshot":

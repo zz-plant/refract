@@ -22,7 +22,7 @@ Every event has the same structure. This one is from `refract export "Bitcoin" -
   ],
   "layer": "observed",
   "timestamp": "2010-06-21T17:29:07Z",
-  "schemaVersion": "0.5.0",
+  "schemaVersion": "0.6.0",
   "editMagnitude": "minor",
   "contentChange": "compression",
   "keyTerms": ["bitcoin"],

@@ -2,13 +2,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { annotateEvents, correlateTalkRevisions, diffObservations } from "@refract-org/analyzers";
-import type { AnalyzerConfig, EvidenceEvent, Revision } from "@refract-org/evidence-graph";
-import type { AuthConfig, RevisionOptions } from "@refract-org/ingestion";
-import { emitRunEvent, MediaWikiClient } from "@refract-org/ingestion";
+import type { AnalyzerConfig, EvidenceEvent, Revision, SourceAttribution } from "@refract-org/evidence-graph";
+import type { AuthConfig, RevisionOptions, VisibilityLogEvent } from "@refract-org/ingestion";
+import { emitRunEvent, MediaWikiApiError, MediaWikiClient } from "@refract-org/ingestion";
+import { withAttribution } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { describeCoverage, formatCoverage } from "../coverage.js";
 import { spinner } from "../render.js";
-import { loadCachedRevisions, saveRevisions } from "./cache.js";
+import { forgetRevisions, loadCachedRevisions, saveRevisions } from "./cache.js";
+import { recheckStored } from "./recheck-stored.js";
 import { type RevisionSourceSpec, readRevisionsFromSource } from "./revision-source.js";
 
 export interface FetchResult {
@@ -64,9 +66,19 @@ export async function fetchRevisionsWithCache(
         .filter((r) => r.revId >= fromRevId && r.revId <= toRevId)
         .sort((a, b) => a.revId - b.revId);
       if (describeCoverage(cached, request).status === "complete") {
-        revisions = cached;
-        emitRunEvent({ type: "cache_hit", page: pageTitle, revisions: cached.length });
-      } else emitRunEvent({ type: "cache_miss", page: pageTitle });
+        // The text is reused only as far as the wiki still shows it: a revision can be hidden after it was cached.
+        const recheck = await recheckStored(client, pageTitle, cached);
+        if (recheck.changed) {
+          await saveRevisions(recheck.revisions, cacheDir);
+          await forgetRevisions(recheck.goneRevisionIds, cacheDir);
+        }
+        if (recheck.current) revisions = recheck.revisions;
+      }
+      emitRunEvent(
+        revisions.length > 0
+          ? { type: "cache_hit", page: pageTitle, revisions: revisions.length }
+          : { type: "cache_miss", page: pageTitle },
+      );
     }
     if (source) {
       revisions = await readRevisionsFromSource(
@@ -108,6 +120,24 @@ export async function fetchRevisionsWithCache(
   console.error(formatCoverage(coverage));
   return { client, revisions: sorted, coverage };
 }
+
+/**
+ * The page's public log of hidden revisions. A wiki that does not offer the log leaves its hidings
+ * without a date or reason, which their events say, rather than ending the run.
+ */
+export async function fetchVisibilityLog(
+  client: Pick<MediaWikiClient, "fetchVisibilityLogs">,
+  pageTitle: string,
+): Promise<VisibilityLogEvent[]> {
+  try {
+    return await client.fetchVisibilityLogs(pageTitle);
+  } catch (err) {
+    if (!(err instanceof MediaWikiApiError)) throw err;
+    console.error(`Log of hidden revisions unavailable: ${err.message}`);
+    return [];
+  }
+}
+
 /** Correlate talk page revisions with article revisions. */
 export function correlateTalkPages(
   sortedRevs: Revision[],
@@ -151,6 +181,7 @@ export function finalizeEvents(
   fromTimestamp: string | undefined,
   cacheDir: string | undefined,
   recordObservation = true,
+  attribution?: SourceAttribution,
 ): EvidenceEvent[] {
   if (fromTimestamp && recordObservation) {
     const obsDir = cacheDir ?? join(homedir(), ".wikihistory", "observations");
@@ -169,7 +200,15 @@ export function finalizeEvents(
       console.error(`First observation — no delta available.`);
     }
 
-    writeFileSync(obsFile, JSON.stringify(events, null, 2), "utf-8");
+    writeFileSync(
+      obsFile,
+      JSON.stringify(
+        events.map((e) => withAttribution(e, attribution)),
+        null,
+        2,
+      ),
+      "utf-8",
+    );
   }
 
   return annotateEvents(events, sortedRevs);

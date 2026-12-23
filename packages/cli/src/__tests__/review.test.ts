@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Revision } from "@refract-org/evidence-graph";
-import { MediaWikiClient } from "@refract-org/ingestion";
+import { MediaWikiClient, type RevisionMetadata, type VisibilityLogEvent } from "@refract-org/ingestion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { acknowledgeReview, observeReview, renderReview } from "../commands/review.js";
 
@@ -24,10 +24,12 @@ function rev(id: number, content = text): Revision {
 }
 let dir: string;
 let history: Revision[];
+let log: VisibilityLogEvent[];
 let fetch: ReturnType<typeof vi.spyOn>;
 const options = () => ({ stateDir: dir, apiUrl: API });
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "refract-review-"));
+  log = [];
   history = [rev(1), rev(2, text.replace("six", "eight"))];
   fetch = vi.spyOn(MediaWikiClient.prototype, "fetchRevisions").mockImplementation(async (_title, opts) => {
     const selected = history.filter(
@@ -36,6 +38,12 @@ beforeEach(() => {
     if (opts?.direction === "older") selected.reverse();
     return selected.slice(0, opts?.limit);
   });
+  vi.spyOn(MediaWikiClient.prototype, "fetchRevisionMetadata").mockImplementation(async (_title, opts) =>
+    history
+      .filter((r) => r.revId >= (opts?.startRevId ?? 0) && r.revId <= (opts?.endRevId ?? Number.POSITIVE_INFINITY))
+      .map(({ content: _content, contentAvailable: _available, ...metadata }) => metadata as RevisionMetadata),
+  );
+  vi.spyOn(MediaWikiClient.prototype, "fetchVisibilityLogs").mockImplementation(async () => log);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -176,6 +184,43 @@ describe("source review", () => {
     const report = await observe({ from: 1 });
     expect(report.pages[0].status).toBe("incomplete");
     expect(report.pages[0].entries).toEqual([]);
+  });
+  it("stops showing pending text that is hidden before it is reviewed, and records the hiding", async () => {
+    history.push(rev(3, "Rivergate Library is run by a person whose home address is here for all to read."), rev(4));
+    const before = await observe({ from: 1 });
+    expect(JSON.stringify(before)).toContain("home address");
+    expect(JSON.stringify(state())).toContain("home address");
+
+    history[2] = { ...history[2], content: "", contentAvailable: false, hidden: ["text"] };
+    log = [
+      {
+        logId: 9,
+        timestamp: "2025-01-06T00:00:00Z",
+        reason: "Personal information",
+        revisionIds: [3],
+        before: [],
+        after: ["text"],
+      },
+    ];
+    const after = await observe();
+
+    expect(JSON.stringify(after)).not.toContain("home address");
+    expect(JSON.stringify(state())).not.toContain("home address");
+    expect(after.pages[0].coverage.unavailableRevisionIds).toEqual([3]);
+    const hidings = after.pages[0].entries.filter((e) => e.eventType === "revision_hidden");
+    expect(hidings).toHaveLength(1);
+    expect(hidings[0]).toMatchObject({ toRevisionId: 3, timestamp: "2025-01-06T00:00:00Z", before: "", after: "" });
+  });
+  it("credits each page, without claiming a license it does not know", async () => {
+    const report = await observe({ from: 1 });
+    expect(report.pages[0].attribution).toMatchObject({
+      pageTitle: "Library",
+      url: "https://wiki.example/w/index.php?title=Library",
+    });
+    expect(report.pages[0].attribution?.license).toBeUndefined();
+    expect(renderReview(report)).toContain("Its license is not known to Refract");
+    const sample = await observeReview([], { stateDir: join(dir, "sample"), sample: true, from: 1 });
+    expect(sample.pages[0].attribution).toBeUndefined();
   });
   it("writes the state once a run, and not at all when no source changed", async () => {
     const titles = ["Library", "Museum", "Archive"];

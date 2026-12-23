@@ -19,6 +19,7 @@ refract export "Earth" --bundle > earth-bundle.json
   "revisionRange": { "from": 1289400000, "to": 1290100000 },
   "inputRevisions": [ ... ],
   "outputEvents": [ ... ],
+  "attribution": { "pageTitle": "Earth", "license": "CC BY-SA 4.0", ... },
   "bundleHash": "a1b2c3d4e5f6..."
 }
 ```
@@ -83,7 +84,8 @@ refract export "Earth" --proof > earth-proof.json
       "siblings": [ ... ],
       "rootHash": "a3b4c5..."
     }
-  ]
+  ],
+  "attribution": { "pageTitle": "Earth", "license": "CC BY-SA 4.0", ... }
 }
 ```
 
@@ -104,7 +106,7 @@ Up to 0.5.17, `verify` did not rehash the events or compare a proof's root with 
 
 What it does not check:
 
-- Event fields outside the event hash: `layer`, `claimId`, `schemaVersion`, the semantic enrichment fields (`editMagnitude`, `contentChange`, `keyTerms`, `certaintyProfile`, `directionSignal`, `quantitativeFindings`), each fact's `provenance` and `sourceSpan`, and `modelInterpretation`. Edits to them pass.
+- The bundle's and the events' `attribution` (the page, its links and license), and event fields outside the event hash: `layer`, `claimId`, `schemaVersion`, the semantic enrichment fields (`editMagnitude`, `contentChange`, `keyTerms`, `certaintyProfile`, `directionSignal`, `quantitativeFindings`), each fact's `provenance` and `sourceSpan`, and `modelInterpretation`. Edits to them pass.
 - That the events are what Refract derives from the page's revisions. The bundle holds only the revisions' hashes.
 - Who made the bundle, unless it is signed and you pass `--public-key`. Without a signature, anyone who edits the bundle can recompute every hash, and a pass shows only that it is internally consistent. To detect edits, check a signature, compare its Merkle root with one you received separately, or re-run the same Refract version over the same revision range and compare roots.
 

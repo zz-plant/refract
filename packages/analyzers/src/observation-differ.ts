@@ -7,12 +7,14 @@ export interface ObservationDiff {
 }
 
 function eventKey(event: EvidenceEvent): string {
-  return `${event.eventType}|${event.fromRevisionId}|${event.toRevisionId}|${event.section}`;
+  const key = `${event.eventType}|${event.fromRevisionId}|${event.toRevisionId}|${event.section}`;
+  // One revision can be hidden more than once, its text one day and its summary another.
+  return event.eventType === "revision_hidden" ? `${key}|${event.timestamp}` : key;
 }
 
 /**
  * Which events of the current observation are new, which of the prior are gone, and which are in
- * both, matched by event type, revision IDs and section.
+ * both, matched by event type, revision IDs and section, and for a hiding also by its time.
  */
 export function diffObservations(prior: EvidenceEvent[], current: EvidenceEvent[]): ObservationDiff {
   const priorKeys = new Set(prior.map(eventKey));

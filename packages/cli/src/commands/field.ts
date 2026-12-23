@@ -1,6 +1,7 @@
 import { sanitizeWikitext, templateTracker } from "@refract-org/analyzers";
 import type { Revision } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
+import { attributionFor, attributionLines } from "../attribution.js";
 import { DEFAULT_BATCH_CONCURRENCY, forEachPage } from "./batch.js";
 import { type ClaimRange, fetchRevisionRange } from "./claim.js";
 import type { RevisionSourceSpec } from "./revision-source.js";
@@ -220,8 +221,9 @@ export async function runField(
   output: { json?: boolean } = {},
 ): Promise<void> {
   const result = await runFieldHistory(pageTitle, query, apiUrl, auth, revisionLimit, range);
+  const attribution = attributionFor(pageTitle, apiUrl, range?.source);
   if (output.json) {
-    console.log(JSON.stringify(result, null, 2));
+    console.log(JSON.stringify({ ...result, attribution }, null, 2));
     return;
   }
   const where = query.template ? `${query.template} | ${query.param}` : query.param;
@@ -238,6 +240,7 @@ export async function runField(
   console.log(`Latest value:  ${result.latestText !== undefined ? `"${result.latestText}"` : "none"}`);
   console.log(`Changes:       ${result.changes.length} (${result.returns} back to an earlier value)`);
   for (const caveat of result.caveats) console.log(`Note: ${caveat}`);
+  for (const line of attributionLines(attribution)) console.log(line);
 }
 
 /**
@@ -270,7 +273,7 @@ export async function runFieldBatch(
         return;
       }
       if (output.json) {
-        write(JSON.stringify(result));
+        write(JSON.stringify({ ...result, attribution: attributionFor(title, apiUrl, source) }));
         return;
       }
       const latest = result.latestText !== undefined ? `"${result.latestText}"` : "none";

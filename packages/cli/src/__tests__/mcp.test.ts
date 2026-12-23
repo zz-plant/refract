@@ -33,6 +33,7 @@ describe("mcp server", () => {
     expect(response.latest_revision_id).toBe(7);
     expect(response.caveats).toEqual(["Sentence word overlap only"]);
     expect(response.revisions[0]).toMatchObject({ text: "Candidate text", match: "partial" });
+    expect(response.attribution).toMatchObject({ pageTitle: "Page", license: "CC BY-SA 4.0" });
   });
 
   it("registers get_statement_history in tools list", () => {

@@ -53,7 +53,7 @@ See [depth reference](depth.md).
 
 ## Output model
 
-The pipeline produces timed `EvidenceEvent` objects with 26 event types, all mechanical:
+The pipeline produces timed `EvidenceEvent` objects with 27 event types, all mechanical:
 
 - **Sentence events**: `sentence_first_seen`, `sentence_removed`, `sentence_modified`, `sentence_reintroduced`
 - **Citation events**: `citation_added`, `citation_removed`, `citation_replaced`
@@ -64,6 +64,7 @@ The pipeline produces timed `EvidenceEvent` objects with 26 event types, all mec
 - **Page events**: `lead_promotion`, `lead_demotion`, `page_moved`
 - **Link/category events**: `wikilink_added`, `wikilink_removed`, `category_added`, `category_removed`
 - **Protection events**: `protection_changed`
+- **Hidden revision events**: `revision_hidden`
 - **Talk page events**: `talk_page_correlated`, `talk_thread_opened`, `talk_thread_archived`, `talk_reply_added`
 
 `refract analyze` and `refract export` take the talk events from the ten talk-page edits that precede the last analyzed revision, so a long range sees only the most recent discussion.

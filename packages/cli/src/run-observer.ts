@@ -44,6 +44,8 @@ export function formatRunEvent(event: RunEvent): string | undefined {
         : undefined;
     case "retry":
       return `retrying a request to ${event.host} (attempt ${event.attempt}/${event.maxAttempts}, ${event.reason}, wait ${seconds(event.waitMs)})`;
+    case "lag_wait":
+      return `${event.host} is lagged, waiting ${seconds(event.waitMs)}`;
     case "revisions":
       return `${event.page}: +${event.fetched} revisions (${event.total} so far${event.more ? ", more to fetch" : ", done"})`;
     case "cache_hit":
@@ -109,6 +111,7 @@ export function tallyRunEvent(tally: RunTally, event: RunEvent): void {
       if (event.queuedMs >= LONG_QUEUE_MS) tally.longQueues++;
       break;
     case "retry":
+    case "lag_wait":
       tally.retries++;
       tally.retryWaitMs += event.waitMs;
       break;
@@ -363,9 +366,14 @@ export function startRunObservation(options: RunObservationOptions): RunObservat
   const unsubscribe = onRunEvent((event) => {
     tallyRunEvent(tally, event);
     if (options.progress === "ndjson") stderr.write(`${JSON.stringify({ runId, ...event })}\n`);
-    // Retries already print their own line on stderr, so text mode does not print them twice, and
-    // the end of the run gets the summary line `finish` writes.
-    else if (options.progress === "text" && event.type !== "retry" && event.type !== "run_end") {
+    // Retries and lag waits already print their own line on stderr, so text mode does not print them
+    // twice, and the end of the run gets the summary line `finish` writes.
+    else if (
+      options.progress === "text" &&
+      event.type !== "retry" &&
+      event.type !== "lag_wait" &&
+      event.type !== "run_end"
+    ) {
       const line = formatRunEvent(event);
       if (line) stderr.write(`refract: ${line}\n`);
     }

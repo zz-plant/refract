@@ -1,7 +1,8 @@
 import { type DatedSnapshot, type SnapshotScope, snapshotAt } from "@refract-org/analyzers";
-import type { Revision } from "@refract-org/evidence-graph";
+import type { Revision, SourceAttribution } from "@refract-org/evidence-graph";
 import type { AuthConfig, RevisionMetadata } from "@refract-org/ingestion";
 import { findRevertedStates, MediaWikiClient } from "@refract-org/ingestion";
+import { attributionFor, attributionLines } from "../attribution.js";
 import { saveRevisions } from "./cache.js";
 
 /** A date or page that cannot produce a snapshot, as opposed to a failed fetch. */
@@ -29,6 +30,8 @@ export interface Snapshot {
   wikitext: string;
   /** Plain text of the scope asked for: the lead, one section or the whole page. */
   text: string;
+  /** Where the text came from and its license, when known. */
+  attribution?: SourceAttribution;
 }
 
 export interface SnapshotOptions {
@@ -114,6 +117,7 @@ export async function takeSnapshot(
       sections: headingLines(taken.wikitext),
       wikitext: taken.wikitext,
       text: taken.text,
+      attribution: attributionFor(revision.pageTitle, apiUrl),
     },
     revisions: fetched,
   };
@@ -178,6 +182,9 @@ export async function runSnapshot(
   if (snapshot.user) console.log(`  Editor:    ${snapshot.user}`);
   console.log(`  Size:      ${snapshot.size.toLocaleString()} bytes`);
   console.log(`  Comment:   ${snapshot.comment.slice(0, 200)}`);
+
+  console.log();
+  for (const line of attributionLines(snapshot.attribution)) console.log(line);
 
   if (useCache && revisions.length > 0) {
     await saveRevisions(revisions, cacheDir);

@@ -1,5 +1,6 @@
 import type { EvidenceEvent, Revision } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
+import { attributionLines } from "../attribution.js";
 import { runAnalyze } from "./analyze.js";
 
 const CLAIM_EVENT_TYPES = new Set([
@@ -25,7 +26,7 @@ export async function runVisualize(
   apiUrl?: string,
   auth?: AuthConfig,
 ): Promise<void> {
-  const { events, revisions } = await runAnalyze(
+  const { events, revisions, attribution } = await runAnalyze(
     pageTitle,
     "detailed",
     undefined,
@@ -53,9 +54,15 @@ export async function runVisualize(
   }
 
   if (format === "dot") {
+    for (const line of attributionLines(attribution)) console.log(`// ${line}`);
     printDot(sortedRevs, filteredEvents);
   } else {
-    printMermaid(sortedRevs, filteredEvents);
+    // Mermaid takes comments after the line that names the diagram, not before it.
+    printMermaid(
+      sortedRevs,
+      filteredEvents,
+      attributionLines(attribution).map((line) => `%% ${line}`),
+    );
   }
 }
 
@@ -66,8 +73,9 @@ function eventLabel(event: EvidenceEvent): string {
   return label;
 }
 
-function printMermaid(revisions: Revision[], events: EvidenceEvent[]): void {
+function printMermaid(revisions: Revision[], events: EvidenceEvent[], comments: readonly string[]): void {
   console.log("graph LR");
+  for (const comment of comments) console.log(comment);
   console.log();
 
   const labels: string[] = [];

@@ -9,6 +9,7 @@ import type { Revision } from "@refract-org/evidence-graph";
 import { createClaimIdentity } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
 import { findRevertedStates, MediaWikiClient } from "@refract-org/ingestion";
+import { attributionFor, attributionLines } from "../attribution.js";
 import { DEFAULT_BATCH_CONCURRENCY, forEachPage } from "./batch.js";
 import { saveRevisions } from "./cache.js";
 import { type RevisionSourceSpec, readRevisionsFromSource } from "./revision-source.js";
@@ -180,9 +181,10 @@ export async function runClaim(
     range,
     read,
   );
+  const attribution = attributionFor(pageTitle, apiUrl, range?.source);
   if (json) {
     const { claimId } = createClaimIdentity({ text: claimText, section: "", pageTitle, pageId: result.pageId ?? 0 });
-    console.log(JSON.stringify({ ...result, claimId }, null, 2));
+    console.log(JSON.stringify({ ...result, claimId, attribution }, null, 2));
     return;
   }
   console.log(`Tracking passage in "${pageTitle}"...`);
@@ -202,6 +204,7 @@ export async function runClaim(
   if (result.transitions.length > 0) console.log("\nTransitions:");
   for (const t of result.transitions) console.log(`  ${formatTransition(t)}`);
   for (const caveat of result.caveats ?? []) console.log(`Note: ${caveat}`);
+  for (const line of attributionLines(attribution)) console.log(line);
 }
 
 /** One line for a transition: what changed, where it lies, and how long the result held. */
@@ -264,7 +267,7 @@ export async function runClaimBatch(
           pageTitle: title,
           pageId: result.pageId ?? 0,
         });
-        write(JSON.stringify({ ...result, claimId }));
+        write(JSON.stringify({ ...result, claimId, attribution: attributionFor(title, apiUrl, source) }));
         return;
       }
       const first = result.revisions[0];

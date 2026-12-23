@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { createServer } from "node:http";
 import type { AnalyzerConfig } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
+import { withAttribution } from "../attribution.js";
 import { formatCoverage } from "../coverage.js";
 import { renderHtmlReport } from "../html-renderer.js";
 import { runAnalyze } from "./analyze.js";
@@ -36,7 +37,7 @@ export async function runExplore(
     analysis?: Awaited<ReturnType<typeof runAnalyze>>;
   } = {},
 ): Promise<Server> {
-  const { events, revisions, coverage } =
+  const { events, revisions, coverage, attribution } =
     options.analysis ??
     (await runAnalyze(
       pageTitle,
@@ -74,7 +75,7 @@ export async function runExplore(
     }
     if (url.pathname === "/api/events") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(events));
+      res.end(JSON.stringify(events.map((e) => withAttribution(e, attribution))));
       return;
     }
     if (url.pathname === "/api/revisions") {
@@ -82,7 +83,7 @@ export async function runExplore(
       res.end(JSON.stringify(revisions));
       return;
     }
-    html ??= renderHtmlReport(pageTitle, events, revisions, true, coverage);
+    html ??= renderHtmlReport(pageTitle, events, revisions, true, coverage, attribution);
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(html);
   });

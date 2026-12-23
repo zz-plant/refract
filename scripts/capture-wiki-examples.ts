@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { annotateEvents, buildRevisionEvents } from "@refract-org/analyzers";
 import type { EvidenceEvent, Revision } from "@refract-org/evidence-graph";
 import { createEventIdentity } from "@refract-org/evidence-graph";
-import { MediaWikiClient } from "@refract-org/ingestion";
+import { MediaWikiClient, sourceAttribution } from "@refract-org/ingestion";
 
 type Pair = { from: number; to: number; revisions: Revision[] };
 type Example = {
@@ -102,7 +102,8 @@ for (const example of examples) {
     return matches[0];
   });
   for (const event of selected) event.eventId = createEventIdentity(event);
-  const content = selected.map((event) => JSON.stringify(event)).join("\n") + "\n";
+  const attribution = sourceAttribution(example.page);
+  const content = selected.map((event) => JSON.stringify({ ...event, attribution })).join("\n") + "\n";
 
   for (const wording of example.quoted ?? []) {
     if (!readme.includes(wording)) throw new Error(`README.md no longer quotes: ${wording}`);

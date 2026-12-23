@@ -161,7 +161,7 @@ The historian brings the domain knowledge. Refract brings the audit trail.
 
 ## Next steps
 
-- [Event taxonomy](../events.md) — all 26 event types
+- [Event taxonomy](../events.md) — all 27 event types
 - [Schema reference](../schema.md) — full EvidenceEvent structure
 - [Citation churn tutorial](citation-churn.md)
 - [Dispute timeline tutorial](dispute-timeline.md)

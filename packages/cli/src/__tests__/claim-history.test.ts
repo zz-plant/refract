@@ -1,3 +1,4 @@
+import { sourceAttribution } from "@refract-org/ingestion";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runClaim, runClaimHistory } from "../commands/claim.js";
 
@@ -107,7 +108,11 @@ describe("claim history reads the latest revisions", () => {
         to: 3,
       });
 
-      expect(JSON.parse(output)).toEqual({ ...result, claimId: expect.stringMatching(/^[0-9a-f]{16}$/) });
+      expect(JSON.parse(output)).toEqual({
+        ...result,
+        claimId: expect.stringMatching(/^[0-9a-f]{16}$/),
+        attribution: sourceAttribution("Bridge", API),
+      });
       expect(output).toBe(JSON.stringify(JSON.parse(output), null, 2));
       expect(JSON.parse(output)).toMatchObject({
         statement: CLAIM,

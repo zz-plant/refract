@@ -88,6 +88,7 @@ export type {
   ModelInterpretation,
   PolicyDimension,
   QuantitativeFinding,
+  SourceAttribution,
 } from "./schemas/evidence.js";
 export { EVENT_SCHEMA_VERSION } from "./schemas/evidence.js";
 export type {
@@ -108,6 +109,7 @@ export type {
   ActorClass,
   DiffLine,
   DiffResult,
+  HiddenField,
   Revision,
   Section,
   SectionChange,

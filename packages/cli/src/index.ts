@@ -5,10 +5,12 @@ import {
   type ClientCredentials,
   DEFAULT_USER_AGENT,
   setDefaultClientCredentials,
+  setDefaultMaxlag,
   setDefaultUserAgent,
   setWikimediaRequestsPerMinute,
 } from "@refract-org/ingestion";
 import { Argument, Command, Option } from "commander";
+import { attributionLines, withAttribution } from "./attribution.js";
 import { buildConfig, buildObservationReport, runAnalyze } from "./commands/analyze.js";
 import { readPagesFile } from "./commands/batch.js";
 import { runClaim, runClaimBatch } from "./commands/claim.js";
@@ -114,6 +116,20 @@ export function requestsPerMinuteFrom(given: string | undefined): number | undef
   return perMinute;
 }
 
+/** The maxlag the CLI sends unless told otherwise: the value Wikimedia suggests for unattended tools. */
+export const CLI_MAXLAG_SECONDS = 5;
+
+/** The maxlag in seconds from --maxlag or REFRACT_MAXLAG, the CLI's default without one, or undefined for "off". */
+export function maxlagFrom(given: string | undefined): number | undefined {
+  if (given === undefined || given.trim() === "") return CLI_MAXLAG_SECONDS;
+  if (given.trim().toLowerCase() === "off") return undefined;
+  const seconds = Number(given);
+  if (!Number.isFinite(seconds) || seconds < 1) {
+    throw new Error(`--maxlag takes a number of seconds of 1 or more, or off, not "${given}".`);
+  }
+  return seconds;
+}
+
 const DOCS_URL = "https://zz-plant.github.io/refract/";
 
 /** The arguments the current `cli()` call was given, for the run receipt. */
@@ -172,6 +188,10 @@ program
     "--requests-per-minute <n>",
     "requests a minute to Wikimedia's wikis, for an account allowed more than the default 180 (or REFRACT_REQUESTS_PER_MINUTE)",
   )
+  .option(
+    "--maxlag <seconds>",
+    "pause while the wiki's databases are more than this far behind, or off (default 5; or REFRACT_MAXLAG)",
+  )
   .option("--progress <format>", "print each step on stderr as it happens: text or ndjson (or REFRACT_PROGRESS)")
   .option("--progress-file <path>", "append each step to this file as NDJSON (or REFRACT_PROGRESS_FILE)")
   .option(
@@ -182,6 +202,7 @@ program
     const opts = command.optsWithGlobals() as {
       userAgent?: string;
       requestsPerMinute?: string;
+      maxlag?: string;
       progress?: string;
       progressFile?: string;
       receipt?: string;
@@ -191,6 +212,7 @@ program
     setWikimediaRequestsPerMinute(
       requestsPerMinuteFrom(opts.requestsPerMinute ?? process.env.REFRACT_REQUESTS_PER_MINUTE),
     );
+    setDefaultMaxlag(maxlagFrom(opts.maxlag ?? process.env.REFRACT_MAXLAG));
     startObservation(command, opts);
   })
   .addHelpCommand("help [command]", "show help for a specific command")
@@ -304,18 +326,18 @@ analyzeCmd.action(async (page, opts) => {
     { source },
   );
 
-  const { events, revisions, coverage } = analysis;
+  const { events, revisions, coverage, attribution } = analysis;
 
   if (opts.report) {
     const pageId = revisions[0]?.pageId ?? 0;
-    const report = buildObservationReport(page, pageId, events, revisions);
+    const report = buildObservationReport(page, pageId, events, revisions, attribution);
     console.log(JSON.stringify({ ...report, coverage }, null, 2));
     return;
   }
 
   if (opts.json) {
     for (const event of events) {
-      console.log(JSON.stringify(event));
+      console.log(JSON.stringify(withAttribution(event, attribution)));
     }
     return;
   }
@@ -358,6 +380,9 @@ analyzeCmd.action(async (page, opts) => {
       ),
     );
   }
+
+  const credit = attributionLines(attribution);
+  if (events.length > 0 && credit.length > 0) console.log(gray(`\n${credit.join("\n")}`));
 
   if (events.length > 0) printNextSteps(page, false);
 });

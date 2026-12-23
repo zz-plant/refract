@@ -29,7 +29,7 @@ refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson > bitco
 The viewer reads one event per line. `refract analyze` writes the same lines when
 given `--json`; without it the command prints a report the viewer cannot load.
 
-The bounds select a two-revision span. Which of the 26 event types appear depends
+The bounds select a two-revision span. Which of the 27 event types appear depends
 on what changed in the span you export.
 
 ### 2. Open Refract UI
