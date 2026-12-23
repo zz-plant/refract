@@ -97,8 +97,7 @@ Say you load an export that covers an edit war:
 3. Click a `sentence_modified` event in the timeline. The diff panel shows the words
    that changed.
 
-Without the visualizer, you would spot these patterns by reading raw JSON. With it, the
-relationships between event types become visible at a glance.
+You could find the same patterns in the raw JSON, but it's much quicker to see them here.
 
 ## Troubleshooting
 

@@ -4,13 +4,13 @@ title: "Glossary"
 
 **Claim** — A distinct statement of fact within an article, identified by its text content. Claims are tracked across revisions via `createClaimIdentity` in `@refract-org/evidence-graph`. Not to be confused with "claim" in a legal or insurance context.
 
-**BYO-inference boundary** — A point in the pipeline where a heuristic (e.g., regex revert detection, word-overlap threshold) can be replaced by a model call. Each boundary is a typed function signature with a mechanical default. When a model is plugged in, the event's `FactProvenance.parameters` records which path was taken. This is the architectural spine: Refract stays mechanical, but the points where judgment enters are explicit, typed, and auditable.
+**BYO-inference boundary** — A point in the pipeline where a heuristic (e.g., regex revert detection, word-overlap threshold) can be replaced by a model call. Each boundary is a typed function signature with a mechanical default. When a model is plugged in, the event's `FactProvenance.parameters` records which path was taken. The engine stays rule-based, and every point where judgment comes in is explicit, typed, and auditable.
 
 **Deterministic fact** — A structured statement produced by an analyzer explaining why an event was emitted. Each fact has a `fact` name and a `detail` string. The schema also allows a `provenance` object (analyzer name, version, input hashes, parameters); events from `refract analyze` and `refract export` do not carry it.
 
-**Deterministic observation engine** — Refract's core design: given the same revision range, the same events are always produced. No model, no randomness, no variance.
+**Deterministic observation engine** — The technical name for what Refract is: if you give it the same revision range, you always get the same events, with no model or randomness involved.
 
-**Downstream consumer** — A system that consumes Refract's event stream without modifying it, to attach domain-specific interpretation. Examples include healthcare claim review (NextConsensus), AI training data curation pipelines, provenance-aware RAG systems, regulatory/policy change monitors, competitive intelligence platforms, fact-checking tools, academic research on knowledge dynamics, journalism forensics tooling, and fan wiki canon tracking.
+**Downstream consumer** — A system that reads Refract's events, without changing them, and works out what they mean in a particular field. Examples include healthcare claim review (NextConsensus), AI training data curation pipelines, provenance-aware RAG systems, regulatory/policy change monitors, competitive intelligence platforms, fact-checking tools, academic research on knowledge dynamics, journalism forensics tooling, and fan wiki canon tracking.
 
 **Edit cluster** — A group of 3+ edits within a configurable time window, reported as an `edit_cluster_detected` event by `refract analyze` and by the library function `detectEditClusters()`. High cluster activity signals concentrated contestation — the same claim being edited repeatedly by one or more editors. Window size and minimum group size are configurable via `AnalyzerConfig`.
 

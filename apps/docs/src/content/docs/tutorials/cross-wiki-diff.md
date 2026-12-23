@@ -11,9 +11,8 @@ detect where they diverge.
 
 ## Why cross-wiki comparison matters
 
-The same topic framed differently across wikis reveals editorial perspective, regional
-bias in sourcing, canon disputes in fictional universes, and institutional differences
-in how knowledge is maintained. Refract can detect these divergences mechanically.
+When wikis cover the same topic differently, that can point to a difference in editorial
+perspective, regional sources, or, for fictional universes, a disagreement about canon.
 
 ## Steps
 

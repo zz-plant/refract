@@ -1,6 +1,6 @@
 # refract-py
 
-Python adapter for [Refract](https://github.com/refract-org/refract), maintained in `clients/python`. The core engine reconstructs observations from source revision histories; this package calls its CLI and parses NDJSON into Python dataclasses or DataFrames.
+Use [Refract](https://github.com/refract-org/refract) from Python. This package runs the Refract CLI for you and gives you the changes as dataclasses or DataFrames.
 
 ## Install
 
@@ -31,7 +31,7 @@ for event in events:
     print(event.before, event.after)
 ```
 
-The kwargs become CLI flags; values should be strings. `analyze` defaults to `depth="brief"`, the latest 20 revisions. Without bounds, `detailed` and `forensic` read the whole history, and the adapter stops the CLI after 120 seconds with `subprocess.TimeoutExpired`. This span compares two Wikipedia revisions from 2010-06-21. Inspect `citation_removed` and the corresponding source diff. A citation change alone does not establish whether a statement is supported.
+The kwargs become CLI flags; values should be strings. `analyze` defaults to `depth="brief"`, the latest 20 revisions. Without bounds, `detailed` and `forensic` read the whole history, and the adapter stops the CLI after 120 seconds with `subprocess.TimeoutExpired`. This span compares two Wikipedia revisions from 2010-06-21. Look for `citation_removed` and compare it with the diff on Wikipedia. A citation change on its own doesn't show whether a statement is supported.
 
 Use `Refract(binary="/absolute/path/to/refract")` to select an installed CLI. A built core entry point also works: `Refract(binary="/absolute/path/to/refract/packages/cli/dist/src/cli.js")` runs it with Node.
 

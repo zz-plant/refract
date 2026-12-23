@@ -60,10 +60,12 @@ tests/                        # Vitest; tests/build.ts builds the site once firs
 
 ## Documentation principles
 
-- **Tagline**: "Refract answers: 'What changed?'"
-- **Boundary statement**: "Refract does not decide what is true. Refract makes visible how public knowledge changes."
+- **Tagline**: "What changed?"
+- **Boundary statement**: "Refract shows how public knowledge changes. Whether a change is true, fair, or important is for people to work out."
 - **Open source framing**: "What changed?" for what Refract does. "Not included: Domain-specific decision judgment." for what Refract excludes.
-- **Tone**: technical, neutral, precise. No marketing language.
+- **Tone**: a person who knows the tool explaining it to someone smart. Plain words, natural sentences, exact facts. No marketing language.
+- **Reader first**: say what the reader can do or will see. Keep internal detail for the reference pages.
+- **Software verbs**: prefer plain ones (saves, shows, skips, checks) to human ones (remembers, knows, decides, refuses, asks).
 - **CLI examples**: always use `refract` as the command name (`wikihistory` works as a backward-compat alias).
 
 ## Copy conventions

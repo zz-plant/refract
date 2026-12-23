@@ -1,15 +1,27 @@
 ---
 title: "Troubleshooting / FAQ"
-description: "Wikimedia allows a client named only by its User-Agent 200 requests a minute, counted across all its wikis and APIs…"
+description: "Help with rate limits, large pages, sign-in errors, stale results, and runs that come back empty."
 ---
+
+Help with rate limits, large pages, sign-in errors, stale results, and runs that come back empty.
 
 ## Rate limits
 
-Wikimedia allows a client named only by its User-Agent 200 requests a minute, counted across all its wikis and APIs ([rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)). On those wikis Refract sends at most 180 a minute, counted across every page and wiki a command reads, and at most one every 100 ms: up to 180 requests go out in about 18 seconds, and a longer run waits for the next minute. Any other MediaWiki wiki gets the 100 ms spacing alone. A `429` or `5xx` is retried up to three times after the server's `Retry-After`, or after five seconds when a `429` names no wait. To see each wait and retry as it happens, add `--progress text` ([Watching a run](cli.md#watching-a-run)). If you still see `429 Too Many Requests`, wait a few minutes before retrying: Wikimedia rate-limits by client, and a shared IP (a CI runner, a cloud host) can exhaust it for everyone on it. The CLI and the MCP server also send `maxlag=5`, the setting Wikimedia suggests for unattended tools: when the wiki's databases are more than five seconds behind, it refuses the request and Refract waits for it to catch up. After five minutes of refusals from one wiki, Refract sends its requests without `maxlag` until one succeeds, so a lagging wiki slows a run and does not fail it. `--maxlag` or `REFRACT_MAXLAG` changes the number, and `off` stops sending it. Say who is running Refract with `--user-agent` or `REFRACT_USER_AGENT` ([global options](cli.md#global-options)): Wikimedia's [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy) asks for the operator's contact, and without one the CLI sends Refract's. `-c` / `--cache` avoids re-fetching, but needs `@refract-org/persistence`, which is only available from a source checkout.
+If you see `429 Too Many Requests`, wait a few minutes and try again. Wikimedia limits requests by client, so on a shared IP (a CI runner, a cloud host) someone else may have used up the allowance.
+
+**How fast it goes.** Wikimedia allows 200 requests a minute from a client that isn't signed in, counted across all its wikis and APIs ([rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)). Refract stays under that, with at most 180 a minute across every page and wiki in a command, and at most one every 100 ms. A short run can use its 180 in about 18 seconds, and a longer one pauses until the next minute. On any other MediaWiki wiki, only the 100 ms spacing applies.
+
+**Retries.** A `429` or `5xx` is retried up to three times, after the wait in the server's `Retry-After`, or after five seconds when a `429` doesn't give one. To watch the waits and retries as they happen, add `--progress text` ([Watching a run](cli.md#watching-a-run)).
+
+**When Wikimedia is busy.** The CLI and the MCP server send `maxlag=5`, the setting Wikimedia suggests for unattended tools. If the wiki's databases are more than five seconds behind, requests are turned away and the run waits for them to catch up. After five minutes of that on one wiki, requests go out without `maxlag` until one succeeds, so a slow wiki delays your run but doesn't fail it. Change the number with `--maxlag` or `REFRACT_MAXLAG`, or set it to `off`.
+
+**Add your contact details.** Wikimedia's [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy) asks for the contact of whoever is running a tool. Set yours with `--user-agent` or `REFRACT_USER_AGENT` ([global options](cli.md#global-options)). Otherwise the CLI sends Refract's.
+
+**Fetching less.** `-c` / `--cache` saves you from fetching the same revisions twice. It needs `@refract-org/persistence`, which is only available from a source checkout.
 
 ## "Page too large" errors
 
-Without `--from`, `--to` or `--since`, `detailed` and `forensic` analysis reads a page's whole history. For a page with thousands of revisions that is slow and can exhaust memory. Scope the run:
+Without `--from`, `--to` or `--since`, `detailed` and `forensic` analysis reads a page's whole history. For a page with thousands of revisions, that's slow and can run out of memory. Give it less to read:
 
 ```bash
 # The latest 20 revisions
@@ -39,7 +51,7 @@ refract analyze "Page" \
   --api-key <token>
 ```
 
-Supported auth methods: bearer token (`--api-key`) and basic auth (`--api-user` + `--api-password`). An OAuth2 access token obtained elsewhere is passed as `--api-key`; with `REFRACT_WIKI_CLIENT_ID` and `REFRACT_WIKI_CLIENT_SECRET` set, Refract fetches and renews one itself. `refract diff` takes no auth flags.
+You can sign in with a bearer token (`--api-key`) or basic auth (`--api-user` and `--api-password`). If you already have an OAuth2 access token, pass it as `--api-key`. Or set `REFRACT_WIKI_CLIENT_ID` and `REFRACT_WIKI_CLIENT_SECRET`, and the token is fetched and renewed for you. `refract diff` takes no auth flags.
 
 ## Cache issues
 
@@ -49,19 +61,19 @@ If results seem stale, clear the cache:
 rm -rf ~/.wikihistory/
 ```
 
-Or use `--cache-dir` to point at a fresh location. The default cache directory is `~/.wikihistory/`. It also holds `refract cron` observations, so removing it resets cron's baseline.
+Or use `--cache-dir` to start fresh somewhere else. The default is `~/.wikihistory/`. That folder also holds the results `refract cron` compares against, so after you delete it, cron's next run starts from a new baseline.
 
-The revision cache is read back only for a fixed `--from … --to` range on English Wikipedia. Open ranges, and every run with `--api`, fetch from the wiki each time.
+The cache is only used for a fixed `--from … --to` range on English Wikipedia. Open ranges, and every run with `--api`, fetch from the wiki each time.
 
-Before reusing a cached range, Refract asks the wiki what it still shows of those revisions, without downloading their text. Text, summaries and names that administrators have hidden since are removed from the cache as well as the output, and the hiding is reported as a [`revision_hidden`](events.md#hidden-revisions) event. A revision the wiki no longer has is dropped from the cache and the range is fetched again.
+Before a cached range is reused, it's checked against the wiki, without downloading the text again. If administrators have hidden any text, summaries or names since, those are removed from both the cache and the output, and you'll see a [`revision_hidden`](events.md#hidden-revisions) event. If a revision is gone from the wiki, it's dropped from the cache and the range is fetched again.
 
 ## No events produced
 
-If `refract analyze` returns no events, the page may not have changed in the requested revision range. Try expanding the range or removing `--from`/`--to` to fetch the most recent revisions.
+If `refract analyze` returns no events, the page may not have changed in the range you asked for. Try a wider range, or remove `--from`/`--to`.
 
 ## Cross-wiki diff returns no results
 
-`refract diff` compares a topic across two or more MediaWiki instances. Each wiki must have a page with the given title, and redirects are not followed. A wiki without the page is not an error: its column shows zeros. Verify:
+`refract diff` needs a page with exactly that title on each wiki, and it doesn't follow redirects. If a wiki doesn't have the page, you'll see a column of zeros instead of an error. Check each one:
 
 ```bash
 refract analyze "Topic" --api <wiki-a-url>
@@ -72,52 +84,57 @@ refract analyze "Topic" --api <wiki-b-url>
 
 ### How many revisions per page?
 
-All three depths run the same analyzers, so analysis time per revision is similar.
-`brief` is faster in practice because it reads only the latest 20 revisions unless you
-give a range. `forensic` writes both revisions' full wikitext into every event, which
-makes its output tens of times larger than `detailed`. With `--pages-file`, four pages
-are analyzed in parallel by default (`--batch-concurrency`).
+All three depths take about the same time per revision. `brief` is faster in practice
+because it only reads the latest 20 revisions unless you give a range. `forensic` puts
+both revisions' full wikitext into every event, so its output is tens of times larger
+than `detailed`. With `--pages-file`, four pages are analyzed at a time by default
+(`--batch-concurrency`).
 
 ### Memory usage
 
-Memory is proportional to revision count, not revision size. Each revision's wikitext
-is held in memory during diff comparison, then discarded. A page with 500 revisions at
-`detailed` depth uses ~200 MB peak memory. For very large pages (5,000+ revisions),
-use `--from` / `--to` to paginate into batches of ~500 revisions.
+Memory use depends on how many revisions there are more than how long they are. Each
+revision's text is dropped once it's been compared. A page with 500 revisions at
+`detailed` depth peaks at about 200 MB. For very large pages (5,000+ revisions), use
+`--from` / `--to` to work through about 500 revisions at a time.
 
-### When to paginate
+### When to split up a page
 
 Use `--from` / `--to` or `--since` when:
 - The page has more than 1,000 revisions
-- You need faster processing (narrower ranges process faster)
-- You're running on a resource-constrained machine
-- You want to process the page in parallel across multiple ranges
+- You want results sooner
+- Your machine is short on memory
+- You want to run several ranges in parallel
 
-For batch processing many pages, use `--pages-file`:
+To run many pages at once, use `--pages-file`:
 
 ```bash
 refract analyze --pages-file topics.txt --depth brief
 ```
 
-Batch mode prints per-page event counts, not the events. For the events, run `analyze --json` or `export` per page.
+This prints a count of events for each page. For the events themselves, run `analyze --json` or `export` on one page at a time.
 
 ### Cache behavior
 
-With `-c` under Bun in a source checkout, the cache stores fetched revisions in `~/.wikihistory/` (default: `~/.wikihistory/refract.db`). Under Node, `-c` prints `Cache write failed` and the run continues uncached. Each revision costs
-~2–10 KB of disk space. A page with 500 revisions uses ~5 MB of cache. The cache is
-persistent — clear it with `rm -rf ~/.wikihistory/` when disk space is tight.
+With `-c` under Bun in a source checkout, revisions are saved in `~/.wikihistory/refract.db`
+by default. Under Node, `-c` prints `Cache write failed` and the run carries on without a
+cache. Each revision takes about 2–10 KB of disk space, so a page with 500 revisions uses
+about 5 MB. The cache stays until you clear it with `rm -rf ~/.wikihistory/`.
 
 ### API rate limits
 
-The limits Refract keeps to are under [Rate limits](#rate-limits) above. Library users
-set them on `MediaWikiClient`: `minDelayMs` for the spacing, and `requestsPerMinute` for
-the minute's allowance, which defaults to 180 shared by every client of a Wikimedia wiki
-and to none elsewhere. A client signed in as an account Wikimedia allows more (2,000 a minute for an
-established editor) can raise it: `auth: { clientCredentials }` signs in, and the CLI
-reads the consumer from `REFRACT_WIKI_CLIENT_ID` and `REFRACT_WIKI_CLIENT_SECRET` and the
-rate from `--requests-per-minute`. `maxlag`
-is off for library users until they choose it. Set on one `MediaWikiClient`, a third refusal
-in a row throws; set for every client with `setDefaultMaxlag`, refusals are waited out the way
-the CLI does. For non-Wikipedia MediaWiki
-instances, rate limits vary. If you hit 429 errors consistently, increase poll intervals
-or contact the wiki's administrator.
+The CLI's limits are under [Rate limits](#rate-limits) above. If you use the library, set
+them on `MediaWikiClient`: `minDelayMs` for the spacing, and `requestsPerMinute` for the
+number per minute. On Wikimedia's wikis that defaults to 180, shared by every client, and
+elsewhere there's no default.
+
+If your account is allowed more (Wikimedia gives an established editor 2,000 a minute),
+you can raise it. In the library, sign in with `auth: { clientCredentials }`. In the CLI,
+set `REFRACT_WIKI_CLIENT_ID` and `REFRACT_WIKI_CLIENT_SECRET`, and give the rate with
+`--requests-per-minute`.
+
+In the library, `maxlag` is off unless you turn it on. If you set it on one
+`MediaWikiClient`, a third refusal in a row throws. If you set it for every client with
+`setDefaultMaxlag`, the requests wait the way the CLI's do.
+
+Other MediaWiki wikis have their own limits. If you keep getting 429 errors, check less
+often or contact the wiki's administrator.

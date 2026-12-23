@@ -11,7 +11,7 @@ Wikipedia (de.wikipedia.org) as an example.
 
 ## Why non-English wikis matter
 
-Different language editions tell different versions of the same story. A claim that
+Language editions often cover the same topic differently. A claim that
 appears in English Wikipedia may be absent, contested, or framed differently in German,
 French, or Japanese. Refract's `--api` flag lets you run the same deterministic analysis
 on any language edition and compare results.

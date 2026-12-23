@@ -222,9 +222,9 @@ Dates and reasons come from the page's public deletion log. The most serious hid
 earlier title of a moved page. Those events say `unknown` for date and reason, and their
 `timestamp` is the edit's own, since the field cannot be empty.
 
-With `--since`, a run also reports an older revision that was hidden after that time, so a
-scheduled run learns of it. A run whose wiki refuses the log still finishes, with date and reason
-`unknown`.
+With `--since`, a run also reports an older revision that was hidden after that time, so
+you'll see it in a scheduled run too. If the wiki doesn't allow access to its log, the run
+still finishes, with date and reason `unknown`.
 
 ## Event envelope
 

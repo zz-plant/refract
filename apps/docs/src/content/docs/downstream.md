@@ -1,11 +1,11 @@
 ---
 title: "Downstream integration"
-description: "Refract produces a deterministic event stream. Downstream systems consume that stream to interpret what the changes mean for their domain."
+description: "Refract gives you a list of changes. This page is for people building the system that works out what those changes mean in their field."
 ---
 
-Refract produces a deterministic event stream. Downstream systems consume that stream to interpret what the changes mean for their domain.
+Refract gives you a list of changes. This page is for people building the system that works out what those changes mean in their field.
 
-## Integration surfaces
+## Ways to connect
 
 ### 1. Structured events via CLI
 
@@ -29,7 +29,7 @@ const events = annotateEvents(buildRevisionEvents(revisions));
 for (const event of events) event.eventId = createEventIdentity(event);
 ```
 
-These are the events the CLI derives from each pair of revisions, from the same code: the CLI calls `buildRevisionEvents` too. Both functions are exported from `@refract-org/analyzers` 0.5.1 on. Before it, a consumer had to copy the CLI's diff code, and a copy drifts: import the export rather than keeping one. See the [SDK reference](sdk.md#basic-pipeline).
+These are the events the CLI derives from each pair of revisions, from the same code: the CLI calls `buildRevisionEvents` too. Both functions are exported from `@refract-org/analyzers` 0.5.1 on. If you copied the CLI's diff code before that version, switch to the import so your copy doesn't fall behind. See the [SDK reference](sdk.md#basic-pipeline).
 
 ### 3. FactProvenance for auditability
 
@@ -82,7 +82,7 @@ The Merkle root is from the replay manifest. A downstream system can verify even
 
 A public publication or research site (such as `ism.wiki`) can publish `.ndjson` or `refract-verification-bundle/v1` JSON files and embed individual Refract panels chromelessly in prose via `https://zz-plant.github.io/refract/viewer/?src=<bundle-url>&embed=1&panel=velocity&theme=light`, with a provenance footer linking back to the full viewer. See [Visualizer — Embed in articles & reports](visualizer.md#embed-in-articles--reports).
 
-## Baseline superiority validation
+## Check your signal against a simple baseline
 
 When validating a signal built on Refract events, compare it against baselines counted from the same events, such as revert count and citation changes. A signal that does not outperform those counts adds nothing to them. Refract exports no function for this comparison; it belongs in the consumer's validation code.
 
@@ -96,7 +96,7 @@ const baselines = {
 
 ## Principle
 
-Refract's event stream is purely mechanical. All interpretation happens downstream. Refract provides the deterministic record; the consumer provides the judgment.
+The events come from fixed rules, and any interpretation belongs in your system.
 
 See [COMPATIBILITY.md](https://github.com/zz-plant/refract/blob/main/COMPATIBILITY.md) for current external consumers (NextConsensus and `ism.wiki`) and the [single-adapter repository pattern](#repository-pattern) recommended for isolating package upgrades.
 
@@ -117,7 +117,7 @@ See [COMPATIBILITY.md](https://github.com/zz-plant/refract/blob/main/COMPATIBILI
 
 ## Complementary technologies
 
-Refract pairs naturally with these modern tools. The event stream is standard JSON/NDJSON — anything that reads JSON or speaks HTTP can consume it.
+The output is standard JSON/NDJSON, so it works with anything that reads JSON. These are some of the tools it goes well with.
 
 | Category | Technology | How they fit |
 |----------|-----------|-------------|
@@ -168,7 +168,7 @@ CREATE INDEX idx_refract_events_observed ON refract_events(observed_at);
 
 ### Repository pattern
 
-Use a single adapter file as the import boundary between Refract and your codebase. The adapter re-exports Refract functions and types; no other file imports from `@refract-org/*` directly.
+Keep all your Refract imports in one adapter file that re-exports the functions and types you use. If no other file imports from `@refract-org/*` directly, an upgrade only touches that one.
 
 ```typescript
 // adapter.ts — single import boundary

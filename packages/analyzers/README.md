@@ -1,6 +1,6 @@
 # @refract-org/analyzers
 
-Deterministic analyzers. Byte-for-byte reproducible, no model involved.
+The code that compares two revisions of a page and lists what changed. It doesn't use a model, and the same input always gives the same output, byte for byte.
 
 ```bash
 bun add @refract-org/analyzers

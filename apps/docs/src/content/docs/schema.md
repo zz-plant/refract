@@ -104,8 +104,8 @@ export interface SourceAttribution {
 ```
 
 `license` is set only for Wikipedia, Wiktionary, Wikibooks, Wikiquote, Wikiversity and
-Wikivoyage. For any other wiki, and for an XML dump read without `--api`, it is absent, which
-means Refract does not know the license, not that there is none; the `notice` says to check.
+Wikivoyage. For any other wiki, and for an XML dump read without `--api`, it is absent. There
+may still be a license, so the `notice` says to check.
 Files read with `--git` or `--snapshots` are your own, so they get no `attribution`.
 
 `attribution` is outside `eventId`, so an event has the same ID with and without it.

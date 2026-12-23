@@ -1,9 +1,9 @@
 ---
 title: "Refract UI — Visualizer"
-description: "Browser-only app for exploring exported Refract event lines. The file is read in your browser; the viewer does not fetch source histories or send uploaded…"
+description: "Open a file of exported changes in your browser and look through them as a timeline, with diffs and charts. The file stays in your browser, and nothing is…"
 ---
 
-Browser-only app for exploring exported Refract event lines. The file is read in your browser; the viewer does not fetch source histories or send uploaded data to a backend. Evidence bundles and saved review reports are separate formats.
+Open a file of exported changes in your browser and look through them as a timeline, with diffs and charts. The file stays in your browser, and nothing is uploaded. Evidence bundles and saved review reports are in other formats and won't open here.
 
 ![Refract UI: timeline, word-level diff, and citation panels](assets/refract-ui-screenshot.png)
 

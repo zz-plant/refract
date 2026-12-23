@@ -1,6 +1,6 @@
 ---
 title: "Naming conventions"
-description: "The CLI is named after the action it performs, not the project it belongs to. When you type refract analyze \"Bitcoin\", the meaning is self-evident: analyze…"
+description: "The command is refract, the same as the project. refract analyze \"Bitcoin\" analyzes the revision history of the Bitcoin article. The original command name…"
 ---
 
 ## The split explained
@@ -14,7 +14,7 @@ description: "The CLI is named after the action it performs, not the project it 
 
 ## Why `refract` and also `wikihistory`?
 
-The CLI is named after the action it performs, not the project it belongs to. When you type `refract analyze "Bitcoin"`, the meaning is self-evident: analyze the revision history of Bitcoin. `wikihistory` works as an alias with the same self-evident logic.
+The command is `refract`, the same as the project. `refract analyze "Bitcoin"` analyzes the revision history of the Bitcoin article. The original command name, `wikihistory`, still works.
 
 ## In code
 

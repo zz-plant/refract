@@ -1,9 +1,9 @@
 ---
 title: "Boundary"
-description: "Refract does not decide what is true. Refract makes visible how public knowledge changes."
+description: "Refract shows how public knowledge changes. Whether a change is true, fair, or important is for people to work out."
 ---
 
-**Refract does not decide what is true. Refract makes visible how public knowledge changes.**
+**Refract shows how public knowledge changes. Whether a change is true, fair, or important is for people to work out.**
 
 ![Refract boundary diagram](boundary.svg)
 
@@ -24,10 +24,10 @@ description: "Refract does not decide what is true. Refract makes visible how pu
 
 ## Open source
 
-**What changed?** — Everything Refract produces is auditable, reproducible, and inspectable.
+**What changed?** — You can inspect everything Refract produces, reproduce it, and trace it back to its source.
 
-**Not included** — Domain-specific decision judgment. Refract observes change. It does not tell you what to do about it.
+**Not included** — Domain-specific decision judgment. You get the change, and what to do about it is up to you.
 
-## The line
+## Where the line is
 
-Refract stops at the boundary between observability and judgment. If a tool needs to decide whether a change is *good*, *bad*, *true*, or *false*, that tool lives outside Refract. Refract answers only: "What changed?"
+Refract covers one question: "What changed?" Anything that rates a change as *good*, *bad*, *true*, or *false* belongs in a separate tool built on top of it.

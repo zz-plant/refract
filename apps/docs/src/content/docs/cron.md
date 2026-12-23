@@ -1,13 +1,13 @@
 ---
 title: "Scheduled monitoring with cron"
-description: "refract cron re-observes every page in a list once and reports, per page, how many events are new since the previous run. It is built to be started by a…"
+description: "refract cron checks every page on a list once and tells you how many changes are new since the last run. Start it from a scheduler: system cron, a CI…"
 ---
 
-`refract cron` re-observes every page in a list once and reports, per page, how many
-events are new since the previous run. It is built to be started by a scheduler —
-system cron, a CI workflow, a job runner — and to exit. It keeps its own state between
-runs, so the scheduler has to keep that state too (see [where state lives](#where-state-lives)).
-To record what a person has inspected instead, use [`refract review`](../../../../../docs/review.md);
+`refract cron` checks every page on a list once and tells you how many changes are new
+since the last run. Start it from a scheduler: system cron, a CI workflow, or a job
+runner. Each run compares against files saved by the one before, so those files have to
+be kept between runs (see [where state lives](#where-state-lives)). To keep track of what
+a person has read, use [`refract review`](../../../../../docs/review.md) instead, or
 [compare the monitoring commands](../../../../../docs/usage.md#which-command-keeps-checking-a-source).
 
 ## Basic usage
@@ -43,7 +43,7 @@ For each page:
    to compare against.
 5. Merges a claim-level report into `reports/<page>.json`.
 
-The first run for a page has nothing to compare with. It records a baseline and
+The first run for a page has nothing to compare with, so it saves a baseline and
 reports no new events.
 
 ## Lookback window
@@ -99,7 +99,7 @@ refract analyze "Bitcoin" --since 2026-09-23T06:00:00Z --json > bitcoin-events.n
 
 ## Knowing that a run happened
 
-A scheduled job that stops running says nothing. Give it a receipt directory, and every
+When a scheduled job stops running, nothing tells you. Set a receipt directory, and every
 run leaves a file there, written when it starts and again when it stops:
 
 ```bash
@@ -116,7 +116,7 @@ step while it runs.
 
 ## Where state lives
 
-Everything `cron` remembers is in one directory: `--cache-dir <dir>`, or
+Everything `cron` saves between runs is in one directory: `--cache-dir <dir>`, or
 `~/.wikihistory` without it.
 
 | Path | Holds |

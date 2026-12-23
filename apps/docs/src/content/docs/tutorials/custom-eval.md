@@ -124,8 +124,7 @@ When an outcome fails, investigate the missed events:
 3. Verify the `expectedEventTypes` match what the analyzer produces
 4. If the `expectedSection` is specified, check that the event fired in that section
 
-The eval doesn't tell you *why* a miss happened — it tells you *what* was missed.
-Use the manual analysis to diagnose.
+The eval shows *what* was missed. To find out *why*, use the manual analysis.
 
 ## Step 5: Contribute labels back
 

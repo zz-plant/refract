@@ -1,13 +1,13 @@
 ---
 title: "Tutorial: Scheduled monitoring with cron, watch, and notifications"
-description: "Set up Refract to re-observe Wikipedia pages on a schedule, detect when claims change, and notify you via Slack, email, or webhook. Catch citation removal…"
+description: "Set up Refract to check Wikipedia pages on a schedule and notify you by Slack, email, or webhook when something changes, such as a citation being removed…"
 ---
 
 ## Goal
 
-Set up Refract to re-observe Wikipedia pages on a schedule, detect when claims change,
-and notify you via Slack, email, or webhook. Catch citation removal, template disputes,
-and section reorganization as they happen — not when someone notices.
+Set up Refract to check Wikipedia pages on a schedule and notify you by Slack, email, or
+webhook when something changes, such as a citation being removed, a dispute template
+being added, or a section being reorganized.
 
 ## Two monitoring modes
 
@@ -16,7 +16,7 @@ and section reorganization as they happen — not when someone notices.
 | `refract cron` | One-shot re-observation for cron scheduling | Batch monitoring of many pages on a fixed schedule |
 | `refract watch` | Polls one page and prints its new revisions until stopped | Following a specific page as it changes |
 
-These modes alert you to changes; they do not record what anyone inspected. For that, use
+Neither one keeps track of what anyone has read. For that, use
 [`refract review`](../../../../../../docs/review.md), and see
 [how all the monitoring commands compare](../../../../../../docs/usage.md#which-command-keeps-checking-a-source).
 
@@ -83,7 +83,7 @@ written when it starts and again when it stops:
 
 Each receipt records when the run started and ended, how many pages it finished, why it
 stopped, and how many requests and retries it made. `cron` exits 1 both when it finds new
-events and when it fails; the receipt tells them apart: `status` is `ok` with the count in
+events and when it fails. To tell which, look at the receipt: `status` is `ok` with the count in
 `outcome`, or `failed` with the error in `message`. A gap in the receipts is a run that
 never started, and a receipt still at `running` is one that died.
 

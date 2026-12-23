@@ -38,8 +38,7 @@ editor's IP address. The selected events match those from analyzing the complete
 revisions. Article text is by Wikipedia's Pluto contributors, available under
 [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
 
-These timestamps show when the text changed. They do not establish why an editor
-changed it.
+The timestamps show when the text changed, but not why.
 
 To follow the sentence through the whole range on Wikipedia:
 
@@ -61,8 +60,8 @@ jq -c 'select(.eventType == "sentence_modified") | {timestamp, before, after}' p
 
 ## Bitcoin: a wording change and a removed reference
 
-Refract detects a wording change in one adjacent pair from Wikipedia's Bitcoin
-article and a removed reference in another.
+These are two edits to Wikipedia's Bitcoin article. One changed a sentence, and the
+other removed a reference.
 
 ```text
 2010-03-18T20:03:27Z  sentence_modified
@@ -87,8 +86,8 @@ analyzers and event schema. The capture script also derives event IDs.
 | FAQ reference removed | [369361755](https://en.wikipedia.org/w/index.php?oldid=369361755) | [369393212](https://en.wikipedia.org/w/index.php?oldid=369393212) |
 
 The article content is attributed to Wikipedia's Bitcoin contributors; the
-revision links identify each captured version. A reference disappearing does
-not establish why it was removed or whether it supported the passage.
+revision links identify each captured version. The events don't show why the
+reference was removed, or whether it backed up the passage.
 
 ### Reproduce with the CLI
 
