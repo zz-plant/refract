@@ -88,7 +88,8 @@ and unavailable text are not compared as adjacent revisions. Check coverage
 before concluding there were no changes.
 
 The [review workflow](./review.md) distinguishes fetched and reviewed revisions
-and prevents acknowledgment of incomplete histories.
+and prevents acknowledgment of incomplete histories. It compares across a revision
+whose text an administrator has hidden, and records the hiding.
 
 “Claim not found” means the requested text did not match within the fetched
 revisions and matching rules. Try another phrase or a wider `--limit`; it does
