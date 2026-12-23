@@ -9,7 +9,7 @@ import type { AuthConfig } from "@refract-org/ingestion";
 import { emitRunEvent, MediaWikiClient } from "@refract-org/ingestion";
 import { attributionFor, attributionLines } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
-import { contiguousRevisionGroups, describeCoverage, formatCoverage } from "../coverage.js";
+import { contiguousRevisionGroups, describeCoverage, formatCoverage, hiddenAndPassed } from "../coverage.js";
 import { onboardingPageTitle, onboardingRevisions } from "../onboarding-sample.js";
 import { REFRACT_VERSION } from "../version.js";
 import { fetchVisibilityLog } from "./analyze-helpers.js";
@@ -199,7 +199,7 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
               !!pendingEnd &&
               pending.length &&
               pending[0].revId === baseline &&
-              pending.every((r) => r.contentAvailable !== false) &&
+              pending.every((r) => r.contentAvailable !== false || r.hidden?.includes("text")) &&
               describeCoverage(pending).missingRevisionIds.length === 0 &&
               pending.slice(1).every((r) => r.parentId !== undefined) &&
               pendingEnd.revId <= head.revId;
@@ -225,10 +225,12 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
           if (!options.sample) page.attribution = attributionFor(head.pageTitle, source.apiUrl);
           page.fetchedRevisionId = last?.revId ?? null;
           const truncated = !!last && last.revId !== head.revId;
+          const passed = hiddenAndPassed(revisions);
           page.coverage = describeCoverage(
             revisions,
             { fromRevisionId: baseline ?? head.revId, toRevisionId: head.revId },
             truncated,
+            passed,
           );
           const unknown = revisions.slice(1).some((r) => r.parentId === undefined);
           if (baseline === null && head.contentAvailable !== false) {
@@ -245,7 +247,7 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
           // The log is read only when a revision in hand is marked hidden: a review covers those alone.
           const log = revisions.some((r) => r.hidden) ? await fetchVisibilityLog(client, title) : [];
           const events = annotateEvents([
-            ...contiguousRevisionGroups(revisions).flatMap((group) =>
+            ...contiguousRevisionGroups(revisions, passed).flatMap((group) =>
               buildRevisionEvents(group, { depth: "detailed" }),
             ),
             ...buildRevisionHiddenEvents(revisions, log),
@@ -360,6 +362,25 @@ export function filterReviewEntries(entries: ReviewEntry[], filters: ReviewFilte
       (!filters.text || `${e.before}\n${e.after}`.toLowerCase().includes(filters.text.toLowerCase())),
   );
 }
+/** A hiding has no text to show before or after, only what was hidden, when and why. */
+function renderHiding(entry: ReviewEntry, quote: (value: string) => string): string[] {
+  const fact = (name: string) => entry.deterministicFacts.find((f) => f.fact === name)?.detail ?? "unknown";
+  const parts = /fields=(\S+) current=(\S+)/.exec(fact("revision_hidden"));
+  const names = (list = "") =>
+    list.replaceAll(",", ", ").replace("editor", "editor name").replace("summary", "edit summary");
+  return [
+    `### revision_hidden — revision ${entry.toRevisionId}`,
+    "",
+    `An administrator hid: ${names(parts?.[1])}. Hidden now: ${names(parts?.[2])}.`,
+    "",
+    `Date: ${fact("hiding_date")}. Reason:`,
+    "",
+    quote(fact("hiding_reason")),
+    "",
+    `Edit made: ${fact("revision_timestamp")} · [Revision](${entry.revisionLinks.after})`,
+    "",
+  ];
+}
 export function renderReview(report: ReviewReport, filters: ReviewFilters = {}, stateDir?: string): string {
   const lines = [
     "# Source change review",
@@ -399,6 +420,10 @@ export function renderReview(report: ReviewReport, filters: ReviewFilters = {}, 
       "",
     );
     for (const entry of entries) {
+      if (entry.eventType === "revision_hidden") {
+        lines.push(...renderHiding(entry, quote));
+        continue;
+      }
       lines.push(
         `### ${entry.eventType} — ${entry.section || "Lead"}`,
         "",

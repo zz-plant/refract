@@ -121,12 +121,21 @@ the external source.
 | `latestRevisionId` | Source head observed at the start of this run |
 | `pending` | Complete comparison with emitted events awaiting review |
 | `no_changes` | No events emitted for the captured comparison, or no newer revision; coverage explains which |
-| `incomplete` | Missing endpoints, missing parents, withheld text, unknown continuity, or a limited fetch |
+| `incomplete` | Missing endpoints, missing parents, unreadable text, unknown continuity, or a limited fetch |
 | `error` | A source could not be fetched; its prior checkpoint is retained |
 
 The report lists requested and observed ranges, missing parent revision IDs,
 unavailable text, and truncation. Refract avoids text comparisons across known
 gaps or unavailable text. An incomplete report cannot be acknowledged.
+
+An edit whose text an administrator has hidden does not hold a review up. The
+report has a [`revision_hidden`](./events.md#hidden-revisions) entry with the date
+and reason, where the wiki's public log gives them, and compares the readable
+revisions on either side of the hidden one, so an entry can span it: its diff link
+runs from the revision before to the one after. If the starting revision itself is
+hidden, the coverage note says that changes between it and the next readable
+revision cannot be shown. If the hidden edit is the latest one read, the page stays
+`incomplete` until a readable edit follows it.
 
 By default, a run fetches up to 200 new revisions per page. For longer pending
 histories, repeat the command to resume from the saved fetched cursor. The

@@ -211,6 +211,112 @@ describe("source review", () => {
     expect(hidings).toHaveLength(1);
     expect(hidings[0]).toMatchObject({ toRevisionId: 3, timestamp: "2025-01-06T00:00:00Z", before: "", after: "" });
   });
+  describe("with a revision whose text an administrator hid", () => {
+    const hide = (id: number) => {
+      const at = history.findIndex((r) => r.revId === id);
+      history[at] = { ...history[at], content: "", contentAvailable: false, hidden: ["text"] };
+      log.push({
+        logId: 90 + id,
+        timestamp: "2025-01-09T00:00:00Z",
+        reason: "Personal information",
+        revisionIds: [id],
+        before: [],
+        after: ["text"],
+      });
+    };
+    const spans = (page: { entries: Array<{ fromRevisionId: number; toRevisionId: number; eventType: string }> }) => [
+      ...new Set(
+        page.entries
+          .filter((e) => e.eventType !== "revision_hidden")
+          .map((e) => `${e.fromRevisionId}-${e.toRevisionId}`),
+      ),
+    ];
+
+    it("completes a review hidden partway, showing the hiding and what changed around it", async () => {
+      history.push(
+        rev(3, "A person's home address is written here for all to read."),
+        rev(4, text.replace("six", "ten")),
+      );
+      await observe({ from: 1 });
+      hide(3);
+      const report = await observe();
+      const [page] = report.pages;
+      expect(page.status).toBe("pending");
+      expect(page.coverage).toMatchObject({ status: "complete", missingRevisionIds: [], unavailableRevisionIds: [3] });
+      expect(page.coverage.notes.join(" ")).toContain("Administrators hid the text of revision 3;");
+      // Revision 4 changed the page from what 2 said, and nobody would see it if 3 broke the comparison.
+      expect(spans(page)).toEqual(["1-2", "2-4"]);
+
+      const rendered = renderReview(report);
+      expect(rendered).toContain("### revision_hidden — revision 3");
+      expect(rendered).toContain("An administrator hid: text. Hidden now: text.");
+      expect(rendered).toContain("Date: 2025-01-09T00:00:00Z. Reason:\n\n```text\nPersonal information\n```");
+      expect(rendered).toContain(`--ack ${report.reportId}`);
+      expect(rendered).not.toContain("home address");
+
+      await acknowledgeReview(report.reportId, dir);
+      expect((await observe()).pages[0]).toMatchObject({ status: "no_changes", reviewedRevisionId: 4 });
+    });
+
+    it("completes a review whose starting revision was hidden after it was acknowledged, and says what is lost", async () => {
+      await acknowledgeReview((await observe({ from: 1 })).reportId, dir);
+      history.push(rev(3, text.replace("six", "nine")), rev(4, text.replace("six", "ten")));
+      hide(2);
+      const report = await observe();
+      expect(report.pages[0]).toMatchObject({ status: "pending", coverage: { status: "complete" } });
+      expect(spans(report.pages[0])).toEqual(["3-4"]);
+      expect(renderReview(report)).toContain("what changed between it and revision 3 cannot be shown");
+      await acknowledgeReview(report.reportId, dir);
+      expect((await observe()).pages[0]).toMatchObject({ status: "no_changes", reviewedRevisionId: 4 });
+    });
+
+    it("resumes a limited fetch past it instead of starting over", async () => {
+      history.push(rev(3), rev(4, text.replace("six", "nine")), rev(5, text.replace("six", "ten")));
+      hide(3);
+      const fetched = [];
+      for (let run = 0; run < 4; run++) {
+        const [page] = (await observe({ ...(run === 0 ? { from: 1 } : {}), limit: 1 })).pages;
+        fetched.push([page.fetchedRevisionId, page.coverage.status]);
+      }
+      expect(fetched).toEqual([
+        [2, "partial"],
+        [3, "partial"],
+        [4, "partial"],
+        [5, "complete"],
+      ]);
+    });
+
+    it("stays incomplete while the hidden revision is the last one", async () => {
+      history.push(rev(3));
+      hide(3);
+      const report = await observe({ from: 1 });
+      expect(report.pages[0].status).toBe("incomplete");
+      await expect(acknowledgeReview(report.reportId, dir)).rejects.toThrow(/incomplete/i);
+    });
+
+    it("stays incomplete when another revision is unreadable or missing for any other reason", async () => {
+      history.push(rev(3), rev(4), rev(5));
+      hide(3);
+      history[1] = { ...history[1], content: "", contentAvailable: false };
+      const unreadable = await observe({ from: 1 });
+      expect(unreadable.pages[0].status).toBe("incomplete");
+      expect(unreadable.pages[0].coverage.unavailableRevisionIds).toEqual([2, 3]);
+      await expect(acknowledgeReview(unreadable.reportId, dir)).rejects.toThrow(/incomplete/i);
+
+      history[1] = rev(2);
+      history.splice(3, 1);
+      const missing = await observe();
+      expect(missing.pages[0].status).toBe("incomplete");
+      expect(missing.pages[0].coverage.missingRevisionIds).toEqual([4]);
+      expect(spans(missing.pages[0])).not.toContain("2-5");
+    });
+
+    it("stays incomplete when only the summary is hidden and the text could not be read", async () => {
+      history.push(rev(3), rev(4));
+      history[2] = { ...history[2], content: "", contentAvailable: false, hidden: ["summary"] };
+      expect((await observe({ from: 1 })).pages[0].status).toBe("incomplete");
+    });
+  });
   it("credits each page, without claiming a license it does not know", async () => {
     const report = await observe({ from: 1 });
     expect(report.pages[0].attribution).toMatchObject({
