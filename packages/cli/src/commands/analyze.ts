@@ -32,6 +32,7 @@ import type { AuthConfig } from "@refract-org/ingestion";
 import { attributionFor } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { contiguousRevisionGroups } from "../coverage.js";
+import { plural } from "../plural.js";
 import { REFRACT_VERSION } from "../version.js";
 import { correlateTalkPages, fetchRevisionsWithCache, fetchVisibilityLog, finalizeEvents } from "./analyze-helpers.js";
 import { DEFAULT_BATCH_CONCURRENCY } from "./batch.js";
@@ -341,7 +342,7 @@ async function runBatch(
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith("#"));
 
-  console.error(`Batch mode: ${titles.length} pages from ${pagesFile}\n`);
+  console.error(`Reading ${plural(titles.length, "page")} from ${pagesFile}\n`);
 
   const batchConcurrency = config?.batchConcurrency ?? DEFAULT_BATCH_CONCURRENCY;
   const pageResults: BatchPageResult[] = [];
@@ -384,8 +385,8 @@ async function runBatch(
     generatedAt: new Date().toISOString(),
   };
 
-  console.error(`\n=== Batch Results ===`);
-  console.error(`Pages processed: ${result.batchSize}`);
+  console.error(`\n=== All pages ===`);
+  console.error(`Pages: ${result.batchSize}`);
   console.error(`Total events: ${result.totalEvents}\n`);
   for (const p of result.pages) {
     console.error(`  ${p.pageTitle}: ${p.eventCount} events`);

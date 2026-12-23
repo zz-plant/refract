@@ -187,7 +187,7 @@ describe("fieldHistory", () => {
   });
 
   it("rejects an empty parameter name", () => {
-    expect(() => fieldHistory("Example war", [], { param: " " })).toThrow(/parameter/);
+    expect(() => fieldHistory("Example war", [], { param: " " })).toThrow(/name of the field/);
   });
 });
 

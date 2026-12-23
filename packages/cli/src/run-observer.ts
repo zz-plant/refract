@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, renameSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { emitRunEvent, onRunEvent, type RunEvent } from "@refract-org/ingestion";
+import { plural } from "./plural.js";
 import { REFRACT_VERSION } from "./version.js";
 
 /**
@@ -21,10 +22,6 @@ function seconds(ms: number): string {
   return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)}s`;
 }
 
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
-
 /**
  * The line `--progress text` prints for `event`, and the message an MCP progress notification
  * carries. Undefined for an event that only counts toward the totals: a request that went out on
@@ -40,12 +37,12 @@ export function formatRunEvent(event: RunEvent): string | undefined {
       }`;
     case "request":
       return event.queuedMs >= LONG_QUEUE_MS
-        ? `waited ${seconds(event.queuedMs)} for a request slot under the rate limit (${event.host})`
+        ? `waited ${seconds(event.queuedMs)} to stay within the rate limit (${event.host})`
         : undefined;
     case "retry":
       return `retrying a request to ${event.host} (attempt ${event.attempt}/${event.maxAttempts}, ${event.reason}, wait ${seconds(event.waitMs)})`;
     case "lag_wait":
-      return `${event.host} is lagged, waiting ${seconds(event.waitMs)}`;
+      return `${event.host}'s databases are behind, waiting ${seconds(event.waitMs)}`;
     case "revisions":
       return `${event.page}: +${event.fetched} revisions (${event.total} so far${event.more ? ", more to fetch" : ", done"})`;
     case "cache_hit":

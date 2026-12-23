@@ -58,7 +58,7 @@ describe("source review", () => {
     const report = await observeReview([], { stateDir: dir, sample: true, from: 1 });
     expect(report.pages[0].source.kind).toBe("fictional_sample");
     expect(report.pages[0].entries.some((e) => e.eventType === "citation_removed")).toBe(true);
-    expect(renderReview(report)).toContain("Fictional sample");
+    expect(renderReview(report)).toContain("made-up sample");
     expect(renderReview(report)).toContain("```text\n<ref>");
     expect(renderReview(report)).not.toContain("[Diff](");
     await acknowledgeReview(report.reportId, dir);
@@ -97,7 +97,7 @@ describe("source review", () => {
     await observe({ from: 1 });
     const before = readFileSync(join(dir, "state.json"), "utf8");
     mkdirSync(join(dir, ".lock"));
-    await expect(observe()).rejects.toThrow(/locked/i);
+    await expect(observe()).rejects.toThrow(/another review may be running.*\.lock/i);
     expect(readFileSync(join(dir, "state.json"), "utf8")).toBe(before);
   });
   it("does not acknowledge history whose parent continuity is unverified", async () => {
@@ -142,7 +142,8 @@ describe("source review", () => {
     expect(rendered).toContain(text);
     expect(rendered).toContain("oldid=1");
     expect(rendered).toContain("diff=2");
-    expect(rendered).toContain("hidden by filters");
+    expect(rendered).toContain("hidden by your filters");
+    expect(rendered).toMatch(/covers everything in the report, including the \d+ hidden/);
     expect(report.pages[0].entries[0]).toMatchObject({ source: { apiUrl: API, pageTitle: "Library", pageId: 1 } });
   });
   it("does not overwrite good pending inputs when a fetch fails", async () => {
@@ -167,7 +168,7 @@ describe("source review", () => {
     history.push(rev(3, text.replace("six", "nine")));
     const latest = await observe();
     await acknowledgeReview(latest.reportId, dir);
-    await expect(acknowledgeReview(old.reportId, dir)).rejects.toThrow(/stale/i);
+    await expect(acknowledgeReview(old.reportId, dir)).rejects.toThrow(/out of date/i);
     await acknowledgeReview(latest.reportId, dir); // idempotent
   });
   it("does not silently accept a modified report file", async () => {
@@ -176,7 +177,7 @@ describe("source review", () => {
     const changed = JSON.parse(readFileSync(path, "utf8"));
     changed.pages[0].fetchedRevisionId = 900;
     writeFileSync(path, JSON.stringify(changed));
-    await expect(acknowledgeReview(report.reportId, dir)).rejects.toThrow(/hash/i);
+    await expect(acknowledgeReview(report.reportId, dir)).rejects.toThrow(/changed after it was written/i);
   });
   it("reports unavailable content without treating it as a text removal", async () => {
     history[1].contentAvailable = false;
@@ -354,7 +355,7 @@ describe("source review", () => {
     history.push(rev(3, text.replace("six", "nine")));
     // Library is fetched and saved; Museum's acknowledged baseline then refuses --from.
     await expect(observeReview(["Library", "Museum"], { ...options(), from: 1 })).rejects.toThrow(
-      /--from cannot replace/,
+      /--from can't change where it starts/,
     );
     const saved = Object.values(state().sources) as Array<{ fetchedRevisionId: number; pendingRevisions: unknown[] }>;
     expect(saved).toHaveLength(2);

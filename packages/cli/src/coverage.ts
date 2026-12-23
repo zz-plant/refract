@@ -1,4 +1,6 @@
 import type { Revision } from "@refract-org/evidence-graph";
+import { plainNote } from "./plain-notes.js";
+import { plural } from "./plural.js";
 
 export interface HistoryRequest {
   fromRevisionId?: number;
@@ -98,7 +100,7 @@ export function describeCoverage(
 
 export function formatCoverage(coverage: HistoryCoverage): string {
   const { observed } = coverage;
-  return `Coverage: ${coverage.status}; ${observed.revisionCount} revisions (${observed.fromRevisionId ?? "none"} → ${observed.toRevisionId ?? "none"}).${coverage.notes.length ? ` ${coverage.notes.join(" ")}` : ""}`;
+  return `Coverage: ${coverage.status}; ${plural(observed.revisionCount, "revision")} (${observed.fromRevisionId ?? "none"} → ${observed.toRevisionId ?? "none"}).${coverage.notes.length ? ` ${coverage.notes.map(plainNote).join(" ")}` : ""}`;
 }
 
 /** Never compare across a known missing parent, or across unavailable content unless it is in `passed`. */

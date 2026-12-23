@@ -373,7 +373,7 @@ describe("cron command", () => {
       expect(stderr).toHaveBeenCalledTimes(1);
       const args = stderr.mock.calls[0];
       expect(args).toHaveLength(1);
-      expect(args[0]).toContain(`failed to read prior observation report ${reportFile}: `);
+      expect(args[0]).toContain(`couldn't read the last run's report in ${reportFile}: `);
       expect(args[0]).not.toContain("\n");
     } finally {
       stderr.mockRestore();

@@ -26,9 +26,9 @@ npx @refract-org/cli analyze "Pluto" --from 71593043 --to 71601937 --depth detai
 or, in an interactive terminal, opens the explorer. Progress goes to stderr:
 
 ```
-Analyzing "Pluto" at depth: detailed...
+Reading "Pluto" (detailed)...
 Coverage: complete; 43 revisions (71593043 → 71601937).
-Correlated 43 talk page discussions.
+Found talk page edits near 43 article edits.
     1372
 ```
 
@@ -48,15 +48,15 @@ summary. The last lines:
 [2006-08-24T14:37:04Z] EXACT MATCH (rev 71601937)
   Matched text: "Pluto was considered the ninth and smallest of the planets of the Solar system by the International Astronomical Union (IAU) and the general public for much of the twentieth century, and into the early 21st."
 
-=== Passage History Summary ===
+=== Summary ===
 Claim ID:    f914f34dbb918e2f
 Page:        Pluto
 Status:      contested
 Latest revision: 71601937
 Latest match:    exact
 Tracked "ninth and smallest" across 43 revisions. First matched within this selection at 2006-08-24T13:39:15Z (rev 71593043). Multiple changes detected; latest version at 2006-08-24T14:37:04Z (rev 71601937). …
-Note: Matching covers 43 fetched revisions, not the page's entire history.
-Note: The legacy contested label records repeated wording changes or disappearance and return, not an observed discussion dispute.
+Note: This covers 43 revisions, which may not be the page's whole history.
+Note: "Contested" means the text changed more than once, or was taken out and put back. It doesn't mean editors argued about it.
 ```
 
 `Status` is `present`, `modified`, `contested`, `absent` or `unknown`. `contested` here

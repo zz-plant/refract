@@ -668,7 +668,7 @@ was, so `--json` output is unchanged.
 refract: started cron
 refract: Bitcoin: started
 refract: Bitcoin: +50 revisions (50 so far, more to fetch)
-refract: waited 2.4s for a request slot under the rate limit (en.wikipedia.org)
+refract: waited 2.4s to stay within the rate limit (en.wikipedia.org)
 refract: Bitcoin: +12 revisions (62 so far, done)
 refract: Bitcoin: done (62 revisions, 18 events)
 refract: finished cron in 14.2s (exit 0). 1 page, 62 revisions, 3 requests.

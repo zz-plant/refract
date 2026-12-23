@@ -63,7 +63,7 @@ describe("finalizeEvents", () => {
 
     try {
       finalizeEvents("Earth", [], [], "2024-01-01T00:00:00Z", obsDir);
-      expect(stderr.mock.calls).toEqual([["First observation — no delta available."]]);
+      expect(stderr.mock.calls).toEqual([["First run for this page, so there's nothing to compare it with yet."]]);
       expect(existsSync(join(obsDir, "Earth.json"))).toBe(true);
     } finally {
       stderr.mockRestore();

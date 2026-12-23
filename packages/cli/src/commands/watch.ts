@@ -37,7 +37,7 @@ export async function runWatch(
       if (!head || head.revId <= lastSeenRevId) return;
 
       if (lastSeenRevId === 0) {
-        console.log(`[${new Date().toISOString()}] Initial watch — latest revision: ${head.revId} (${head.timestamp})`);
+        console.log(`[${new Date().toISOString()}] Started. Latest revision: ${head.revId} (${head.timestamp})`);
         lastSeenRevId = head.revId;
         return;
       }

@@ -44,7 +44,7 @@ describe("formatRunEvent", () => {
       "Bitcoin: +50 revisions (150 so far, more to fetch)",
       "Bitcoin: +12 revisions (162 so far, done)",
       "Bitcoin: 1 revision from the cache",
-      "waited 2.4s for a request slot under the rate limit (en.wikipedia.org)",
+      "waited 2.4s to stay within the rate limit (en.wikipedia.org)",
       "retrying a request to en.wikipedia.org (attempt 2/3, status 429, wait 5.0s)",
       "Bitcoin: done (162 revisions, 40 events)",
       "Ether: failed: MediaWiki API error: 500",

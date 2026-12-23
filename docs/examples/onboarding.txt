@@ -1,36 +1,36 @@
 
   Refract is a git log for Wikipedia.
-  This offline example uses five fictional revisions of Rivergate Library.
-  The text, dates, revision IDs, and reference URL are sample data.
+  Here's an example you can read offline: five versions of a page about a
+  made-up library. The dates, revision numbers, and link are made up too.
 
   2025-01-02  sentence_modified (sample revision 1 → 2)
     Before: Rivergate Library is open until six every weekday throughout the year
     After:  Rivergate Library is open until eight every weekday throughout the year
-    Matched wording changed between these revisions.
+    The sentence was reworded. Closing time went from six to eight.
 
   2025-01-03  citation_removed (sample revision 2 → 3)
     Before: <ref>{{cite web|url=https://example.org/rivergate/hours|title=Rivergate opening hours}}</ref>
-    A reference disappeared; its significance needs review.
+    The reference was removed. The sentence it was attached to is still there.
 
   2025-01-04  sentence_removed (sample revision 3 → 4)
     Before: The library provides free printing for all registered members
-    Previously observed wording has no match in the next revision.
+    This sentence was taken out.
 
   2025-01-05  sentence_reintroduced (sample revision 4 → 5)
     After:  The library provides free printing for all registered members
-    Previously observed wording returned in this sample history.
+    The same sentence was put back the next day.
 
-  Source inputs: packages/cli/src/onboarding-sample.ts in the Refract repository.
-  The events above are computed by the same analyzers used for wiki revisions.
+  Real Wikipedia pages go through the same analysis. The sample text is in
+  packages/cli/src/onboarding-sample.ts in the Refract repository.
 
-  Try the data workflow offline:
+  Get these changes as data (still offline):
     refract init --json > sample-events.ndjson
 
-  Try the review workflow offline:
+  Try a review (still offline):
     refract review --sample --from 1 --state-dir ./review-state
-  Changes stay pending until you acknowledge the report.
+  Changes stay on the list until you've read the report and marked it reviewed.
 
-  Then try a real page (requires network access):
+  Then try a real page (you'll need to be online):
     refract claim "Pluto" --text "ninth and smallest" --from 71593043 --to 71601937
   This follows one sentence through an hour on the day Pluto was reclassified.
 
