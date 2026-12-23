@@ -1,7 +1,7 @@
 # Refract Documentation
 
-Refract is a git log for Wikipedia. See how Wikipedia text and citations
-changed since your last review, with text and revision links to inspect.
+Refract is a git log for Wikipedia. See how a page's text and citations changed,
+with links to the revisions so you can check for yourself.
 
 The [documentation site](https://zz-plant.github.io/refract/) has the CLI reference,
 tutorials, and integration guides. This directory holds the guides maintained with the engine.
@@ -11,10 +11,10 @@ tutorials, and integration guides. This directory holds the guides maintained wi
 - [Review changes to wiki pages you rely on](./review.md) — watchlists, saved baselines, coverage, and explicit acknowledgment
 
 - [Install](../README.md#install) — first commands to try
-- [Offline walkthrough](./recipes.md#try-the-offline-walkthrough) — changed wording, a removed reference, and returned text
+- [Offline walkthrough](./recipes.md#try-the-offline-walkthrough) — a reworded sentence, a removed reference, and text that came back
 - [History range and output guide](./usage.md) — what gets fetched and where results appear
 - [Which command keeps checking a source](./usage.md#which-command-keeps-checking-a-source) — `review`, `cron`, `watch`, or `stream`
-- [How it works](../README.md#how-it-works) — observed transitions, identity, and replay
+- [How it works](../README.md#how-it-works) — the short version
 - [Claim-State Timelines](./concepts/claim-state-timelines.md) — observed transitions, identity, matching, and coverage limits
 
 ## Reference

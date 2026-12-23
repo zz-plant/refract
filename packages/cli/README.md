@@ -1,6 +1,6 @@
 # @refract-org/cli
 
-`git log` for Wikipedia. Provides the `refract` command (alias: `wikihistory`).
+`git log` for Wikipedia. This package installs the `refract` command (alias: `wikihistory`).
 
 ```bash
 npx @refract-org/cli claim Pluto --text "ninth and smallest" --from 71593043 --to 71601937
@@ -19,14 +19,14 @@ refract init
 
 | Command | Description |
 |---------|-------------|
-| `init` | Inspect a bundled fictional history offline |
-| `analyze <page>` | Full edit history analysis with configurable depth |
-| `review [page]` | Inspect source changes since the last acknowledged review |
+| `init` | Take a quick tour with a made-up page history, offline |
+| `analyze <page>` | See everything that changed across a page's history |
+| `review [page]` | See what changed since your last review |
 | `claim <page> --text "<text>"` | Track a specific claim across revisions |
 | `field <page> --param <name>` | Track a template parameter, such as an infobox field, across revisions |
 | `linksearch <domain>` | List pages that link to a domain, one title per line, for `--pages-file` |
 | `snapshot <page> --at <date>` | Show page state at or before a date |
-| `drift <page>` | Emit constitutional-drift signals over a page's revision history |
+| `drift <page>` | Show constitutional-drift signals over a page's revision history |
 | `export <page> --format <format>` | Export analysis as json, csv, ndjson, parquet, or html; `--pages-file` exports many pages as NDJSON |
 | `verify <bundle>` | Check a verification bundle's events, manifest hash, Merkle root, and proofs |
 | `delegation <page>` | Write STD-07 discrepancy records for another system to read |
@@ -37,7 +37,7 @@ refract init
 | `cron <pages-file>` | One-shot re-observation of a list of pages, for a scheduler to run; exits 1 when there are new events |
 | `diff --wiki-a <url> --wiki-b <url> <topic>` | Cross-wiki comparison of a topic |
 | `eval` | Run evaluation harness against benchmark pages |
-| `classify <boundary>` | Classify one observation boundary with its default rule or an inference provider |
+| `classify <boundary>` | Make one judgment call, such as whether an edit is a revert, with the default rule or a model you choose |
 | `mcp` | Start Model Context Protocol server |
 
 ### Options

@@ -128,12 +128,11 @@ same editor ("self-revert") or by another editor. Clusters of revert events in a
 short time window often indicate edit-warring.
 
 **Template events** (`template_added`, `template_removed`) reveal policy tagging.
-Templates like `{{citation needed}}` or `{{NPOV}}` are Wikipedia's dispute signals.
-Refract detects these mechanically from wikitext.
+Editors use templates like `{{citation needed}}` or `{{NPOV}}` to flag a problem.
 
 **Section events** (`section_reorganized`, `lead_promotion`) track structural
-reorganization. When material moves from body to lead, the framing of the page has
-changed — Refract flags this as a change in editorial emphasis.
+reorganization. When material moves from body to lead, editors have given it more
+emphasis.
 
 ## Troubleshooting
 

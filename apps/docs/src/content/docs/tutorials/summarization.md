@@ -1,21 +1,21 @@
 ---
 title: "Tutorial: BYO-inference summarization"
-description: "Pipe Refract's deterministic event stream through an LLM to produce a human-readable summary of what changed on a Wikipedia page. The engine stays…"
+description: "Pipe Refract's deterministic event stream through an LLM to produce a human-readable summary of what changed on a Wikipedia page. The events come out the…"
 ---
 
 ## Goal
 
 Pipe Refract's deterministic event stream through an LLM to produce a human-readable
-summary of what changed on a Wikipedia page. The engine stays deterministic. The
-model provides the narrative. Each one is auditable independently.
+summary of what changed on a Wikipedia page. The events come out the same every time,
+and only the summary depends on the model.
 
 ## Why summarize with a model
 
-Refract produces 27 event types — raw, structured, queryable. Non-technical users
-don't want an event stream. They want: "This week, 3 citations were removed from the
-lead section, the origin claims were softened, and a dispute template was added."
+Most people would rather not read a list of events. They'd like something like: "This
+week, 3 citations were removed from the lead section, the origin claims were softened,
+and a dispute template was added."
 
-The model doesn't change Refract's output. It reads it and summarizes.
+A model can write that from the events, and the events themselves stay as they are.
 
 ## Step 1: Export the event stream
 
@@ -81,13 +81,11 @@ event with a hash — the agent can cite provenance.
 
 ## Step 4: Keep the events and the summary apart
 
-When a model produces a summary, the original events are unchanged — the model
-consumed the stream, it didn't modify it. The events do not record that a model
-read them, so store the model name and prompt with the summary yourself.
+Summarizing doesn't change the original events, and nothing in them shows that a model
+has read them. Save the model name and prompt with the summary yourself.
 
-To verify the events: compare the `eventId` hashes before and after summarization.
-They match. The engine is deterministic. The narrative is interpretive. Each is
-auditable independently.
+To check the events, compare their `eventId` hashes before and after. They should match.
+That way, anyone can check the events and the summary separately.
 
 ## Available models
 

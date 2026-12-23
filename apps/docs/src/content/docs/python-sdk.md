@@ -1,9 +1,9 @@
 ---
 title: "Python SDK"
-description: "The official Python SDK for Refract — wraps the CLI via subprocess and provides typed dataclasses, pandas integration, and notebook support."
+description: "Use Refract from Python. The SDK runs the CLI for you and gives you the changes as typed dataclasses or pandas DataFrames, ready for a notebook."
 ---
 
-The official Python SDK for Refract — wraps the CLI via subprocess and provides typed dataclasses, pandas integration, and notebook support.
+Use Refract from Python. The SDK runs the CLI for you and gives you the changes as typed dataclasses or pandas DataFrames, ready for a notebook.
 
 ## Install
 

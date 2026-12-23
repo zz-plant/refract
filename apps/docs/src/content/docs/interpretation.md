@@ -1,9 +1,9 @@
 ---
 title: "Interpreting Refract output"
-description: "Refract emits a deterministic event stream. This page explains how to read it."
+description: "Refract's output is a list of events, one for each change. This page explains what's in an event and how to read a series of them."
 ---
 
-Refract emits a deterministic event stream. This page explains how to read it.
+Refract's output is a list of events, one for each change. This page explains what's in an event and how to read a series of them.
 
 ## The event envelope
 
@@ -33,11 +33,11 @@ Every event has the same structure. This one is from `refract export "Bitcoin" -
 }
 ```
 
-`eventId` is added by `refract export`; `refract analyze --json` prints the same event without it. Neither command writes a `claimId` on events.
+`eventId` is added by `refract export`; `refract analyze --json` prints the same event without it. Neither command adds a `claimId` to events.
 
 ### Field meanings
 
-| Field | What it tells you |
+| Field | What it means |
 |-------|-------------------|
 | `eventType` | Kind of change — sentence, citation, template, revert, section, etc. See [event taxonomy](events.md). |
 | `fromRevisionId` / `toRevisionId` | The revision boundary where this change occurred. `from` is the parent revision; `to` is the revision containing the change. On `talk_page_correlated`, `from` is the article revision and `to` is the talk page revision nearest to it in time. |
@@ -51,9 +51,8 @@ Every event has the same structure. This one is from `refract export "Bitcoin" -
 
 ### Claim lifecycle (`sentence_*`)
 
-These events track propositional content across revisions. A sentence is identified
-by its text; Refract detects when the same sentence appears, disappears, changes, or
-returns.
+These events follow a sentence across revisions, matching it by its text. They show when
+it appears, disappears, changes, or comes back.
 
 ![Claim lifecycle across revisions](claim-lifecycle.svg)
 
@@ -72,8 +71,8 @@ Citations are extracted from `<ref>` tags in wikitext.
 
 ### Policy signals (`template_*`)
 
-Templates like `{{citation needed}}`, `{{NPOV}}`, `{{BLP sources}}` are Wikipedia's
-dispute signals. Refract tracks them mechanically.
+Editors use templates like `{{citation needed}}`, `{{NPOV}}`, and `{{BLP sources}}` to flag
+problems with an article. These events show when one was added, removed, or changed.
 
 - **`template_added`**: A template was inserted into the page.
 - **`template_removed`**: A template was taken out.
@@ -136,7 +135,5 @@ When building on Refract's event stream:
 2. **Group by `section`** to find which parts of the page are most active.
 3. **Follow one passage** with `refract claim`, or group the claims in `refract analyze --report`, which assigns each a `claimId`. Events themselves carry no `claimId`.
 4. **Sort by `timestamp`** to reconstruct the chronological sequence.
-5. **Never interpret `layer` values you didn't set** — `model_interpretation` is for
+5. **Don't read meaning into `layer` values you didn't set** — `model_interpretation` is for
    downstream use only. Refract never sets it.
-
-The event stream is pure NDJSON — pipe it, filter it, join it, archive it.

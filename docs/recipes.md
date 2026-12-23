@@ -1,8 +1,7 @@
 # Recipes
 
-Start with a question and finish with an artifact you can inspect. The offline
-workflow uses a fictional history; the Wikipedia examples name real revision
-pairs. Commands below use `refract` as the CLI command.
+Short, complete examples for common questions. The offline ones use a made-up page
+history, and the Wikipedia ones use real revisions.
 
 ## Try the offline walkthrough
 
@@ -12,10 +11,10 @@ With the CLI installed, or through `npx @refract-org/cli`:
 refract init
 ```
 
-The fictional Rivergate Library sample shows a sentence changing from closing at
-six to closing at eight, a reference being removed, and wording about free
-printing disappearing and returning. The reference URL, dates, and revision IDs
-are fictional too. It makes no wiki requests.
+In the fictional Rivergate Library sample, the closing time moves from six to
+eight, a reference is removed, and a sentence about free printing disappears and
+comes back. The reference URL, dates, and revision IDs are made up too, and nothing
+is fetched from a wiki.
 
 ![Computed observations from the fictional sample](./examples/onboarding.svg)
 
@@ -25,10 +24,9 @@ Inspect the [source revisions](../packages/cli/src/onboarding-sample.ts),
 
 ## Review sources since your last check
 
-Use [the review workflow](./review.md) for a watchlist with saved revision
-baselines, resumable fetching, and acknowledgment of an inspected report. Its
-[offline sample](./review.md#try-the-complete-flow-offline) exercises the whole
-process without fetching a wiki.
+Use [the review workflow](./review.md) if you want to keep a list of pages, see
+what's new on them, and mark changes as reviewed. You can try all of it
+[offline](./review.md#try-the-complete-flow-offline) first.
 
 ## Inspect changes to a passage
 
@@ -39,13 +37,13 @@ refract analyze "Bitcoin" --from 345930425 --to 350653695 --depth detailed --jso
 jq -c 'select(.eventType == "sentence_modified") | {timestamp, before, after, fromRevisionId, toRevisionId}' passage-events.ndjson
 ```
 
-`detailed` includes matched text. `--json` prints one JSON event per line and
-avoids launching the browser. The range is pinned so an unrelated current edit
-does not change the example's article inputs.
+`detailed` includes the matched text. `--json` prints one JSON event per line and
+keeps the browser from opening. The range is fixed, so new edits to the article
+won't change what you see here.
 
-The [Bitcoin walkthrough](./example-output.md) includes the captured wording
-change and links to both source revisions. A similarity match is a rule-based
-association of text, not a guarantee that its meaning remained the same.
+The [Bitcoin walkthrough](./example-output.md) shows this wording change with links
+to both revisions. Sentences are matched by how many words they share, so a match
+can still have a different meaning.
 
 For a phrase in a page's recent history:
 
@@ -53,11 +51,12 @@ For a phrase in a page's recent history:
 refract claim "Bitcoin" --text "decentralized" --limit 50
 ```
 
-This inspects the latest 50 revisions. The command prints candidate text,
-match kind, latest revision, and status. `unknown` identifies a partial match or
-unavailable latest text; `absent` identifies no match in available latest text.
-The first match is relative to the fetched window. A partial candidate is found
-by sentence word overlap; see [matching rules](./concepts/claim-state-timelines.md#identity-and-matching).
+This reads the latest 50 revisions and prints the matching text, how close the match
+is, the latest revision, and a status. `absent` means the text isn't in the latest
+revision. `unknown` means there's only a partial match, or the latest text isn't
+available. The first match is the first within those 50 revisions. Partial matches go
+by the words a sentence shares with yours; see
+[matching rules](./concepts/claim-state-timelines.md#identity-and-matching).
 
 ## Inspect an earlier record
 
@@ -67,22 +66,20 @@ by sentence word overlap; see [matching rules](./concepts/claim-state-timelines.
 refract snapshot "Bitcoin" --at 2024-01-15
 ```
 
-The result names the latest revision at or before the end of the requested
-date, stepping back past a version a later edit reverted within 48 hours, and
-prints a text preview, limited to 2,000 characters. `--scope lead` or
-`--scope section --section <heading>` narrows the text. Inspect the complete
-revision by inserting its ID in:
+This shows the page as it stood at the end of that date, with a preview of up to
+2,000 characters. A version that was reverted within 48 hours is skipped in favor of
+the one before it. Use `--scope lead` or `--scope section --section <heading>` to see
+just that part. To read the whole revision, put its ID in this address:
 
 ```text
 https://en.wikipedia.org/w/index.php?oldid=REVISION_ID
 ```
 
-A snapshot is one captured state. Use a bounded `analyze` call to compare it with
-another revision.
+To compare it with another revision, run `analyze` with `--from` and `--to`.
 
 ## Build a review feed
 
-**“My application needs reference removals as data.”**
+**“I want a list of removed references for my own application.”**
 
 This offline workflow requires `jq`:
 
@@ -92,15 +89,13 @@ jq -c 'select(.eventType == "citation_removed")' sample-events.ndjson > review-e
 jq '{timestamp, removedReference: .before, fromRevisionId, toRevisionId}' review-events.ndjson
 ```
 
-The selected event says that a reference was removed from fictional sample
-revision 2 to 3. It preserves the removed reference and links the observation to
-the input revision IDs. Compare your file with the
-[captured review event](./examples/review-events.ndjson).
+You'll get one event: a reference removed between revisions 2 and 3 of the fictional
+sample, with the text of the reference and both revision IDs. Compare your file with
+the [captured review event](./examples/review-events.ndjson).
 
-`review-events.ndjson` is the artifact your application can ingest into a review
-queue. Your application supplies the routing rule and any judgment about the
-reference's significance. This recipe writes a file locally; it does not send a
-notification or create a review item in an external service.
+Your application can load `review-events.ndjson` into a review queue. You decide where
+each event goes and how much it matters. This recipe only writes a local file, so
+nothing is sent anywhere.
 
 For real Wikipedia revisions, export a pinned range and attach source links:
 
@@ -113,9 +108,9 @@ jq -c 'select(.eventType == "citation_removed") | {
 }' wiki-events.ndjson > wiki-review-items.ndjson
 ```
 
-The links above assume English Wikipedia. For another MediaWiki instance, use
-that wiki's revision URL. Events are bounded by the captured range; they do not
-establish why a reference was removed or whether it supported the passage.
+The links above are for English Wikipedia. For another wiki, use its own revision
+URLs. The events cover only the range you exported, and they don't show why a
+reference was removed or whether it backed up the passage.
 
 ## Share or check what you found
 
@@ -135,8 +130,8 @@ refract export "Bitcoin" --from 369361755 --to 369393212 --proof > bitcoin-proof
 refract verify bitcoin-proof.json --html bitcoin-receipt.html
 ```
 
-`verify` works offline and exits 1 when a check fails. A pass shows that the
-bundle agrees with itself. Unless it is signed, anyone who edits it can recompute
+`verify` works offline and exits 1 when a check fails. A pass means the bundle is
+consistent with itself. Unless it is signed, anyone who edits it can recompute
 every hash, so compare its Merkle root with one you received separately, re-run
 the same Refract version over the same range, or sign it with `--sign-key` and
 check it with `verify --public-key`. Use 0.6.1 or later:
@@ -150,12 +145,12 @@ lists the fields a pass does not cover.
 refract diff "Star Wars" --wiki-a https://en.wikipedia.org/w/api.php --wiki-b https://starwars.fandom.com/api.php
 ```
 
-This produces a cross-wiki comparison. Live results depend on both histories;
-counts are not fixed example output. Compare detected differences in text and
-structure before assigning meaning to divergence.
+This compares the topic on both wikis. The pages are live, so your counts will change
+over time. Read the actual differences in text and structure before drawing any
+conclusions from the numbers.
 
-Add `--detect-borrowing` to measure the text each pair of wikis shares. A shared
-passage does not establish which wiki copied which.
+Add `--detect-borrowing` to measure how much text each pair of wikis shares. It won't
+show which wiki copied which.
 
 ## Let an agent request history
 
@@ -176,8 +171,7 @@ A useful first request is: “Analyze Bitcoin revisions 345930425 through
 350653695 with text included. Show the observed wording changes and source
 revision IDs. State the analyzed range.”
 
-The agent requests observations from Refract and explains them to the reader.
-Its explanation is separate from Refract's deterministic event stream.
+The events come from Refract, and the explanation is the agent's own.
 [MCP reference](./mcp.md) lists the tools and arguments.
 
 ## Reproduce the saved examples

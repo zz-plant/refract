@@ -10,12 +10,12 @@ boundary. Compare model output against the default, and audit which path was tak
 
 ## What BYO-inference means
 
-Every analyzer threshold encodes an interpretive judgment — what counts as a revert,
-what sentence similarity means "modified," what activity level constitutes a spike.
-Refract ships with mechanical defaults that work offline. But at any of 5 typed
-boundaries, you can plug in a model.
+Every analyzer threshold is a judgment call: what counts as a revert, how similar two
+sentences must be to count as "modified," how much activity counts as a spike. The
+built-in rules work offline, and at any of 5 typed boundaries you can use a model
+instead.
 
-Each classification result says which path was taken in its `source` field:
+The `source` field of each result shows which one was used:
 `"default"` or `"model"`.
 
 ## Step 1: See the default heuristics
@@ -36,7 +36,7 @@ Output:
 }
 ```
 
-`source: "default"` means the mechanical rule made the decision: the comment
+`source: "default"` means the built-in rule was used: the comment
 matches one of the six patterns `refract analyze` uses for `revert_detected`
 (`revert…`, `undid revision`, `rvv`, `rollback`, `restore…`, `[[WP:ROLLBACK]]`). No API call was made. The `confidence` of a default result is a fixed
 number per rule, not a measurement.
@@ -52,7 +52,7 @@ export REFRACT_INFERENCE_MODEL="gpt-4o-mini"
 ```
 
 A model is called only when an API key is set, by the variable or by `--api-key`.
-Without one the default rule answers, whatever `--endpoint` and `--model` say.
+Without one, you get the default rule, even if you set `--endpoint` and `--model`.
 
 Or pass the endpoint and model as flags:
 
@@ -75,13 +75,13 @@ Output:
 ```
 
 `source: "model"` means the model classified the boundary. `answer` is its reply,
-verbatim, and `model` is the model the endpoint says answered, so the reading
-can be checked against what was said. A model result has no `confidence`: the
-prompt asks for a bare answer, and Refract does not invent a number for it.
+word for word, and `model` is the model name the endpoint returned, so you can check
+the result against the actual reply. A model result has no `confidence`, because the
+prompt asks only for an answer and no number comes back with it.
 
 The reply must begin with an answer the prompt allows (`yes`, `**No**.` and
-`major_addition` do; `I think yes` does not). When it does not, `output` is
-empty and `note` says why.
+`major_addition` do; `I think yes` does not). Otherwise `output` is empty and
+`note` gives the reason.
 
 ## Step 3: Try different providers
 
@@ -119,7 +119,8 @@ refract classify revert \
   --model claude-3-haiku
 ```
 
-No provider lock-in. Any endpoint that speaks `chat/completions` works.
+Any endpoint with a `chat/completions` API works, so you can switch providers whenever
+you like.
 
 ## Step 4: Compare model vs default
 
@@ -137,10 +138,9 @@ refract classify sentence_similarity \
 ```
 
 The default applies the word-overlap ratio sentence events use (threshold 0.8),
-so it agrees with `refract analyze` on which wordings are one sentence, and
-returns `isSameClaim` and `matchRatio`. The model considers meaning and returns
-`isSameClaim` alone: it measures no ratio. Same input, different reasoning, and
-each result names its `source`.
+so its results match `refract analyze`, and it returns `isSameClaim` and `matchRatio`.
+The model goes by meaning and returns only `isSameClaim`, with no ratio. Each result
+has its `source`, so you can tell them apart.
 
 ## Step 5: Audit which path was taken
 
@@ -156,9 +156,8 @@ refract classify revert \
   --model gpt-4o-mini > classification.json
 ```
 
-`"source": "model"` in that file means the model answered. `"source": "default"`
-means the mechanical rule answered, which is also what you get when no API key
-is set.
+`"source": "model"` in that file means the result came from the model. `"source": "default"`
+means it came from the built-in rule, which is also what you get when no API key is set.
 
 ## Step 6: Use the MCP server for agent-driven classification
 

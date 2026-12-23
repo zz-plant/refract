@@ -7,7 +7,8 @@ description: "Connect an AI coding agent (Claude Code, VS Code/Cursor, Claude De
 
 Connect an AI coding agent (Claude Code, VS Code/Cursor, Claude Desktop) to Refract
 via its built-in MCP server. The agent calls Refract tools to analyze Wikipedia pages,
-track claims, and cite provenance in its reasoning — without you running any commands.
+track claims, and point to the revisions behind its answers, without you running any
+commands.
 
 ## What the MCP server gives agents
 
@@ -20,7 +21,7 @@ typed tools. Any MCP-compatible agent can:
 - Re-observe pages for scheduled monitoring
 - Classify observation boundaries using a model
 
-The agent reads events, not documentation. It cites provenance, not opinion.
+Every event comes with revision IDs, so you can check what the agent tells you.
 
 ## Step 1: Connect your agent
 
@@ -99,8 +100,8 @@ The agent calls `refract claim` via MCP, gets the claim's revision history:
 > was trained on approximately 45TB of text data." The original unsourced version was
 > never restored.
 
-The agent can trace every mutation — addition, removal, reintroduction, softening —
-with exact revision IDs and timestamps.
+For every step (added, removed, restored, reworded), the agent has the exact revision ID
+and timestamp.
 
 ## Step 4: Classify a boundary with a model
 
@@ -111,8 +112,7 @@ The MCP server supports sampling — it can request the host's LLM to interpret 
 
 The agent calls `refract classify heuristic` via MCP with the edit data. If an API key
 is configured, the model classifies the boundary. The result includes `source: "model"`
-for auditability — the agent knows whether the classification came from a model or the
-default heuristic.
+so you can see whether the classification came from a model or the default rule.
 
 ## Step 5: Ask follow-up questions
 
@@ -127,13 +127,12 @@ the article timeline. It reports whether the removal was preceded by deliberatio
 
 ## Step 6: Verify the results
 
-The agent can verify its own output. Ask it:
+You can have the agent repeat the analysis and compare. Ask it:
 
 > "Run the same analysis again and compare the event hashes. Are the results identical?"
 
 Because Refract's output is deterministic, the agent can compare `eventId` hashes
-across runs and confirm they match — proving the observation is reproducible, not
-stochastic.
+across runs and confirm that they match.
 
 ## Available MCP tools
 

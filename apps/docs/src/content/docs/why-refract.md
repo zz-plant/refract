@@ -1,33 +1,34 @@
 ---
 title: "Why Refract?"
-description: "Refract is a deterministic observation engine for revision histories: it tells you what changed on a page, when, and in which revision."
+description: "With Refract you can see what changed on a wiki page, when, and in which revision, without clicking through the page history one diff at a time."
 ---
 
-Refract is a deterministic observation engine for revision histories: it tells you what
-changed on a page, when, and in which revision.
+With Refract you can see what changed on a wiki page, when, and in which revision,
+without clicking through the page history one diff at a time.
 
 ## Who this is for
 
 ### Journalists and researchers
 
-You need to trace how a claim about a person, company, event, or policy evolved across
-Wikipedia's revision history. Refract gives you a deterministic timeline of every
-change — when a sentence first appeared, when sources were added or removed, when
-edits were reverted, and when talk page discussions accompanied the changes.
+You're tracing how a claim about a person, company, event, or policy changed on
+Wikipedia over time. You can see when a sentence first appeared, when sources were
+added or removed, when edits were reverted, and whether people were discussing it on
+the talk page.
 
 ```bash
 refract claim "Theranos" --text "revolutionary blood testing"
 ```
 
-Result: each of the latest 50 revisions in which the passage matched, with the
-matching sentence and revision ID. `--from` and `--to` cover an earlier range. Citation
-and template changes around the passage come from `refract analyze` over the same range.
+This looks through the latest 50 revisions and prints the matching sentence from each
+one that has it, with the revision ID. Use `--from` and `--to` for an earlier range. For
+the citation and template changes around the passage, run `refract analyze` over the
+same range.
 
 ### Data scientists and OSINT analysts
 
-You need structured, queryable data about page revision histories — no scraping, no
-custom parsers, no fragile heuristics. Refract outputs standard NDJSON that DuckDB,
-Python pandas, and any JSON tool can consume directly.
+You want page histories as data you can query, without writing a scraper or a parser
+first. The output is standard NDJSON, so it loads straight into DuckDB, pandas, or any
+other tool that reads JSON.
 
 ```bash
 refract analyze "Bitcoin" --from 369361755 --to 369393212 --json > bitcoin.jsonl
@@ -36,10 +37,10 @@ duckdb -c "SELECT \"eventType\", count(*) FROM 'bitcoin.jsonl' GROUP BY 1 ORDER 
 
 ### ML engineers building RAG or training data
 
-You need provenance signals for retrieved text. Is this claim stable? Has it been
-contested? Is the supporting source still in the article? Refract's events record when
-a sentence first appeared, changed or was removed. Your pipeline derives stability
-from them and weights results by it.
+You want to know how far to trust the text you retrieve. Has this sentence stayed the
+same, or does it keep changing? Is its source still in the article? The events show when
+a sentence first appeared, changed, or was removed, and you can turn that into a
+stability score for ranking results.
 
 ```python
 # Sentences first seen in the analyzed range and never removed within it
@@ -50,10 +51,9 @@ stable_claims = first_seen[~first_seen["after"].isin(removed)]
 
 ### Regulatory and policy monitors
 
-You need to track changes to drug safety pages, guideline entries, or policy language
-for early signals of institutional shifts. Refract's cron mode re-observes pages on a
-schedule and notifies you when new events fire — citation removal, template disputes,
-section reorganization.
+You're watching drug safety pages, guideline entries, or policy language for early signs
+that something is shifting. Put `refract cron` on a schedule and get a notification when
+a page changes: a citation removed, a dispute template added, a section reorganized.
 
 ```bash
 refract cron pages.txt --notify-webhook https://hooks.example.com/refract
@@ -61,9 +61,9 @@ refract cron pages.txt --notify-webhook https://hooks.example.com/refract
 
 ### AI agent developers
 
-You need an MCP-native tool to give your agent claim-awareness. `refract mcp` starts
-a JSON-RPC server that any MCP client can connect to. Your agent can call
-`analyze`, `claim`, and `export` directly; no API key is needed.
+You want your agent to look up how a page changed. `refract mcp` starts a server that
+any MCP client can connect to, and your agent can then call `analyze`, `claim`, and
+`export` directly. You don't need an API key.
 
 ```json
 {
@@ -78,10 +78,9 @@ a JSON-RPC server that any MCP client can connect to. Your agent can call
 
 ### Fan wiki maintainers
 
-Your wiki's canon is contested. Headcanon, fan edits, and retcons overwrite
-established lore. Refract tracks every change to every page — when a character's
-backstory changed, when a category was reclassified, when one wiki's canon diverged
-from another's.
+People disagree about your wiki's canon, and headcanon, fan edits, and retcons get
+written over established lore. You can see when a character's backstory changed, when a
+page moved to another category, or where two wikis tell the story differently.
 
 ```bash
 refract diff "Darth_Vader" \
@@ -94,21 +93,21 @@ refract diff "Darth_Vader" \
 
 | Refract | Alternatives |
 |---------|-------------|
-| **Deterministic** — same input, same output, every run. Byte-for-byte identical. | Most tools depend on model calls, heuristic sampling, or non-reproducible computation |
-| **Provenance-tagged** — every event records the revision pair, section and timestamp it was observed at, and the facts that triggered it | Most tools produce output without an audit trail |
-| **27 event types** — sentence lifecycle, citations, templates, reverts, sections, categories, wikilinks, talk pages, edit clusters, protection changes | Most tools track 1–3 signal types |
-| **BYO-inference** — every analyzer threshold is a pluggable function. Defaults work offline. Plug a model where you need one. | Most tools are either all-model or no-model, not selectable per boundary |
-| **Hash-verifiable** — evidence bundles carry a SHA-256 hash, replay manifests a Merkle root | Most tools export no hash to check a copy against |
-| **MCP-native** — AI agents connect via built-in MCP server | Most tools have no AI agent integration |
+| **Repeatable**: the same input gives the same output on every run, byte for byte | Most tools rely on model calls, sampling, or steps you can't repeat exactly |
+| **Traceable**: every event has its revision pair, section, and timestamp, and the facts that triggered it | Most tools don't show where a result came from |
+| **27 kinds of change**: sentences, citations, templates, reverts, sections, categories, wikilinks, talk pages, edit clusters, protection changes | Most tools track one to three |
+| **A model only where you want one**: the defaults work offline, and you can replace any analyzer threshold with a function of your own | Most tools use a model for everything or for nothing |
+| **Hashes to check against**: evidence bundles have a SHA-256 hash, and replay manifests have a Merkle root | Most tools export nothing to check a copy against |
+| **Works with AI agents**: the MCP server is built in | Most tools have no agent integration |
 
-## When Refract is not the right tool
+## When to use something else
 
-- **You need real-time monitoring**: Refract is polling-based (via cron or watch mode), not push-based. Use a MediaWiki webhook if you need sub-second latency.
-- **You need sentiment analysis**: Refract is deterministic — it doesn't score, rank, or classify editor intent. Use a downstream tool for sentiment.
-- **You need editor profiling**: Refract never records editor identities. Use a diff analytics tool if you need per-editor attribution.
-- **You need a truth-verification system**: Refract reports what changed, not whether the change is correct. Truth assessment lives downstream.
+- **You need alerts within a second**: `cron` and `watch` check for edits at intervals. Use a MediaWiki webhook if you need sub-second latency.
+- **You need sentiment analysis**: there's no scoring or ranking of what editors meant. Use a separate sentiment tool.
+- **You need to know who wrote what**: the events don't identify editors. Use a diff analytics tool if you need per-editor attribution.
+- **You need fact-checking**: you'll see that a sentence changed, but you'll have to check for yourself whether it's correct.
 
-## Quick evaluation
+## Try it
 
 ```bash
 # Brief analysis
@@ -117,7 +116,7 @@ npx @refract-org/cli analyze "Earth" --depth brief
 # Detailed analysis of one revision range
 npx @refract-org/cli analyze "Bitcoin" --from 369361755 --to 369393212 --depth detailed --json
 
-# Browse the same events in a local web UI
+# Browse the same changes in your browser
 refract explore "Bitcoin" --from 369361755 --to 369393212
 ```
 

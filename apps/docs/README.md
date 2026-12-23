@@ -1,6 +1,6 @@
 # Refract Docs
 
-Public documentation for [Refract](https://github.com/refract-org/refract), a temporal observability layer for knowledge. Its deterministic engine reconstructs changes from available revision histories.
+Public documentation for [Refract](https://github.com/refract-org/refract), a git log for Wikipedia.
 
 ---
 

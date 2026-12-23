@@ -1,11 +1,10 @@
 ---
 title: "Complete workflow: From nothing to insight"
-description: "This page ties together the parts of Refract into a single end-to-end workflow. Follow along to go from zero install to a data-backed reading of how a…"
+description: "Follow one Wikipedia page from start to finish: analyze an hour of edits, track a sentence, export the changes, and query them."
 ---
 
-This page ties together the parts of Refract into a single end-to-end workflow.
-Follow along to go from zero install to a data-backed reading of how a Wikipedia
-page changed.
+Follow one Wikipedia page from start to finish: analyze an hour of edits, track a
+sentence, export the changes, and query them. You don't need to install anything first.
 
 ## What we're doing
 
@@ -17,7 +16,7 @@ are from that fixed revision range, so your run prints the same counts.
 Every command below names the range with `--from` and `--to`. Without a range,
 `detailed` and `forensic` analysis and `export` read a page's whole history.
 
-## Step 1: Zero-install analysis
+## Step 1: Analyze the page
 
 ```bash
 npx @refract-org/cli analyze "Pluto" --from 71593043 --to 71601937 --depth detailed --json | wc -l
@@ -164,8 +163,8 @@ jq -r 'select(.eventType == "talk_page_correlated") | .deterministicFacts[0].det
    7 time_delta_hours=0 talk_comment=Owned
 ```
 
-All 43 article revisions had a talk page edit within minutes, so the rewriting was
-accompanied by discussion.
+All 43 article revisions had a talk page edit within minutes, so people were discussing
+the article while they rewrote it.
 
 The same run reports threads opened and replies added on the talk page while the
 article was being rewritten:
@@ -177,12 +176,12 @@ jq -r 'select(.eventType | test("talk_thread|talk_reply")) | [.eventType, .secti
 `refract analyze "Talk:Pluto"` treats the talk page as an ordinary page and reports
 its sections and sentences.
 
-## The complete picture
+## What you've found out
 
 After these 5 steps you know:
 
 1. **What changed** in that hour (1,372 events across 43 revisions)
-2. **How one passage fared** ("ninth and smallest" matched in the first and last revision, with repeated rewording between)
+2. **What happened to one passage** ("ninth and smallest" matched in the first and last revision, with repeated rewording between)
 3. **Which sections changed most** (Charon and the lead)
 4. **Whether the talk page was active** (an edit within minutes of every article revision)
 5. **How sourcing moved** (22 citations added, 21 removed)

@@ -9,17 +9,16 @@ Use Refract to detect revisionist edits — claim laundering, citation swapping,
 coordinated rewrites — and produce an event record, with a Merkle root, that
 anyone can reproduce by running the same analysis.
 
-## What Refract gives historians that Wikipedia's UI doesn't
+## What you can see beyond Wikipedia's page history
 
-Wikipedia's page history shows you diffs. Refract shows you patterns across diffs:
-which claims survived, which sources got swapped, whether edits were debated or
-silent, whether two wikis tell different stories, and a Merkle root that anyone
-re-running the analysis can reproduce.
+Wikipedia's page history shows you one diff at a time. Here you can look across all of
+them: which claims lasted, which sources were swapped, whether anyone discussed an edit,
+and whether two wikis cover the topic differently. You also get a Merkle root that anyone
+who reruns the analysis can reproduce.
 
-Revisionism works by making the old version disappear. Refract makes the
-disappearance visible as a structured, queryable event. Every change becomes a
-timestamped, provenance-tagged record. The edit may vanish from the page — it
-cannot vanish from the event stream.
+Rewriting history on a page depends on readers not noticing that the old version is gone.
+Each change here is a dated record you can query, so you can still find a sentence after
+it's been taken off the page.
 
 ## Step 1: Claim provenance — when did this sentence enter the record?
 
@@ -54,7 +53,7 @@ A common revisionist tactic: leave the claim text intact but swap the supporting
 source. "Civilian casualties were minimal" stays, but the citation changes from
 an independent human rights report to a government press release.
 
-Refract catches this as a `citation_replaced` event:
+This shows up as a `citation_replaced` event:
 
 ```bash
 refract export "Battle of X" --from <revId> --to <revId> --format ndjson > battle-events.jsonl
@@ -71,8 +70,8 @@ A citation event's `section` is the section that holds the reference, so the res
 be narrowed with `AND section = 'History'`.
 
 The `before` field contains the old citation. The `after` field contains the new
-one. The claim text didn't change — but what supports it did. Without Refract,
-this pattern requires manually comparing every revision diff.
+one. The claim reads the same, but its source is different. To find that by hand, you'd
+have to compare every diff.
 
 Citation events are not linked to a sentence. To find the revisions that removed more
 sources than they added:
@@ -109,9 +108,8 @@ Events have no editor field. An edit summary quoted in a `revert_detected` event
 
 ## Step 4: Talk page correlation — was this debated?
 
-Refract checks whether talk page discussion occurred within 7 days before or
-3 days after each edit. The absence of talk activity alongside content changes
-is itself a signal:
+You can see whether there was talk page discussion within 7 days before or 3 days after
+each edit. A big change that nobody discussed is worth a closer look:
 
 ```sql
 SELECT
@@ -121,7 +119,7 @@ SELECT
 FROM 'battle-events.jsonl';
 ```
 
-## Step 5: Cross-wiki temporal precedence — who said it first?
+## Step 5: Compare wikis — which one had it first?
 
 ```bash
 refract analyze "Topic" --api https://en.wikipedia.org/w/api.php --from <revId> --to <revId> --json > wiki-en.jsonl
@@ -145,19 +143,14 @@ reproducible, not who ran it; to vouch for a bundle, sign it with
 `--sign-key` and publish the public key readers check it with
 ([signed bundles](../bundle-manifest.md#signed-bundles)).
 
-## What Refract deliberately does NOT tell you
+## What's left to you
 
-Refract never says "this edit was revisionist" or "this claim is true." It says:
-this sentence appeared at this revision, supported by this source, removed at
-this revision, discussed on talk at this date, reinstated without its original
-citation at this revision.
+You get the sequence of events: when a sentence appeared and with which source, when it
+was removed, when it was discussed, and whether it came back without its original
+citation. Whether an edit was revisionist, or a claim is true, is a call for someone who
+knows the history.
 
-- No sentiment analysis
-- No truth claims
-- No editor targeting
-- No model calls in the deterministic pipeline
-
-The historian brings the domain knowledge. Refract brings the audit trail.
+The analysis doesn't use a model, score sentiment, or single out editors.
 
 ## Next steps
 

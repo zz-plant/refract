@@ -1,9 +1,9 @@
 ---
 title: "Integrations"
-description: "Refract produces a deterministic event stream — standard NDJSON with typed schemas, deterministic hashes, and provenance metadata. Anything that reads JSON…"
+description: "Refract's output is standard NDJSON, so it works with anything that reads JSON. This page lists the tools it works with and where to start with each."
 ---
 
-Refract produces a deterministic event stream — standard NDJSON with typed schemas, deterministic hashes, and provenance metadata. Anything that reads JSON or speaks HTTP can consume it. This page catalogs every supported integration.
+Refract's output is standard NDJSON, so it works with anything that reads JSON. This page lists the tools it works with and where to start with each.
 
 ## By pattern
 
@@ -35,7 +35,7 @@ Refract produces a deterministic event stream — standard NDJSON with typed sch
 | **LlamaIndex** | Load events as nodes, use stability score as metadata filter. | [RAG tutorial](tutorials/rag-provenance.md) |
 | **Vercel AI SDK** | Use stability signals as reranking features in retrieval chains. | [RAG tutorial](tutorials/rag-provenance.md) |
 | **OpenAI / DeepSeek / Ollama** | Plug any OpenAI-compatible endpoint into `refract classify` at BYO-inference boundaries. | [BYO-inference tutorial](tutorials/byo-inference.md) |
-| **MCP clients** | Claude Code, VS Code, Cursor, Claude Desktop connect via `refract mcp`. Agents call Refract tools directly. | [MCP agent tutorial](tutorials/mcp-agent.md) |
+| **MCP clients** | Claude Code, VS Code, Cursor, Claude Desktop connect via `refract mcp`. | [MCP agent tutorial](tutorials/mcp-agent.md) |
 
 ### Model evaluation
 
@@ -87,7 +87,7 @@ Refract produces a deterministic event stream — standard NDJSON with typed sch
 
 ### Adapter pattern
 
-Use a single adapter file as the import boundary between Refract and your codebase:
+Keep all your Refract imports in one file:
 
 ```typescript
 // adapter.ts — single import boundary
@@ -96,7 +96,7 @@ export { sectionDiffer, citationTracker } from '@refract-org/analyzers';
 export { computeCertaintyProfile, computeDirectionSignal, extractQuantitativeFindings } from '@refract-org/analyzers';
 ```
 
-No other file imports from `@refract-org/*` directly. This isolates version upgrades to one file.
+If nothing else imports from `@refract-org/*` directly, you only have one file to change when you upgrade.
 
 ### Batch processing
 
@@ -104,7 +104,7 @@ No other file imports from `@refract-org/*` directly. This isolates version upgr
 refract analyze --pages-file topics.txt --depth detailed -c
 ```
 
-Process hundreds of pages sequentially. Cache prevents re-fetching. Combine with `refract export` for structured output.
+Use this to work through hundreds of pages. The cache saves you from fetching them again. Add `refract export` for structured output.
 
 ### Scheduled re-observation
 
@@ -112,7 +112,7 @@ Process hundreds of pages sequentially. Cache prevents re-fetching. Combine with
 refract cron pages.txt --interval 24 -c --notify-slack
 ```
 
-Re-observe on a schedule. Detect changes since last run. Notify on new events.
+Run this on a schedule to get a Slack message when something has changed since the last run.
 
 ### Hashed export
 
@@ -120,8 +120,8 @@ Re-observe on a schedule. Detect changes since last run. Notify on new events.
 refract export "Page" --bundle > bundle.json
 ```
 
-The bundle carries a SHA-256 hash of its contents. It is not signed: a downstream system that receives the hash separately can check that the file matches it. `--manifest` gives a Merkle root over the event hashes instead.
+The bundle includes a SHA-256 hash of its contents. It isn't signed, so send the hash separately to anyone who needs to check that the file matches. `--manifest` gives a Merkle root over the event hashes instead.
 
 ## Complementary technologies
 
-A full list of compatible tools is in the [downstream integration](downstream.md#complementary-technologies) reference. The Refract event stream is standard JSON/NDJSON — anything that reads JSON or speaks HTTP can consume it.
+There's a longer list of compatible tools in the [downstream integration](downstream.md#complementary-technologies) reference.

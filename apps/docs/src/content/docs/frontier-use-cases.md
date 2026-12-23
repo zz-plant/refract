@@ -1,15 +1,15 @@
 ---
 title: "Frontier Use Cases for Claim-Provenance Infrastructure"
-description: "It does not report what a document says now. It explains how a claim entered, changed, was sourced, challenged, moved, stabilized, weakened, or…"
+description: "These are ideas for what you could build on a page's history: how a claim got in, what sources it had, how its wording and place changed, and whether it…"
 ---
 
-## Core Primitive
+## The basic idea
 
-Refract turns version history into:
+A page's history can show you, for any claim:
 
 **claim + source + wording + placement + stability + time**
 
-It does not report what a document says now. It explains how a claim entered, changed, was sourced, challenged, moved, stabilized, weakened, or disappeared.
+These are ideas for what you could build on a page's history: how a claim got in, what sources it had, how its wording and place changed, and whether it lasted.
 
 ---
 
@@ -17,9 +17,9 @@ It does not report what a document says now. It explains how a claim entered, ch
 
 ### AI Retrieval Provenance
 
-AI systems retrieve text as if every sentence is equally stable. They lack signals about what has been contested, recently changed, or stabilized through editorial scrutiny.
+When an AI system retrieves text, it can't tell a sentence that has stood for years from one that was rewritten this morning.
 
-A consumer can derive per-claim metadata from the event stream. The field names below are illustrative, not CLI output:
+You can work out details like these for each claim from the events. The field names below are illustrative, not CLI output:
 
 ```json
 {
@@ -47,7 +47,6 @@ Example queries Refract can support:
 - Claims that moved from lead to body
 - Claims that softened after external events
 
-This is a new search primitive over version-history data.
 
 ### AI Evaluation & Temporal Leakage Detection
 
@@ -60,7 +59,7 @@ Questions answerable with Refract data:
 - Did the wording exist at the time?
 - Is the model using future knowledge?
 
-Refract provides temporal ground truth for benchmarking retrieval truthfulness, training-data audits, and knowledge-cutoff testing.
+The dated record gives you something to check against when you benchmark retrieval, audit training data, or test a knowledge cutoff.
 
 ---
 
@@ -68,12 +67,9 @@ Refract provides temporal ground truth for benchmarking retrieval truthfulness, 
 
 ### Public Claim Memory
 
-Create a temporal knowledge graph for claims.
+Build a knowledge graph of what each claim has said over time.
 
-Not: What does the article say now?
-But: What has this claim said over time?
-
-Refract tracks across revisions:
+For each claim, you can follow:
 
 - Origin (first appearance)
 - Source support evolution
@@ -88,7 +84,7 @@ Reconstruct what was publicly knowable at a specific date.
 
 Example: As of March 1, 2023, what sources supported a given claim?
 
-Refract's revision-level timestamping and deterministic extraction make this auditable, with no hindsight leakage.
+Every revision has a timestamp, so other people can check your answer, and nothing from a later date slips in.
 
 ### Institutionalization of Knowledge
 
@@ -98,7 +94,7 @@ Pattern Refract can surface:
 
 rumor → local reporting → national reporting → institutional source → article body → article lead → stable public reference
 
-Core question: When did this stop being chatter and become part of the durable public record?
+The question to ask: when did this stop being a rumor and become something people treat as settled?
 
 ### Claim Survivorship
 
@@ -132,7 +128,7 @@ secondary source removed → primary source remains → citation-needed tag → 
 
 ### Article Voice & Attribution
 
-Distinguish who is making a claim — not just what the claim says.
+Tell apart claims the article makes itself and claims it attributes to someone.
 
 States Refract detects:
 
@@ -197,7 +193,7 @@ Signals Refract surfaces:
 
 ### Prominence & Placement
 
-Track not just whether a claim exists, but where it appears.
+Track where on the page a claim appears.
 
 States Refract detects: lead, infobox, body, controversy section, footnote, caption, table, category, talk page only, removed.
 
@@ -305,9 +301,9 @@ Track copied boilerplate and model legislation across jurisdictions.
 
 ## Universal Document-History
 
-### General Document-History Operating System
+### Any document with a history
 
-The broadest application. For any versioned document system, Refract answers:
+You can ask the same questions of any document that's kept in versions:
 
 - What changed?
 - What claim or obligation did it affect?
@@ -320,10 +316,10 @@ This applies across: public wikis, policy drafts, standards documents, open-sour
 
 ---
 
-## Synthesis
+## What they have in common
 
-The reusable primitive is:
+All of these start from the same few facts about a claim:
 
 **claim + source + wording + placement + stability + time**
 
-That primitive can power use cases across retrieval, research, monitoring, governance, and knowledge management — without deciding what is true.
+Whether the claim is true is a separate question.

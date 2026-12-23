@@ -1,15 +1,15 @@
 ---
 title: "Temporal Model"
-description: "Refract is designed around time — not just \"what is the latest version?\" but \"how did this claim change across revisions?\""
+description: "Refract is built for questions about how a page changed over time. This page covers the events for each kind of change, and how a claim is followed…"
 ---
 
-Refract is designed around time — not just "what is the latest version?" but
-"how did this claim change across revisions?"
+Refract is built for questions about how a page changed over time. This page covers the
+events for each kind of change, and how a claim is followed from one revision to the next.
 
-## Why temporal infrastructure
+## Why time matters
 
-Most document tools answer from the present corpus. Refract answers across
-time:
+Most document tools work from the latest version. With the whole history, you can also
+ask:
 
 - **Rewind**: What did this claim say two years ago?
 - **Replay**: How did this claim drift across revisions?
@@ -17,13 +17,12 @@ time:
 - **Audit**: What was supportable at the time of a specific decision?
 - **Forecast**: What would trigger re-review?
 
-A vector database can find similar claims. It cannot do any of the above.
-Refract fills that gap with deterministic, provenance-backed temporal
-infrastructure.
+A vector database can find you similar claims, but it can't do any of these without the
+history behind them.
 
 ## Claim-state events
 
-Refract emits structured events that capture how claims change over time:
+Each kind of change to a claim has its own event:
 
 | Event | Meaning |
 |-------|---------|
@@ -41,7 +40,7 @@ Each event carries deterministic enrichment fields:
 - `certaintyProfile` — counts of hedging and certainty markers
 - `quantitativeFindings` — extracted p-values, hazard ratios, and sample sizes
 
-All fields are byte-reproducible. Same source, same events, every time.
+All fields are byte-reproducible, so the same source always gives the same events.
 
 ## Claim trajectories
 
