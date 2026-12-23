@@ -85,7 +85,7 @@ it("runs the watchlist review, filter, acknowledgment, and subsequent delta thro
     );
     expect(next.pages[0].reviewedRevisionId).toBe(2);
     expect(next.pages[0].entries.every((e: { fromRevisionId: number }) => e.fromRevisionId === 2)).toBe(true);
-    await expect(cli("review", "Library", "--state-dir", dir, "--limit", "0")).rejects.toThrow(/positive integer/);
+    await expect(cli("review", "Library", "--state-dir", dir, "--limit", "0")).rejects.toThrow(/whole number/);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     rmSync(dir, { recursive: true, force: true });

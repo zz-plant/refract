@@ -11,6 +11,7 @@ import { attributionFor, attributionLines } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { contiguousRevisionGroups, describeCoverage, formatCoverage, hiddenAndPassed } from "../coverage.js";
 import { onboardingPageTitle, onboardingRevisions } from "../onboarding-sample.js";
+import { plural } from "../plural.js";
 import { REFRACT_VERSION } from "../version.js";
 import { fetchVisibilityLog } from "./analyze-helpers.js";
 import { recheckStored } from "./recheck-stored.js";
@@ -91,7 +92,7 @@ async function withReviewLock<T>(dir: string, action: () => Promise<T>): Promise
     mkdirSync(lock);
   } catch {
     throw new Error(
-      `Review state is locked: ${lock}. Wait for the other run; after an interrupted run, remove this directory when no review process is running.`,
+      `Another review may be running: ${lock} exists. Wait for it to finish. If an earlier run was interrupted, make sure no review is running, then delete that directory.`,
     );
   }
   try {
@@ -104,13 +105,14 @@ function readState(dir: string): ReviewState {
   const path = join(dir, "state.json");
   if (!existsSync(path)) return { format: "refract-review-state/v1", sources: {} };
   const state = JSON.parse(readFileSync(path, "utf8")) as ReviewState;
-  if (state.format !== "refract-review-state/v1" || !state.sources) throw new Error("Unsupported review state format.");
+  if (state.format !== "refract-review-state/v1" || !state.sources)
+    throw new Error(`This version of Refract can't read ${path}. Use a different --state-dir to start fresh.`);
   return state;
 }
 function sourceFor(title: string, apiUrl?: string): ReviewSource {
   const url = new URL(apiUrl ?? "https://en.wikipedia.org/w/api.php");
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error("Use an HTTP(S) API endpoint without credentials, query parameters, or a fragment.");
+    throw new Error("The API address must start with http:// or https://, with no username, password, ? or # in it.");
   }
   const canonical = url.href;
   return { kind: "mediawiki", key: hash([canonical, title]), apiUrl: canonical, pageTitle: title, pageId: 0 };
@@ -132,13 +134,13 @@ export function revisionLinks(apiUrl: string, from: number, to: number): ReviewE
 export async function observeReview(titles: string[], options: ReviewOptions = {}): Promise<ReviewReport> {
   const dir = options.stateDir ?? DEFAULT_STATE_DIR;
   const limit = options.limit ?? 200;
-  if (!Number.isSafeInteger(limit) || limit < 1) throw new Error("--limit must be a positive integer.");
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new Error("--limit must be a whole number, 1 or more.");
   if (options.from !== undefined && (!Number.isSafeInteger(options.from) || options.from < 1))
-    throw new Error("--from must be a positive revision ID.");
+    throw new Error("--from must be a revision ID, such as 71593043.");
   if (options.sample && (titles.length || options.apiUrl || options.auth))
-    throw new Error("Use --sample without page titles, --api, or authentication.");
+    throw new Error("--sample has its own made-up page, so leave out page titles, --api, and sign-in options.");
   const unique = options.sample ? [onboardingPageTitle] : [...new Set(titles.map((t) => t.trim()).filter(Boolean))];
-  if (!unique.length) throw new Error("Supply a page or a nonempty --pages-file.");
+  if (!unique.length) throw new Error("Give a page title, or a --pages-file with at least one title in it.");
   return withReviewLock(dir, async () => {
     const state = readState(dir);
     const pages: ReviewPage[] = [];
@@ -159,7 +161,7 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
         const baseline = reviewed ?? options.from ?? prior?.baselineRevisionId ?? null;
         if (reviewed !== null && options.from !== undefined && options.from !== reviewed) {
           throw new Error(
-            "--from cannot replace an acknowledged review baseline. Use a separate --state-dir to inspect another range.",
+            `You've already reviewed "${title}" up to revision ${reviewed}, so --from can't change where it starts. To look at another range, use a different --state-dir.`,
           );
         }
         const page: ReviewPage = {
@@ -325,24 +327,37 @@ export function acknowledgeCommand(reportId: string, stateDir?: string): string 
 }
 
 export async function acknowledgeReview(reportId: string, stateDir = DEFAULT_STATE_DIR): Promise<void> {
-  if (!/^[a-f0-9]{64}$/.test(reportId)) throw new Error("Supply the saved report's 64-character report ID.");
+  if (!/^[a-f0-9]{64}$/.test(reportId))
+    throw new Error("--ack takes the 64-character report ID shown at the top of the report.");
   return withReviewLock(stateDir, async () => {
     const report = JSON.parse(readFileSync(join(stateDir, "reports", `${reportId}.json`), "utf8")) as ReviewReport;
     const { reportId: storedId, ...data } = report;
     if (report.format !== "refract-review/v1" || storedId !== reportId || hash(data) !== reportId)
-      throw new Error("Review report hash mismatch.");
+      throw new Error(
+        "This saved report was changed after it was written, so it can't be marked reviewed. Run the review again to get a new one.",
+      );
     if (!isAcknowledgeable(report)) {
-      throw new Error("Cannot acknowledge an incomplete report. Resume the review and inspect a complete report.");
+      throw new Error(
+        "This report is incomplete, so it can't be marked reviewed. Run the review again until it's complete, then read that report.",
+      );
     }
     const state = readState(stateDir);
     for (const page of report.pages) {
       const current = state.sources[page.source.key];
-      if (!current) throw new Error("Review source state is missing.");
+      if (!current)
+        throw new Error(
+          `There's no saved progress for "${page.source.pageTitle}" in this --state-dir. Run the review again.`,
+        );
       if (current.reviewedRevisionId === page.fetchedRevisionId) continue;
       if (current.reviewedRevisionId !== page.reviewedRevisionId)
-        throw new Error("This report is stale; the reviewed baseline has changed.");
+        throw new Error(
+          `This report is out of date: "${page.source.pageTitle}" has been marked reviewed since it was made. Run the review again to get a current one.`,
+        );
       const end = page.fetchedRevisionId;
-      if (end === null) throw new Error("Incomplete revision endpoint.");
+      if (end === null)
+        throw new Error(
+          `This report doesn't say how far it read "${page.source.pageTitle}", so it can't be marked reviewed. Run the review again.`,
+        );
       const newerPending = current.pendingRevisions.filter((r) => r.revId >= end);
       const savedEnd = page.inputRevisions.find((r) => r.revId === end);
       current.reviewedRevisionId = end;
@@ -362,6 +377,7 @@ export function filterReviewEntries(entries: ReviewEntry[], filters: ReviewFilte
       (!filters.text || `${e.before}\n${e.after}`.toLowerCase().includes(filters.text.toLowerCase())),
   );
 }
+
 /** A hiding has no text to show before or after, only what was hidden, when and why. */
 function renderHiding(entry: ReviewEntry, quote: (value: string) => string): string[] {
   const fact = (name: string) => entry.deterministicFacts.find((f) => f.fact === name)?.detail ?? "unknown";
@@ -383,10 +399,10 @@ function renderHiding(entry: ReviewEntry, quote: (value: string) => string): str
 }
 export function renderReview(report: ReviewReport, filters: ReviewFilters = {}, stateDir?: string): string {
   const lines = [
-    "# Source change review",
+    "# Page changes to review",
     "",
     `Report: ${report.reportId}`,
-    `Analyzer: ${report.analyzerVersion}; scope: article revisions only.`,
+    `Made with Refract ${report.analyzerVersion}. Covers edits to the article, not its talk page.`,
     "",
   ];
   const quote = (value: string) => {
@@ -394,31 +410,35 @@ export function renderReview(report: ReviewReport, filters: ReviewFilters = {}, 
     const fence = "`".repeat(Math.max(3, ...backticks.map((run) => run.length + 1)));
     return `${fence}text\n${value}\n${fence}`;
   };
+  let hidden = 0;
   for (const page of report.pages) {
     const entries = filterReviewEntries(page.entries, filters);
     lines.push(
       `## ${page.source.pageTitle}`,
       "",
-      `Status: ${page.status}. Reviewed revision: ${page.reviewedRevisionId ?? "none"}; fetched: ${page.fetchedRevisionId ?? "none"}; source head: ${page.latestRevisionId ?? "unknown"}.`,
+      `Status: ${page.status}. Last reviewed revision: ${page.reviewedRevisionId ?? "none"}. Read up to: ${page.fetchedRevisionId ?? "none"}. Latest: ${page.latestRevisionId ?? "unknown"}.`,
       "",
       formatCoverage(page.coverage),
       "",
     );
-    if (page.error) lines.push(`Fetch failed: ${page.error}`, "");
+    if (page.error) lines.push(`Couldn't read this page: ${page.error}`, "");
     if (page.source.kind === "fictional_sample")
       lines.push(
-        "Fictional sample: dates, revision IDs, and URLs are illustrative. Inspect inputRevisions in the saved JSON report.",
+        "This is a made-up sample, so its dates, revision numbers, and links aren't real. The full text of each revision is under inputRevisions in the saved JSON report.",
         "",
       );
     if (page.latestRevisionId && page.source.kind !== "fictional_sample")
       lines.push(
-        `[Inspect source head](${revisionLinks(page.source.apiUrl, page.latestRevisionId, page.latestRevisionId).after})`,
+        `[See the latest revision](${revisionLinks(page.source.apiUrl, page.latestRevisionId, page.latestRevisionId).after})`,
         "",
       );
-    lines.push(
-      `${entries.length} shown; ${page.entries.length - entries.length} hidden by filters. Acknowledgment covers all revisions and events in the unfiltered saved report.`,
-      "",
-    );
+    const filteredOut = page.entries.length - entries.length;
+    hidden += filteredOut;
+    if (page.entries.length)
+      lines.push(
+        `${plural(entries.length, "change")} shown${filteredOut ? `, ${filteredOut} hidden by your filters` : ""}.`,
+        "",
+      );
     for (const entry of entries) {
       if (entry.eventType === "revision_hidden") {
         lines.push(...renderHiding(entry, quote));
@@ -428,7 +448,7 @@ export function renderReview(report: ReviewReport, filters: ReviewFilters = {}, 
         `### ${entry.eventType} — ${entry.section || "Lead"}`,
         "",
         page.source.kind === "fictional_sample"
-          ? `${entry.timestamp} · fictional revisions ${entry.fromRevisionId} → ${entry.toRevisionId}`
+          ? `${entry.timestamp} · sample revisions ${entry.fromRevisionId} → ${entry.toRevisionId}`
           : `${entry.timestamp} · [Before](${entry.revisionLinks.before}) · [After](${entry.revisionLinks.after}) · [Diff](${entry.revisionLinks.diff})`,
         "",
         "Before:",
@@ -443,10 +463,18 @@ export function renderReview(report: ReviewReport, filters: ReviewFilters = {}, 
     }
     if (page.attribution) lines.push(...attributionLines(page.attribution), "");
     if (!page.entries.length && page.status === "no_changes")
-      lines.push("No events emitted by the enabled rules for this captured range.", "");
+      lines.push("Refract found no changes to report in these revisions.", "");
   }
   if (report.pages.every((p) => p.coverage.status === "complete"))
-    lines.push(`After inspecting the saved report: ${acknowledgeCommand(report.reportId, stateDir)}`, "");
-  else lines.push("Review is incomplete. Run review again to resume; acknowledgment is unavailable.", "");
+    lines.push(
+      `Once you've read the full report, mark it reviewed: ${acknowledgeCommand(report.reportId, stateDir)}`,
+      "",
+      ...(hidden ? [`That covers everything in the report, including the ${hidden} hidden by your filters.`, ""] : []),
+    );
+  else
+    lines.push(
+      "This review isn't complete, so you can't mark it reviewed yet. Run the same command again to pick up where it stopped.",
+      "",
+    );
   return lines.join("\n");
 }

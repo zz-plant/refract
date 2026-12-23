@@ -37,7 +37,7 @@ JSON. An illustrative excerpt:
 [2021-04-03T12:00:00Z] EXACT MATCH (rev 1280110100)
   Matched text: "Civilian casualties were minimal according to official sources."
 
-=== Passage History Summary ===
+=== Summary ===
 Claim ID:    c7d8e9f0a1b23456
 Page:        Battle of X
 Status:      present

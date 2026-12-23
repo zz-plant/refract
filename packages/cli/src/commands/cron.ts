@@ -7,6 +7,7 @@ import { type AuthConfig, emitRunEvent } from "@refract-org/ingestion";
 import { withAttribution } from "../attribution.js";
 import type { NotifyConfig } from "../notify.js";
 import { sendNotifications } from "../notify.js";
+import { plural } from "../plural.js";
 import { buildObservationReport, runAnalyze } from "./analyze.js";
 import { readPriorJson } from "./analyze-helpers.js";
 
@@ -113,7 +114,7 @@ export async function runCron(
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith("#"));
 
-  console.log(`Cron: ${titles.length} pages from ${pagesFile}\n`);
+  console.log(`Cron: ${plural(titles.length, "page")} from ${pagesFile}\n`);
 
   const baseDir = cacheDir ?? join(homedir(), ".wikihistory");
   const obsDir = join(baseDir, "observations");
@@ -135,7 +136,7 @@ export async function runCron(
     // as resolved. The prior is still read before analysis runs, so a write
     // there can never make cron diff a run against itself.
     const hadPrior = existsSync(obsFile);
-    const priorEvents = readPriorJson<EvidenceEvent[]>(obsFile, "cron: failed to read prior observation file") ?? [];
+    const priorEvents = readPriorJson<EvidenceEvent[]>(obsFile, "cron: couldn't read the last run's results in") ?? [];
     let priorObservationAt: string | null = null;
     let fromTimestamp: string | undefined;
 
@@ -156,7 +157,7 @@ export async function runCron(
     }
     fromTimestamp ??= new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-    console.log(`  ${title}: observing since ${fromTimestamp ?? "beginning"}...`);
+    console.log(`  ${title}: checking edits since ${fromTimestamp ?? "the beginning"}...`);
     emitRunEvent({ type: "page_start", page: title });
 
     const { events, revisions, attribution } = await runAnalyze(
@@ -234,7 +235,7 @@ export async function runCron(
 
     const observationReportFile = join(reportsDir, `${safeName}.json`);
     const priorObservationReport =
-      readPriorJson<ObservationReport>(observationReportFile, "cron: failed to read prior observation report") ?? null;
+      readPriorJson<ObservationReport>(observationReportFile, "cron: couldn't read the last run's report in") ?? null;
 
     const mergedReport = mergeObservationReports(
       withoutHiddenClaims(priorObservationReport, hiddenText),
@@ -244,7 +245,7 @@ export async function runCron(
 
     if (!isFirstObservation && obsDiff.new.length > 0) {
       totalNewEvents += obsDiff.new.length;
-      console.log(`    ${obsDiff.new.length} new events, ${obsDiff.resolved.length} resolved`);
+      console.log(`    ${plural(obsDiff.new.length, "new event")}, ${obsDiff.resolved.length} no longer seen`);
     } else {
       console.log(`    No changes`);
     }

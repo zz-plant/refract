@@ -46,7 +46,7 @@ describe("renderDriftMarkdown", () => {
 
   it("does not claim a verdict", () => {
     const md = renderDriftMarkdown(window());
-    expect(md).toContain("not a score");
+    expect(md).toContain("makes no judgment");
     expect(md).not.toContain("failing");
   });
 });

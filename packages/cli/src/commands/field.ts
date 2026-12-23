@@ -2,6 +2,8 @@ import { sanitizeWikitext, templateTracker } from "@refract-org/analyzers";
 import type { Revision } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
 import { attributionFor, attributionLines } from "../attribution.js";
+import { plainNote } from "../plain-notes.js";
+import { plural } from "../plural.js";
 import { DEFAULT_BATCH_CONCURRENCY, forEachPage } from "./batch.js";
 import { type ClaimRange, fetchRevisionRange } from "./claim.js";
 import type { RevisionSourceSpec } from "./revision-source.js";
@@ -105,7 +107,7 @@ export function readField(
 }
 
 export function fieldHistory(pageTitle: string, revisions: Revision[], query: FieldQuery): FieldHistoryResult {
-  if (!query.param.trim()) throw new Error("Supply a nonempty parameter name.");
+  if (!query.param.trim()) throw new Error("Give the name of the field to follow.");
   const revs = [...revisions].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
   const caveats = [
     `Values are read from ${revs.length} fetched revisions, not the page's entire history.`,
@@ -206,7 +208,7 @@ export async function runFieldHistory(
   revisionLimit?: number,
   range: ClaimRange = {},
 ): Promise<FieldHistoryResult> {
-  if (!query.param.trim()) throw new Error("Supply a nonempty parameter name.");
+  if (!query.param.trim()) throw new Error("Give the name of the field to follow.");
   const revisions = await fetchRevisionRange(pageTitle, range, revisionLimit, apiUrl, auth);
   return fieldHistory(pageTitle, revisions, query);
 }
@@ -227,7 +229,7 @@ export async function runField(
     return;
   }
   const where = query.template ? `${query.template} | ${query.param}` : query.param;
-  console.log(`Tracking field "${where}" in "${pageTitle}" across ${result.revisionsRead} revisions\n`);
+  console.log(`Following "${where}" on "${pageTitle}" through ${plural(result.revisionsRead, "revision")}\n`);
   for (const change of result.changes) {
     const label = change.kind.toUpperCase().padEnd(7);
     const back = change.returnsToEarlierText ? "  (returns to an earlier value)" : "";
@@ -239,7 +241,7 @@ export async function runField(
   console.log(`\nStatus:        ${result.status}`);
   console.log(`Latest value:  ${result.latestText !== undefined ? `"${result.latestText}"` : "none"}`);
   console.log(`Changes:       ${result.changes.length} (${result.returns} back to an earlier value)`);
-  for (const caveat of result.caveats) console.log(`Note: ${caveat}`);
+  for (const caveat of result.caveats) console.log(`Note: ${plainNote(caveat)}`);
   for (const line of attributionLines(attribution)) console.log(line);
 }
 
@@ -259,9 +261,9 @@ export async function runFieldBatch(
   output: { json?: boolean; write?: (line: string) => void } = {},
   source?: RevisionSourceSpec,
 ): Promise<{ failed: number }> {
-  if (!query.param.trim()) throw new Error("Supply a nonempty parameter name.");
+  if (!query.param.trim()) throw new Error("Give the name of the field to follow.");
   const write = output.write ?? ((line: string) => console.log(line));
-  if (!output.json) write(`Tracking field "${query.param}" across ${titles.length} pages\n`);
+  if (!output.json) write(`Following "${query.param}" on ${plural(titles.length, "page")}\n`);
   const { failed } = await forEachPage(
     titles,
     concurrency,

@@ -1,5 +1,6 @@
 import type { AuthConfig, ExternalLinkUsage } from "@refract-org/ingestion";
 import { MediaWikiClient } from "@refract-org/ingestion";
+import { plainNote } from "../plain-notes.js";
 
 export interface LinkSearchOptions {
   /** Also match subdomains, by querying `*.<domain>` as well. */
@@ -42,7 +43,7 @@ export function linkSearchPattern(input: string): string {
   let end = withoutProtocol.length;
   while (end > 0 && withoutProtocol[end - 1] === "/") end--;
   const pattern = withoutProtocol.slice(0, end);
-  if (!pattern || /\s/.test(pattern)) throw new Error(`Not a domain or URL prefix: "${input}"`);
+  if (!pattern || /\s/.test(pattern)) throw new Error(`"${input}" isn't a domain. Try something like example.org.`);
   return pattern;
 }
 
@@ -64,8 +65,9 @@ export async function runLinkSearchQuery(domain: string, options: LinkSearchOpti
   const queries = options.subdomains && !pattern.startsWith("*.") ? [pattern, `*.${pattern}`] : [pattern];
   const namespace = options.namespace ?? 0;
   const maxLinks = options.maxLinks ?? DEFAULT_MAX_LINKS;
-  if (!Number.isSafeInteger(maxLinks) || maxLinks < 1) throw new Error("--limit must be a positive integer.");
-  if (!Number.isSafeInteger(namespace) || namespace < 0) throw new Error("--namespace must be a namespace number.");
+  if (!Number.isSafeInteger(maxLinks) || maxLinks < 1) throw new Error("--limit must be a whole number, 1 or more.");
+  if (!Number.isSafeInteger(namespace) || namespace < 0)
+    throw new Error("--namespace must be a number, such as 0 for articles.");
 
   const client = new MediaWikiClient(
     options.apiUrl ? { apiUrl: options.apiUrl, auth: options.auth } : options.auth ? { auth: options.auth } : undefined,
@@ -102,6 +104,6 @@ export async function runLinkSearch(
   console.error(
     `${result.pages.length} pages link to ${result.queries.join(" or ")} (${result.links} links, namespace ${result.namespace}).`,
   );
-  for (const caveat of result.caveats) console.error(`Note: ${caveat}`);
+  for (const caveat of result.caveats) console.error(`Note: ${plainNote(caveat)}`);
   return result;
 }

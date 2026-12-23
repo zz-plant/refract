@@ -99,6 +99,6 @@ describe("visualize command", () => {
     vi.spyOn(console, "log").mockImplementation((s) => output.push(s));
 
     await runVisualize("Earth", "mermaid");
-    expect(output.join("\n")).toContain("No events");
+    expect(output.join("\n")).toContain("No changes to draw");
   });
 });

@@ -37,7 +37,7 @@ export async function computeDrift(pageTitle: string, options: DriftOptions = {}
   });
   const revisions = fetched.filter((r) => inRange(r, options.fromRevisionId, options.toRevisionId));
   if (revisions.length === 0) {
-    throw new Error(`No revisions of "${pageTitle}" in the requested range.`);
+    throw new Error(`"${pageTitle}" has no revisions in that range. Try a wider one.`);
   }
 
   const chains = revertDetector.detectRevertChain(revisions);
@@ -102,15 +102,16 @@ export function renderDriftMarkdown(window: ConstitutionalDriftWindow): string {
     "",
     "## What this shows",
     "",
-    "These are descriptive observations over the captured revision range, not a score.",
-    "Bot share and revert asymmetry fall back to a username heuristic when the source",
-    "does not supply account metadata; a null means the data was absent, not that the",
-    "signal is zero.",
+    "Each number describes the revisions listed above and makes no judgment about them.",
+    "When the wiki doesn't give account details, bot share and revert asymmetry are",
+    'estimated from usernames. "Not available" means the data was missing, so don\'t',
+    "read it as zero.",
     "",
     "## Source",
     "",
     `Revision range ${window.revisionStart}–${window.revisionEnd} on "${window.page}".`,
-    "Each value can be recomputed from the same revisions; no model calls are involved.",
+    "Run it again on the same revisions and you'll get the same numbers. No AI model",
+    "is used.",
     "",
   ];
   return lines.join("\n");

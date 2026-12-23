@@ -80,20 +80,20 @@ export async function runDelegation(pageTitle: string, options: DelegationOption
 
   if (!subject) {
     throw new DelegationInputError(
-      "--subject is required: name the thing as the receiving system knows it, or the records arrive as evidence about nothing",
+      "--subject is required: give the receiving system's own ID for this, so it can tell what the records are about",
     );
   }
   if (!expected) {
-    throw new DelegationInputError(
-      "--expected is required: state the assumption these changes would violate. Refract does not know it",
-    );
+    throw new DelegationInputError("--expected is required: write the assumption that these changes would break");
   }
   if (!when) {
-    throw new DelegationInputError(`--when is required, and has no default: ${Object.keys(WHEN_RULES).join(", ")}`);
+    throw new DelegationInputError(
+      `--when is required: choose which events count (${Object.keys(WHEN_RULES).join(", ")})`,
+    );
   }
   if (!isWhenRule(when)) {
     throw new DelegationInputError(
-      `--when ${when} is not a rule. One of: ${Object.entries(WHEN_RULES)
+      `--when doesn't take "${when}". Choose one of: ${Object.entries(WHEN_RULES)
         .map(([name, description]) => `${name} (${description})`)
         .join("; ")}`,
     );

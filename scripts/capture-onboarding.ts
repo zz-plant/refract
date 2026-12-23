@@ -19,16 +19,16 @@ const reference = removals[0].before.match(/https:\/\/[^|\s}]+/)?.[0];
 if (!changed || !returned || !reference) throw new Error("The sample is missing the wording or reference for its diagram");
 const rows = [
   { event: changed, title: "Wording changed", lines: [`Before: ${changed.before}`, `After:  ${changed.after}`] },
-  { event: removals[0], title: "Reference removed", lines: [reference, "The observation records removal; your application decides what it means."] },
-  { event: returned, title: "Text returned", lines: [returned.after, "Previously observed wording is present again in the sample history."] },
+  { event: removals[0], title: "Reference removed", lines: [reference, "The sentence it was attached to is still there."] },
+  { event: returned, title: "Text returned", lines: [returned.after, "The same sentence was put back the next day."] },
 ];
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 530" role="img" aria-labelledby="title desc">
-  <title id="title">A fictional library history made visible</title>
-  <desc id="desc">A sentence changes from six to eight, a reference disappears, and text about free printing returns. These are computed observations from five fictional revisions.</desc>
+  <title id="title">What changed on a made-up library's page</title>
+  <desc id="desc">A sentence changes from six to eight, a reference is removed, and a sentence about free printing comes back. The library and its five revisions are made up.</desc>
   <rect width="960" height="530" rx="12" fill="#f8fafc"/>
   <g font-family="system-ui, sans-serif" fill="#0f172a">
-    <text x="32" y="42" font-size="24" font-weight="700">What a history lets you see</text>
-    <text x="32" y="70" font-size="15" fill="#475569">Rivergate Library · fictional offline sample · computed by Refract's analyzers</text>
+    <text x="32" y="42" font-size="24" font-weight="700">What you can see in a page's history</text>
+    <text x="32" y="70" font-size="15" fill="#475569">Rivergate Library · a made-up page you can try offline</text>
     ${rows.map((row, i) => {
       const y = 96 + i * 130;
       const lines = row.lines.map((line) => line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
@@ -38,7 +38,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 530" role=
       <text x="44" y="${y + 60}" font-size="15">${lines[0]}</text>
       <text x="44" y="${y + 87}" font-size="15" fill="#475569">${lines[1]}</text>`;
     }).join("\n")}
-    <text x="32" y="514" font-size="14" fill="#475569">Source inputs and complete event data are linked in the offline walkthrough.</text>
+    <text x="32" y="514" font-size="14" fill="#475569">The offline walkthrough links to the sample text and all the event data.</text>
   </g>
 </svg>\n`;
 const artifacts = {

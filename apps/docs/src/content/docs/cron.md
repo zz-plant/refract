@@ -74,17 +74,19 @@ The output is a report for people, not a data format:
 ```
 Cron: 3 pages from pages.txt
 
-  Bitcoin: observing since 2026-09-23T06:00:00.000Z...
-    2 new events, 0 resolved
-  COVID-19: observing since 2026-09-23T06:00:00.000Z...
+  Bitcoin: checking edits since 2026-09-23T06:00:00.000Z...
+    2 new events, 0 no longer seen
+  COVID-19: checking edits since 2026-09-23T06:00:00.000Z...
     No changes
-  Climate change: observing since 2026-09-23T06:00:00.000Z...
+  Climate change: checking edits since 2026-09-23T06:00:00.000Z...
     No changes
 
 === Cron Summary ===
 Pages: 3
 Total new events: 2
 ```
+
+"No longer seen" is the count of resolved events.
 
 `refract cron` exits **1 when there are new events** — and also 1 when anything fails,
 so the exit code alone cannot tell a change from an error. Read the
@@ -185,7 +187,7 @@ SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..." \
   refract cron pages.txt --notify-slack
 ```
 
-Posts a message listing each changed page with its new and resolved counts.
+Posts a message listing each changed page, with how many events are new and how many are no longer seen.
 
 ### Email
 

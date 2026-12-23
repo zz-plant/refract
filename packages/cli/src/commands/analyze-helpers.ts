@@ -8,6 +8,7 @@ import { emitRunEvent, MediaWikiApiError, MediaWikiClient } from "@refract-org/i
 import { withAttribution } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { describeCoverage, formatCoverage } from "../coverage.js";
+import { plural } from "../plural.js";
 import { spinner } from "../render.js";
 import { forgetRevisions, loadCachedRevisions, saveRevisions } from "./cache.js";
 import { recheckStored } from "./recheck-stored.js";
@@ -35,17 +36,17 @@ export async function fetchRevisionsWithCache(
 ): Promise<FetchResult> {
   for (const id of [fromRevId, toRevId]) {
     if (id !== undefined && (!Number.isSafeInteger(id) || id < 1))
-      throw new Error("Revision bounds must be positive integer IDs.");
+      throw new Error("Start and end revisions must be revision IDs, such as 71593043.");
   }
   if (fromRevId !== undefined && toRevId !== undefined && fromRevId > toRevId)
-    throw new Error("The start revision must be before the end revision.");
+    throw new Error("The start revision can't be later than the end revision.");
   if (fromTimestamp && !Number.isFinite(new Date(fromTimestamp).getTime()))
-    throw new Error("Use a valid ISO timestamp for --since.");
+    throw new Error("--since takes a date or time in ISO 8601, such as 2024-01-15 or 2024-01-15T12:00:00Z.");
   if (briefRevisionLimit !== undefined && (!Number.isSafeInteger(briefRevisionLimit) || briefRevisionLimit < 1))
-    throw new Error("--brief-limit must be a positive integer.");
+    throw new Error("--brief-limit must be a whole number, 1 or more.");
   const client = new MediaWikiClient(apiUrl ? { apiUrl, auth } : auth ? { auth } : undefined);
   const progress = spinner();
-  progress.start(`Analyzing "${pageTitle}" at depth: ${depth}...`);
+  progress.start(`Reading "${pageTitle}" (${depth})...`);
 
   let revisions: Revision[] = [];
 
@@ -105,7 +106,9 @@ export async function fetchRevisionsWithCache(
       try {
         revisions = await client.annotateAccountClasses(revisions);
       } catch (err) {
-        console.error(`Account classes unavailable: ${err instanceof Error ? err.message : String(err)}`);
+        console.error(
+          `Couldn't look up account types, so the events go without them: ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     }
     progress.land();
@@ -133,7 +136,7 @@ export async function fetchVisibilityLog(
     return await client.fetchVisibilityLogs(pageTitle);
   } catch (err) {
     if (!(err instanceof MediaWikiApiError)) throw err;
-    console.error(`Log of hidden revisions unavailable: ${err.message}`);
+    console.error(`Couldn't read the log of hidden revisions: ${err.message}`);
     return [];
   }
 }
@@ -148,7 +151,7 @@ export function correlateTalkPages(
 
   const talkEvents = correlateTalkRevisions(sortedRevs, talkRevs, options);
   if (talkEvents.length > 0) {
-    console.error(`Correlated ${talkEvents.length} talk page discussions.`);
+    console.error(`Found talk page edits near ${plural(talkEvents.length, "article edit")}.`);
   }
   return talkEvents;
 }
@@ -188,16 +191,17 @@ export function finalizeEvents(
     if (!existsSync(obsDir)) mkdirSync(obsDir, { recursive: true });
     const obsFile = join(obsDir, `${pageTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.json`);
 
-    const priorEvents = readPriorJson<EvidenceEvent[]>(obsFile, "analyze: failed to read prior observation file") ?? [];
+    const priorEvents =
+      readPriorJson<EvidenceEvent[]>(obsFile, "analyze: couldn't read the last run's results in") ?? [];
 
     const obsDiff = diffObservations(priorEvents, events);
     if (priorEvents.length > 0) {
-      console.error(`\n── Re-observation delta ──`);
-      console.error(`  New events:      ${obsDiff.new.length}`);
-      console.error(`  Resolved events: ${obsDiff.resolved.length}`);
-      console.error(`  Unchanged:       ${obsDiff.unchanged.length}`);
+      console.error(`\n── Since the last run ──`);
+      console.error(`  New events:     ${obsDiff.new.length}`);
+      console.error(`  No longer seen: ${obsDiff.resolved.length}`);
+      console.error(`  Unchanged:      ${obsDiff.unchanged.length}`);
     } else {
-      console.error(`First observation — no delta available.`);
+      console.error(`First run for this page, so there's nothing to compare it with yet.`);
     }
 
     writeFileSync(

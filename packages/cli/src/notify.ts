@@ -1,3 +1,5 @@
+import { plural } from "./plural.js";
+
 export interface NotifyConfig {
   slack?: boolean;
   email?: boolean;
@@ -25,7 +27,7 @@ export async function sendNotifications(config: NotifyConfig, deltas: DeltaNotif
     if (webhookUrl) {
       promises.push(sendSlackNotification(webhookUrl, changedDeltas));
     } else {
-      console.error("Slack notification requested but SLACK_WEBHOOK_URL not set.");
+      console.error("No Slack message was sent. Set SLACK_WEBHOOK_URL to use --notify-slack.");
     }
   }
 
@@ -40,30 +42,38 @@ export async function sendNotifications(config: NotifyConfig, deltas: DeltaNotif
   await Promise.allSettled(promises);
 }
 
+/** "3 new events, 1 no longer seen", leaving out whichever count is zero. */
+function summarize(delta: DeltaNotification): string {
+  return [
+    delta.eventsNew > 0 ? plural(delta.eventsNew, "new event") : "",
+    delta.eventsResolved > 0 ? `${delta.eventsResolved} no longer seen` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
 function formatSlackMessage(deltas: DeltaNotification[]): string {
   const blocks: Record<string, unknown>[] = [
     {
       type: "header",
-      text: { type: "plain_text", text: "Refract observation report" },
+      text: { type: "plain_text", text: "Wiki pages changed" },
     },
     {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `${deltas.length} page(s) changed since last observation.`,
+        text: `${plural(deltas.length, "page")} changed since the last check.`,
       },
     },
     { type: "divider" },
   ];
 
   for (const d of deltas) {
-    const summary =
-      d.eventsNew > 0 ? `${d.eventsNew} new event(s), ${d.eventsResolved} resolved` : `${d.eventsResolved} resolved`;
     blocks.push({
       type: "section",
       text: {
         type: "mrkdwn",
-        text: `*${d.pageTitle}*\n${summary}\n${d.eventsNew > 0 ? "Changes detected" : "Resolved"}`,
+        text: `*${d.pageTitle}*\n${summarize(d)}`,
       },
     });
   }
@@ -99,12 +109,10 @@ async function sendSlackNotification(webhookUrl: string, deltas: DeltaNotificati
 }
 
 async function sendEmailNotification(deltas: DeltaNotification[]): Promise<void> {
-  const subject = `Refract: ${deltas.length} page(s) changed`;
+  const subject = `Refract: ${plural(deltas.length, "page")} changed`;
   const body = deltas
     .map((d) => {
-      const summary =
-        d.eventsNew > 0 ? `${d.eventsNew} new, ${d.eventsResolved} resolved` : `${d.eventsResolved} resolved`;
-      return `${d.pageTitle}: ${summary}${d.wikiUrl ? ` (${d.wikiUrl})` : ""}`;
+      return `${d.pageTitle}: ${summarize(d)}${d.wikiUrl ? ` (${d.wikiUrl})` : ""}`;
     })
     .join("\n");
 
@@ -114,7 +122,7 @@ async function sendEmailNotification(deltas: DeltaNotification[]): Promise<void>
   const recipient = process.env.SMTP_TO;
 
   if (!recipient) {
-    console.error("Email notification requested but SMTP_TO not set.");
+    console.error("No email was sent. Set SMTP_TO to use --notify-email.");
     return;
   }
 

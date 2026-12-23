@@ -56,7 +56,7 @@ describe("cron --cache-dir", () => {
       expect(existsSync(join(cacheDir, "reports", "Earth.json"))).toBe(true);
 
       const printed = stderr.mock.calls.map((args) => args.map(String).join(" ")).join("\n");
-      expect(printed).not.toContain("Re-observation delta");
+      expect(printed).not.toContain("Since the last run");
       expect(printed).not.toContain("ENOENT");
     } finally {
       stderr.mockRestore();

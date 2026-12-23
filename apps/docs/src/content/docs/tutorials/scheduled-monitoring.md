@@ -107,16 +107,14 @@ refract cron watch-pages.txt --interval 24 --notify-slack
 The message lists each changed page with its counts:
 
 ```
-Refract observation report
-2 page(s) changed since last observation.
+Wiki pages changed
+2 pages changed since the last check.
 
 COVID-19
-3 new event(s), 0 resolved
-Changes detected
+3 new events
 
 mRNA_vaccine
-5 new event(s), 1 resolved
-Changes detected
+5 new events, 1 no longer seen
 ```
 
 ### Email

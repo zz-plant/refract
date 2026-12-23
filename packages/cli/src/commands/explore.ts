@@ -57,7 +57,7 @@ export async function runExplore(
   const server = createServer((req, res) => {
     if (!LOOPBACK_HOST.test(req.headers.host ?? "")) {
       res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end("The Refract explorer only answers at localhost or 127.0.0.1.\n");
+      res.end("The Refract explorer only works at localhost or 127.0.0.1.\n");
       return;
     }
     let url: URL;

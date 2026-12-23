@@ -10,6 +10,8 @@ import { createClaimIdentity } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
 import { findRevertedStates, MediaWikiClient } from "@refract-org/ingestion";
 import { attributionFor, attributionLines } from "../attribution.js";
+import { plainNote } from "../plain-notes.js";
+import { plural } from "../plural.js";
 import { DEFAULT_BATCH_CONCURRENCY, forEachPage } from "./batch.js";
 import { saveRevisions } from "./cache.js";
 import { type RevisionSourceSpec, readRevisionsFromSource } from "./revision-source.js";
@@ -36,14 +38,14 @@ export async function fetchRevisionRange(
   const { from, to } = range;
   for (const id of [from, to]) {
     if (id !== undefined && (!Number.isSafeInteger(id) || id < 1))
-      throw new Error("Revision bounds must be positive integer IDs.");
+      throw new Error("Start and end revisions must be revision IDs, such as 71593043.");
   }
   if (from !== undefined && to !== undefined && from > to)
-    throw new Error("The start revision must be before the end revision.");
+    throw new Error("The start revision can't be later than the end revision.");
   // Only a closed range says how much to read; anything else keeps the default cap.
   const limit = revisionLimit ?? (from !== undefined && to !== undefined ? undefined : 50);
   if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1))
-    throw new Error("--limit must be a positive integer.");
+    throw new Error("--limit must be a whole number, 1 or more.");
   if (range.source) {
     return readRevisionsFromSource(
       range.source,
@@ -92,10 +94,10 @@ export async function runClaimHistory(
   range: ClaimRange = {},
   options: ClaimReadOptions = {},
 ): Promise<ClaimHistoryResult> {
-  if (!claimText.trim()) throw new Error("Supply nonempty passage text.");
+  if (!claimText.trim()) throw new Error("Give the sentence or phrase to look for.");
   if ((options.locate || options.sample !== undefined) && range.source) {
     throw new Error(
-      "--sample and --locate read the wiki's API; they cannot be used with --dump, --wayback, --git or --snapshots.",
+      "--sample and --locate only work with a live wiki, so they can't be used with --dump, --wayback, --git or --snapshots.",
     );
   }
   const client = new MediaWikiClient(apiUrl ? { apiUrl, auth } : auth ? { auth } : undefined);
@@ -116,12 +118,12 @@ async function sampleRevisions(
   size: number,
   revisionLimit?: number,
 ): Promise<Revision[]> {
-  if (!Number.isSafeInteger(size) || size < 2) throw new Error("--sample must be an integer of 2 or more.");
+  if (!Number.isSafeInteger(size) || size < 2) throw new Error("--sample must be a whole number, 2 or more.");
   if (revisionLimit !== undefined)
-    throw new Error("--sample and --limit both say how many revisions to read; give one.");
+    throw new Error("--sample and --limit both set how many revisions to read, so use one or the other.");
   const { from, to } = range;
   if (from !== undefined && to !== undefined && from > to)
-    throw new Error("The start revision must be before the end revision.");
+    throw new Error("The start revision can't be later than the end revision.");
   const { revisions } = await client.fetchLongitudinalHistory(pageTitle, {
     maxContentRevisions: size,
     ...(from !== undefined
@@ -187,14 +189,14 @@ export async function runClaim(
     console.log(JSON.stringify({ ...result, claimId, attribution }, null, 2));
     return;
   }
-  console.log(`Tracking passage in "${pageTitle}"...`);
-  console.log(`Claim text: "${claimText}"\n`);
+  console.log(`Looking through "${pageTitle}" for:`);
+  console.log(`  "${claimText}"\n`);
   for (const variant of result.revisions) {
     console.log(`[${variant.timestamp}] ${variant.match.toUpperCase()} MATCH (rev ${variant.revisionId})`);
     console.log(`  Matched text: "${variant.text}"`);
   }
   const identity = createClaimIdentity({ text: claimText, section: "", pageTitle, pageId: result.pageId ?? 0 });
-  console.log(`\n=== Passage History Summary ===`);
+  console.log(`\n=== Summary ===`);
   console.log(`Claim ID:    ${identity.claimId}`);
   console.log(`Page:        ${pageTitle}`);
   console.log(`Status:      ${result.status}`);
@@ -203,7 +205,7 @@ export async function runClaim(
   console.log(result.historySummary);
   if (result.transitions.length > 0) console.log("\nTransitions:");
   for (const t of result.transitions) console.log(`  ${formatTransition(t)}`);
-  for (const caveat of result.caveats ?? []) console.log(`Note: ${caveat}`);
+  for (const caveat of result.caveats ?? []) console.log(`Note: ${plainNote(caveat)}`);
   for (const line of attributionLines(attribution)) console.log(line);
 }
 
@@ -247,9 +249,9 @@ export async function runClaimBatch(
   output: { json?: boolean; write?: (line: string) => void } = {},
   source?: RevisionSourceSpec,
 ): Promise<{ failed: number }> {
-  if (!claimText.trim()) throw new Error("Supply nonempty passage text.");
+  if (!claimText.trim()) throw new Error("Give the sentence or phrase to look for.");
   const write = output.write ?? ((line: string) => console.log(line));
-  if (!output.json) write(`Tracking "${claimText}" across ${titles.length} pages\n`);
+  if (!output.json) write(`Looking for "${claimText}" on ${plural(titles.length, "page")}\n`);
   const { failed } = await forEachPage(
     titles,
     concurrency,

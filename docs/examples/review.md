@@ -1,21 +1,21 @@
-# Source change review
+# Page changes to review
 
 Report: f2554bf8a8a7b873485f91d08dacad22fd1ac3e060d784b50788647519bcc942
-Analyzer: 0.14.0; scope: article revisions only.
+Made with Refract 0.14.0. Covers edits to the article, not its talk page.
 
 ## Rivergate Library (fictional)
 
-Status: pending. Reviewed revision: none; fetched: 5; source head: 5.
+Status: pending. Last reviewed revision: none. Read up to: 5. Latest: 5.
 
 Coverage: complete; 5 revisions (1 → 5).
 
-Fictional sample: dates, revision IDs, and URLs are illustrative. Inspect inputRevisions in the saved JSON report.
+This is a made-up sample, so its dates, revision numbers, and links aren't real. The full text of each revision is under inputRevisions in the saved JSON report.
 
-10 shown; 0 hidden by filters. Acknowledgment covers all revisions and events in the unfiltered saved report.
+10 changes shown.
 
 ### section_reorganized — (lead)
 
-2025-01-02T12:00:00Z · fictional revisions 1 → 2
+2025-01-02T12:00:00Z · sample revisions 1 → 2
 
 Before:
 
@@ -39,7 +39,7 @@ The reading room has space for thirty seated visitors.
 
 ### sentence_modified — (lead)
 
-2025-01-02T12:00:00Z · fictional revisions 1 → 2
+2025-01-02T12:00:00Z · sample revisions 1 → 2
 
 Before:
 
@@ -55,7 +55,7 @@ Rivergate Library is open until eight every weekday throughout the year
 
 ### citation_removed — (lead)
 
-2025-01-03T12:00:00Z · fictional revisions 2 → 3
+2025-01-03T12:00:00Z · sample revisions 2 → 3
 
 Before:
 
@@ -71,7 +71,7 @@ After:
 
 ### section_reorganized — (lead)
 
-2025-01-03T12:00:00Z · fictional revisions 2 → 3
+2025-01-03T12:00:00Z · sample revisions 2 → 3
 
 Before:
 
@@ -95,7 +95,7 @@ The reading room has space for thirty seated visitors.
 
 ### template_removed — body
 
-2025-01-03T12:00:00Z · fictional revisions 2 → 3
+2025-01-03T12:00:00Z · sample revisions 2 → 3
 
 Before:
 
@@ -111,7 +111,7 @@ cite web
 
 ### section_reorganized — (lead)
 
-2025-01-04T12:00:00Z · fictional revisions 3 → 4
+2025-01-04T12:00:00Z · sample revisions 3 → 4
 
 Before:
 
@@ -133,7 +133,7 @@ The reading room has space for thirty seated visitors.
 
 ### sentence_removed — (lead)
 
-2025-01-04T12:00:00Z · fictional revisions 3 → 4
+2025-01-04T12:00:00Z · sample revisions 3 → 4
 
 Before:
 
@@ -149,7 +149,7 @@ After:
 
 ### section_reorganized — (lead)
 
-2025-01-05T12:00:00Z · fictional revisions 4 → 5
+2025-01-05T12:00:00Z · sample revisions 4 → 5
 
 Before:
 
@@ -171,7 +171,7 @@ The reading room has space for thirty seated visitors.
 
 ### revert_detected — Lead
 
-2025-01-05T12:00:00Z · fictional revisions 4 → 5
+2025-01-05T12:00:00Z · sample revisions 4 → 5
 
 Before:
 
@@ -187,7 +187,7 @@ Fictional onboarding revision
 
 ### sentence_reintroduced — (lead)
 
-2025-01-05T12:00:00Z · fictional revisions 4 → 5
+2025-01-05T12:00:00Z · sample revisions 4 → 5
 
 Before:
 
@@ -201,4 +201,4 @@ After:
 The library provides free printing for all registered members
 ```
 
-After inspecting the saved report: refract review --state-dir './review-state' --ack f2554bf8a8a7b873485f91d08dacad22fd1ac3e060d784b50788647519bcc942
+Once you've read the full report, mark it reviewed: refract review --state-dir './review-state' --ack f2554bf8a8a7b873485f91d08dacad22fd1ac3e060d784b50788647519bcc942

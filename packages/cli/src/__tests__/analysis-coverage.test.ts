@@ -30,7 +30,7 @@ describe("analysis coverage and range selection", () => {
   it("rejects invalid bounds before fetching an unintended history", async () => {
     const fetch = vi.spyOn(MediaWikiClient.prototype, "fetchRevisions").mockResolvedValue([]);
     await expect(fetchRange(false, Number.NaN, 3)).rejects.toThrow(/revision/i);
-    await expect(fetchRange(false, 4, 3)).rejects.toThrow(/before/i);
+    await expect(fetchRange(false, 4, 3)).rejects.toThrow(/later than the end/i);
     await expect(
       fetchRevisionsWithCache(
         "Page",
@@ -43,7 +43,7 @@ describe("analysis coverage and range selection", () => {
         undefined,
         undefined,
       ),
-    ).rejects.toThrow(/timestamp/i);
+    ).rejects.toThrow(/--since takes a date/i);
     expect(fetch).not.toHaveBeenCalled();
   });
 
