@@ -322,4 +322,4 @@ All of these start from the same few facts about a claim:
 
 **claim + source + wording + placement + stability + time**
 
-Whether the claim is true is a separate question, and one you'd still have to answer yourself.
+Whether the claim is true is a separate question.

@@ -109,7 +109,7 @@ Model-assisted interpretation happens downstream — in NextConsensus, in consum
 ## What's left out
 
 - Model calls: the deterministic pipeline makes none, so every analyzer is byte-reproducible
-- Truth: you'll see what changed, and have to check for yourself whether it's accurate
+- Truth: a change is listed whether or not it's accurate
 - Prediction, sentiment analysis, and editor scoring
 - Compliance, policy violations, and whether a change matters to a decision
 

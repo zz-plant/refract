@@ -45,7 +45,7 @@ Or browse every change from that hour as a timeline. It takes about a minute to 
 npx @refract-org/cli explore Pluto --from 71593043 --to 71601937
 ```
 
-You'll see what changed. Why it changed, and whether it matters, is up to you.
+You'll see what changed, but not why.
 
 ## Who it's for
 
@@ -138,7 +138,7 @@ Each change can also include a few rule-based extras, such as how big the edit w
 
 Refract compares each revision with the one before it using fixed rules, with no model calls. Run the same version on the same revisions with the same settings and you get the same changes, though export timestamps can differ. Anything outside the revisions you analyzed, or that the matching rules miss, won't show up.
 
-A citation doesn't prove that the source backs up the sentence, and new wording doesn't prove that editors were arguing about it. What the changes mean is up to you.
+A citation doesn't prove that the source backs up the sentence, and new wording doesn't prove that editors were arguing about it.
 
 [Architecture](./ARCHITECTURE.md) · [Claim-state timelines](./docs/concepts/claim-state-timelines.md) · [Repository boundary](./docs/repository-boundary.md) · [Share or check a result](./docs/recipes.md#share-or-check-what-you-found)
 
