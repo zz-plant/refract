@@ -57,7 +57,7 @@ import type { EvidenceEvent, EventType, Revision, ClaimLedger, ClaimLedgerEntry,
 import { createClaimIdentity, createEventIdentity } from "@refract-org/evidence-graph";
 ```
 
-`EventType` now includes `sentence_modified` (26 event types total).
+`EventType` now includes `sentence_modified` (27 event types total).
 
 Key exports:
 - Interfaces: `EvidenceEvent`, `Revision`, `DeterministicFact`, `ModelInterpretation`, `ClaimLedger`, `ClaimLedgerEntry`, `ObservationReport`

@@ -3,7 +3,7 @@
 import type { AccountAge, ActorClass } from "./revision.js";
 
 /** Current event schema version. Bump when EventType gains or loses members. */
-export const EVENT_SCHEMA_VERSION = "0.5.0";
+export const EVENT_SCHEMA_VERSION = "0.6.0";
 
 export type EvidenceLayer = "observed" | "policy_coded" | "model_interpretation" | "speculative" | "unknown";
 
@@ -27,6 +27,7 @@ export type EventType =
   | "category_added"
   | "category_removed"
   | "protection_changed"
+  | "revision_hidden"
   | "talk_page_correlated"
   | "talk_thread_opened"
   | "talk_thread_archived"
@@ -152,6 +153,25 @@ export interface ExternalTimelineMarker {
   url?: string;
 }
 
+/**
+ * Where text came from and the terms it is offered under: what a reuser needs to credit it. `license`
+ * and `licenseUrl` are set only where the license is known, so their absence means "not known", never
+ * "none". Outside every hash: an event's ID does not depend on it.
+ */
+export interface SourceAttribution {
+  /** The page's title on its wiki. */
+  pageTitle: string;
+  /** The page on its wiki. Absent when the source does not say which wiki it came from. */
+  url?: string;
+  /** The page's history, which lists its contributors. */
+  historyUrl?: string;
+  /** The license's short name, such as "CC BY-SA 4.0". */
+  license?: string;
+  licenseUrl?: string;
+  /** The credit as a sentence, to print beside the text. */
+  notice: string;
+}
+
 export interface EvidenceEvent {
   schemaVersion?: string; // EVENT_SCHEMA_VERSION at time of generation
   eventId?: string; // deterministic content hash (see below)
@@ -172,6 +192,7 @@ export interface EvidenceEvent {
   directionSignal?: DirectionSignal;
   quantitativeFindings?: QuantitativeFinding[];
   actorCohort?: ActorCohortSummary;
+  attribution?: SourceAttribution; // set on output, not by analyzers; outside eventId
   layer: EvidenceLayer; // provenance layer
   timestamp: string; // ISO 8601
 }

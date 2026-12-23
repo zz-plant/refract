@@ -1,4 +1,4 @@
-import type { ActorClass, DiffLine, DiffResult, Revision } from "@refract-org/evidence-graph";
+import type { ActorClass, DiffLine, DiffResult, HiddenField, Revision } from "@refract-org/evidence-graph";
 import { accountAgeAt, classifyListedUser, isIpAddress, type ListedUser, USERS_PER_REQUEST } from "./account-class.js";
 import {
   type ClientCredentialsGrant,
@@ -23,7 +23,16 @@ import type {
 import { protectionExpiry, protectionLevel, protectionReasonCategory } from "./protection-log.js";
 import { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
 import { emitRunEvent, hasRunEventListeners, hostOf } from "./run-events.js";
-import { defaultUserAgent, isWikimediaUrl, wikimediaBudget, wikimediaConcurrency } from "./wikimedia.js";
+import { type RawVisibilityLogEntry, type VisibilityLogEvent, visibilityLogEvent } from "./visibility-log.js";
+import {
+  defaultMaxlag,
+  defaultUserAgent,
+  isWikimediaUrl,
+  lagSince,
+  MAXLAG_PATIENCE_MS,
+  wikimediaBudget,
+  wikimediaConcurrency,
+} from "./wikimedia.js";
 
 const DEFAULT_API_URL = "https://en.wikipedia.org/w/api.php";
 const MAX_REVISIONS_PER_REQUEST = 500;
@@ -34,6 +43,8 @@ const MAX_ATTEMPTS = 3;
 const MAX_RETRY_WAIT_MS = 60_000;
 /** The wait after a 429 that names none. Wikimedia asks for at least five seconds. */
 const RATE_LIMITED_WAIT_MS = 5000;
+/** The longest one wait for lagged replicas grows to, unless the server's Retry-After asks for more. */
+const MAX_LAG_WAIT_MS = 30_000;
 
 /**
  * Error codes MediaWiki returns in an HTTP 200 body that mean "not now" rather
@@ -94,6 +105,7 @@ interface RawRevision {
   texthidden?: boolean;
   timestamp: string;
   comment: string;
+  commenthidden?: boolean;
   size: number;
   minor?: boolean;
   user?: string;
@@ -103,11 +115,24 @@ interface RawRevision {
   /** An edit by a temporary account. */
   temp?: boolean;
   sha1?: string;
+  /** Sent in place of `sha1` when the text is hidden. */
+  sha1hidden?: boolean;
   slots?: {
     main?: {
       content?: string;
+      /** Where `rvslots` puts `texthidden`. */
+      texthidden?: boolean;
     };
   };
+}
+
+/** Which parts of a revision the wiki says are hidden, for the parts its request asked about. */
+function hiddenFields(raw: RawRevision): { hidden?: HiddenField[] } {
+  const hidden: HiddenField[] = [];
+  if (raw.texthidden || raw.sha1hidden || raw.slots?.main?.texthidden) hidden.push("text");
+  if (raw.commenthidden) hidden.push("summary");
+  if (raw.userhidden) hidden.push("editor");
+  return hidden.length > 0 ? { hidden } : {};
 }
 
 /** What a revision's own flags say about its account: an IP edit or a temporary account, else nothing. */
@@ -240,12 +265,16 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
   private auth?: AuthConfig;
   private grant?: ClientCredentialsGrant;
   private maxlag?: number;
+  /** The maxlag came from setDefaultMaxlag, so its refusals are waited out and never end the run. */
+  private lagIsPatient: boolean;
 
   /**
    * @param options.maxlag  Sent as `maxlag` on every request. Wikimedia asks
    *   automated clients to set it (5 is customary) so they back off when
    *   database replicas lag; a refusal is retried after the server's
-   *   Retry-After. Unset by default, which sends nothing.
+   *   Retry-After, and the third in a row throws. Unset, the one set with
+   *   setDefaultMaxlag, if any, whose refusals are waited out instead: see
+   *   there.
    * @param options.userAgent  Sent as is. Without it, the one set with
    *   setDefaultUserAgent, or DEFAULT_USER_AGENT.
    * @param options.minDelayMs  Least time between two requests (default 100).
@@ -298,7 +327,8 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
     const credentials = options?.auth?.clientCredentials ?? defaultClientCredentials();
     const tokenUrl = credentials && tokenUrlFor(this.apiUrl, credentials.tokenUrl);
     if (credentials && tokenUrl && tokenBelongsOn(this.apiUrl, tokenUrl)) this.grant = grantFor(credentials, tokenUrl);
-    this.maxlag = options?.maxlag;
+    this.maxlag = options?.maxlag ?? defaultMaxlag();
+    this.lagIsPatient = options?.maxlag === undefined;
   }
 
   async fetchTalkRevisions(pageTitle: string, options?: RevisionOptions, talkPrefix?: string): Promise<Revision[]> {
@@ -509,6 +539,42 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
   }
 
   /**
+   * The page's public log of revisions hidden and shown again (`delete/revision`), oldest first:
+   * what each entry hid or showed, of which revisions, when, and the reason given. Not who did it.
+   * A hiding by an oversighter ("suppression") is not in this log, nor is an entry whose own
+   * details were hidden, so a revision can be hidden with no entry here.
+   */
+  async fetchVisibilityLogs(pageTitle: string): Promise<VisibilityLogEvent[]> {
+    const events: VisibilityLogEvent[] = [];
+    let next: Record<string, string> = {};
+    for (;;) {
+      const params = new URLSearchParams({
+        action: "query",
+        list: "logevents",
+        leaction: "delete/revision",
+        letitle: pageTitle,
+        lelimit: "500",
+        ledir: "newer",
+        leprop: "ids|type|timestamp|comment|details",
+        format: "json",
+        formatversion: "2",
+        ...next,
+      });
+      const data = await this.getJson<{
+        query?: { logevents?: RawVisibilityLogEntry[] };
+        continue?: Record<string, string | number>;
+      }>(`${this.apiUrl}?${params.toString()}`);
+      for (const entry of data.query?.logevents ?? []) {
+        const event = visibilityLogEvent(entry);
+        if (event) events.push(event);
+      }
+      if (!data.continue) break;
+      next = Object.fromEntries(Object.entries(data.continue).map(([key, value]) => [key, String(value)]));
+    }
+    return events;
+  }
+
+  /**
    * Pages that currently link to a URL pattern, from `list=exturlusage` (what
    * Special:LinkSearch shows). `query` is a host with an optional path and no
    * protocol, e.g. `example.org` or `example.org/news`; a leading `*.` also
@@ -647,16 +713,43 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
    * failure it is: retried after the server's Retry-After when MediaWiki says
    * "not now" (maxlag, ratelimited, readonly), thrown as MediaWikiApiError
    * otherwise. Never returned as data.
+   *
+   * With a maxlag from setDefaultMaxlag, a lag refusal is waited out for up to MAXLAG_PATIENCE_MS
+   * and the request then goes without maxlag, so asking for the pause cannot fail a run.
    */
   private async getJson<T>(url: string): Promise<T> {
-    const target = this.maxlag === undefined ? url : `${url}&maxlag=${this.maxlag}`;
+    let target = this.maxlag === undefined ? url : `${url}&maxlag=${this.maxlag}`;
+    const host = hostOf(url);
+    let lagWaits = 0;
     for (let attempt = 1; ; attempt++) {
       const response = await this.fetch(target);
       const data = (await response.json()) as T & { error?: { code?: string; info?: string } };
       const error = data?.error;
+      if (error?.code !== "maxlag" && target !== url) lagSince.delete(host);
       if (!error) return data;
 
       const code = error.code ?? "unknown";
+      if (code === "maxlag" && this.lagIsPatient && target !== url) {
+        // Lag waits are counted apart from the other retries, so a lagged wiki leaves those intact.
+        attempt--;
+        lagWaits++;
+        const now = Date.now();
+        const since = lagSince.get(host) ?? now;
+        lagSince.set(host, since);
+        const asked = retryAfterMs(response.headers?.get?.("Retry-After")) ?? RATE_LIMITED_WAIT_MS;
+        const waitMs = Math.max(asked, Math.min(lagWaits * RATE_LIMITED_WAIT_MS, MAX_LAG_WAIT_MS));
+        if (now - since + waitMs > MAXLAG_PATIENCE_MS) {
+          console.error(`refract: ${host} is still lagged; sending this request without maxlag.`);
+          // Spent: until the wiki accepts a request again, each later one asks once and goes on.
+          lagSince.set(host, Number.NEGATIVE_INFINITY);
+          target = url;
+          continue;
+        }
+        console.error(`refract: ${host} is lagged; waiting ${waitMs}ms before asking again...`);
+        emitRunEvent({ type: "lag_wait", host, waitMs });
+        await this.sleep(waitMs);
+        continue;
+      }
       if (RETRYABLE_API_ERRORS.has(code) && attempt < MAX_ATTEMPTS) {
         const waitMs = retryAfterMs(response.headers?.get?.("Retry-After")) ?? backoffMs(attempt);
         console.error(
@@ -804,6 +897,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
       revId: raw.revid,
       parentId: raw.parentid,
       contentAvailable: !raw.texthidden && typeof raw.slots?.main?.content === "string",
+      ...hiddenFields(raw),
       pageId: page.pageId,
       pageTitle: page.title,
       timestamp: raw.timestamp,
@@ -820,6 +914,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
     return {
       revId: raw.revid,
       parentId: raw.parentid,
+      ...hiddenFields(raw),
       pageId: page.pageId,
       pageTitle: page.title,
       timestamp: raw.timestamp,
@@ -961,6 +1056,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
           revId: meta.revId,
           parentId: meta.parentId,
           contentAvailable: canonicalRev.contentAvailable,
+          ...(meta.hidden ? { hidden: meta.hidden } : {}),
           pageId: meta.pageId,
           pageTitle: meta.pageTitle,
           timestamp: meta.timestamp,
@@ -1214,6 +1310,8 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
 export interface RevisionMetadata {
   revId: number;
   parentId: number;
+  /** The parts of the revision the wiki says are hidden, when any are. */
+  hidden?: HiddenField[];
   pageId: number;
   pageTitle: string;
   timestamp: string;

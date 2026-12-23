@@ -135,6 +135,7 @@ export interface RevisionOptions {
 }
 
 export { accountAgeAt, classifyListedUser, isIpAddress, type ListedUser } from "./account-class.js";
+export { sourceAttribution } from "./attribution.js";
 export {
   type ClientCredentials,
   ClientCredentialsGrant,
@@ -183,6 +184,11 @@ export {
 export { SnapshotDirectorySource, type SnapshotItem, snapshotTimestamp } from "./snapshot-source.js";
 export type { StreamClientOptions, StreamEvent } from "./stream-client.js";
 export { WikimediaStreamClient } from "./stream-client.js";
+export {
+  type RawVisibilityLogEntry,
+  type VisibilityLogEvent,
+  visibilityLogEvent,
+} from "./visibility-log.js";
 export { WaybackRevisionSource, type WaybackSourceOptions } from "./wayback-source.js";
 export type {
   PageToEntityMap,
@@ -206,8 +212,11 @@ export {
 } from "./wikidata-mapper.js";
 export {
   DEFAULT_USER_AGENT,
+  defaultMaxlag,
   defaultUserAgent,
   isWikimediaUrl,
+  MAXLAG_PATIENCE_MS,
+  setDefaultMaxlag,
   setDefaultUserAgent,
   setWikimediaRequestsPerMinute,
   WIKIMEDIA_MAX_CONCURRENT,

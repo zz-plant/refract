@@ -10,6 +10,9 @@ import {
   DEFAULT_USER_AGENT,
   defaultUserAgent,
   isWikimediaUrl,
+  lagSince,
+  MAXLAG_PATIENCE_MS,
+  setDefaultMaxlag,
   setDefaultUserAgent,
   WIKIMEDIA_MAX_CONCURRENT,
   WIKIMEDIA_REQUESTS_PER_MINUTE,
@@ -222,6 +225,100 @@ describe("MediaWikiClient failure handling", () => {
     await polite.fetchRevisions("Test");
 
     expect(new URL(fetchMock.mock.calls[0][0] as string).searchParams.get("maxlag")).toBe("5");
+  });
+
+  describe("a maxlag from setDefaultMaxlag", () => {
+    const API = "https://lagged.example/w/api.php";
+    const lagged = (retryAfter = "5") =>
+      jsonResponse({ error: { code: "maxlag", info: "lagged" } }, { headers: { "Retry-After": retryAfter } });
+    const maxlagOf = (call: unknown[]) => new URL(call[0] as string).searchParams.get("maxlag");
+    let patient: MediaWikiClient;
+
+    beforeEach(() => {
+      // Sleeping is mocked, so the clock moves only by what the client says it waits.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      setDefaultMaxlag(5);
+      patient = new MediaWikiClient({ apiUrl: API, minDelayMs: 0 });
+      (patient as unknown as { sleep: (ms: number) => Promise<void> }).sleep = async (ms) => {
+        sleep(ms);
+        vi.setSystemTime(Date.now() + ms);
+      };
+    });
+    afterEach(() => {
+      setDefaultMaxlag(undefined);
+      lagSince.clear();
+      vi.useRealTimers();
+    });
+
+    it("is sent by clients made after it, and gives way to a client's own", async () => {
+      const fetchMock = vi.fn().mockImplementation(async () => jsonResponse(revisionsPage([1])));
+      vi.stubGlobal("fetch", fetchMock);
+      await patient.fetchRevisions("Test");
+      await new MediaWikiClient({ apiUrl: API, minDelayMs: 0, maxlag: 9 }).fetchRevisions("Test");
+      setDefaultMaxlag(undefined);
+      await new MediaWikiClient({ apiUrl: API, minDelayMs: 0 }).fetchRevisions("Test");
+      expect(fetchMock.mock.calls.map(maxlagOf)).toEqual(["5", "9", null]);
+    });
+
+    it("waits out more refusals than the three that end other retries", async () => {
+      const fetchMock = vi.fn();
+      for (let i = 0; i < 6; i++) fetchMock.mockResolvedValueOnce(lagged());
+      fetchMock.mockResolvedValueOnce(jsonResponse(revisionsPage([1])));
+      vi.stubGlobal("fetch", fetchMock);
+      expect(await patient.fetchRevisions("Test")).toHaveLength(1);
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([5000, 10000, 15000, 20000, 25000, 30000]);
+      expect(fetchMock.mock.calls.map(maxlagOf)).toEqual(Array(7).fill("5"));
+    });
+
+    it("goes on without maxlag once its patience ends, so lag that never clears fails nothing", async () => {
+      const fetchMock = vi
+        .fn()
+        .mockImplementation(async (url: string) =>
+          new URL(url).searchParams.has("maxlag") ? lagged() : jsonResponse(revisionsPage([1])),
+        );
+      vi.stubGlobal("fetch", fetchMock);
+      const start = Date.now();
+      expect(await patient.fetchRevisions("Test")).toHaveLength(1);
+      expect(Date.now() - start).toBeLessThanOrEqual(MAXLAG_PATIENCE_MS);
+      expect(maxlagOf(fetchMock.mock.calls.at(-1) as unknown[])).toBeNull();
+
+      // The stretch of patience is shared: the next page asks once, and does not wait it out again.
+      fetchMock.mockClear();
+      sleep.mockClear();
+      const next = new MediaWikiClient({ apiUrl: API, minDelayMs: 0 });
+      expect(await next.fetchRevisions("Other")).toHaveLength(1);
+      expect(fetchMock.mock.calls.map(maxlagOf)).toEqual(["5", null]);
+      expect(sleep).not.toHaveBeenCalled();
+    });
+
+    it("is patient afresh after a request the wiki accepted", async () => {
+      lagSince.set("lagged.example", Date.now() - 2 * MAXLAG_PATIENCE_MS);
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse(revisionsPage([1])))
+        .mockResolvedValueOnce(lagged())
+        .mockResolvedValueOnce(jsonResponse(revisionsPage([1])));
+      vi.stubGlobal("fetch", fetchMock);
+      await patient.fetchRevisions("Test");
+      await patient.fetchRevisions("Test");
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([5000]);
+    });
+
+    it("leaves the other retries their own three attempts", async () => {
+      const busy = () => jsonResponse({ error: { code: "ratelimited", info: "slow down" } });
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(lagged())
+        .mockResolvedValueOnce(lagged())
+        .mockImplementation(async () => busy());
+      vi.stubGlobal("fetch", fetchMock);
+      await expect(patient.fetchRevisions("Test")).rejects.toMatchObject({ code: "ratelimited" });
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+    });
+
+    it("refuses a lag of less than a second", () => {
+      expect(() => setDefaultMaxlag(0)).toThrow(RangeError);
+    });
   });
 
   it("honours an HTTP-date Retry-After on a 503", async () => {

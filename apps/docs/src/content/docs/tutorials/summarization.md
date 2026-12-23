@@ -11,7 +11,7 @@ model provides the narrative. Each one is auditable independently.
 
 ## Why summarize with a model
 
-Refract produces 26 event types — raw, structured, queryable. Non-technical users
+Refract produces 27 event types — raw, structured, queryable. Non-technical users
 don't want an event stream. They want: "This week, 3 citations were removed from the
 lead section, the origin claims were softened, and a dispute template was added."
 

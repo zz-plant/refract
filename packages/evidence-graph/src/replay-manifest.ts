@@ -1,6 +1,6 @@
 import { createHash, createPrivateKey, createPublicKey, type KeyObject, sign, verify } from "node:crypto";
 import { createEventIdentity } from "./hash-identity.js";
-import type { EvidenceEvent } from "./schemas/evidence.js";
+import type { EvidenceEvent, SourceAttribution } from "./schemas/evidence.js";
 import type { Revision } from "./schemas/revision.js";
 
 export interface MerkleProof {
@@ -162,6 +162,8 @@ export interface VerificationBundle {
   manifest: ReplayManifest;
   events: EvidenceEvent[];
   proofs: MerkleProof[];
+  /** Where the events' text came from and its license, when known. Covered by neither hash nor signature. */
+  attribution?: SourceAttribution;
   /** Present when the bundle was signed; older readers ignore it. */
   signature?: BundleSignature;
 }

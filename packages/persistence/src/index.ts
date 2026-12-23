@@ -1,5 +1,5 @@
 import { Database, type QueryBuilder, type Statement } from "bun:sqlite";
-import type { ClaimObject, EvidenceEvent, Revision } from "@refract-org/evidence-graph";
+import type { ClaimObject, EvidenceEvent, HiddenField, Revision } from "@refract-org/evidence-graph";
 import { createEventIdentity } from "@refract-org/evidence-graph";
 
 export interface PersistenceConfig {
@@ -49,6 +49,8 @@ export interface PersistenceAdapter {
   insertRevision(rev: Revision): void;
   insertRevisions(revisions: Revision[]): void;
   getRevisions(pageTitle: string, options?: { limit?: number; direction?: "newer" | "older" }): Revision[];
+  /** Remove these revisions, as when the wiki no longer shows them. Events stored from them stay. */
+  deleteRevisions(revIds: readonly number[]): void;
   hasRevision(revId: number): boolean;
   getLatestTimestamp(pageTitle: string): string | undefined;
   insertClaim(claim: ClaimObject): void;
@@ -73,6 +75,7 @@ export interface PersistenceAdapter {
 export class Persistence implements PersistenceAdapter {
   private db: Database;
   private insertRevStmt: Statement;
+  private deleteRevStmt: Statement;
   private insertClaimStmt: Statement;
   private saveCheckpointStmt: Statement;
   private deleteCheckpointStmt: Statement;
@@ -99,9 +102,10 @@ export class Persistence implements PersistenceAdapter {
 
     this.insertRevStmt = this.db.prepare(`
       INSERT OR REPLACE INTO revisions
-        (rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available, hidden)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
+    this.deleteRevStmt = this.db.prepare("DELETE FROM revisions WHERE rev_id = ?");
     this.insertClaimStmt = this.db.prepare(`
       INSERT OR REPLACE INTO claims
         (claim_id, identity_key, page_title, page_id, current_state,
@@ -130,14 +134,14 @@ export class Persistence implements PersistenceAdapter {
       "INSERT INTO events_fts (event_id, page_title, section, before_text, after_text) VALUES (?, ?, ?, ?, ?)",
     );
     this.getRevisionsAsc = this.db.query(`
-      SELECT rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available
+      SELECT rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available, hidden
       FROM revisions
       WHERE page_title = ?
       ORDER BY timestamp ASC
       LIMIT ?
     `);
     this.getRevisionsDesc = this.db.query(`
-      SELECT rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available
+      SELECT rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available, hidden
       FROM revisions
       WHERE page_title = ?
       ORDER BY timestamp DESC
@@ -176,6 +180,8 @@ export class Persistence implements PersistenceAdapter {
       this.db.run("ALTER TABLE revisions ADD COLUMN parent_id INTEGER");
     if (!columns.some((column) => column.name === "content_available"))
       this.db.run("ALTER TABLE revisions ADD COLUMN content_available INTEGER");
+    if (!columns.some((column) => column.name === "hidden"))
+      this.db.run("ALTER TABLE revisions ADD COLUMN hidden TEXT");
 
     this.db.run(`
       CREATE INDEX IF NOT EXISTS idx_revisions_page
@@ -271,6 +277,7 @@ export class Persistence implements PersistenceAdapter {
       rev.minor ? 1 : 0,
       rev.parentId ?? null,
       rev.contentAvailable === undefined ? null : rev.contentAvailable ? 1 : 0,
+      rev.hidden?.length ? rev.hidden.join(",") : null,
     );
   }
 
@@ -296,12 +303,14 @@ export class Persistence implements PersistenceAdapter {
       minor: number;
       parent_id?: number | null;
       content_available?: number | null;
+      hidden?: string | null;
     }>;
 
     return rows.map((r) => ({
       revId: r.rev_id,
       parentId: r.parent_id ?? undefined,
       contentAvailable: r.content_available == null ? undefined : r.content_available === 1,
+      ...(r.hidden ? { hidden: r.hidden.split(",") as HiddenField[] } : {}),
       pageId: r.page_id,
       pageTitle: r.page_title,
       timestamp: r.timestamp,
@@ -310,6 +319,12 @@ export class Persistence implements PersistenceAdapter {
       size: r.size,
       minor: r.minor === 1,
     }));
+  }
+
+  deleteRevisions(revIds: readonly number[]): void {
+    this.db.transaction(() => {
+      for (const revId of revIds) this.deleteRevStmt.run(revId);
+    })();
   }
 
   hasRevision(revId: number): boolean {

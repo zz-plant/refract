@@ -105,6 +105,22 @@ createEventIdentity from @refract-org/evidence-graph for an id.
 function buildRevisionEvents(revisions: readonly Revision[], options?: RevisionEventOptions): EvidenceEvent[];
 ```
 
+### buildRevisionHiddenEvents
+
+A `revision_hidden` event for each time an administrator hid part of a revision from public view:
+which revision (`toRevisionId`), which parts, when, and the reason logged, with editors' names
+redacted from it. The event says nothing of what the hidden part held: `before` and `after` are
+empty, and the administrator is not named.
+
+Hidings come from `log`. A part the wiki marks hidden on a revision that no entry accounts for,
+because it was suppressed, logged under an earlier title, or read from a source without a log,
+gets an event with date and reason `unknown`; its `timestamp` is then the revision's own, since
+the field cannot be empty. A hiding later undone is still reported, with `current=none`.
+
+```ts
+function buildRevisionHiddenEvents(revisions: readonly Revision[], log: readonly VisibilityLogRecord[], options?: RevisionHidingOptions): EvidenceEvent[];
+```
+
 ### buildSectionCharMap
 
 Where each section's prose starts in the page's stripped text, starting with
@@ -683,7 +699,7 @@ function diffCategories(before: string[], after: string[]): {
 ### diffObservations
 
 Which events of the current observation are new, which of the prior are gone, and which are in
-both, matched by event type, revision IDs and section.
+both, matched by event type, revision IDs and section, and for a hiding also by its time.
 
 ```ts
 function diffObservations(prior: EvidenceEvent[], current: EvidenceEvent[]): ObservationDiff;
@@ -1235,6 +1251,14 @@ reads "意识形态", and "-&#123;Pluto&#125;-", text kept from conversion, read
 
 ```ts
 function resolveConversionMarkup(text: string): string;
+```
+
+### revisionsWithHiddenText
+
+The revisions these events say have their text hidden now, by ID.
+
+```ts
+function revisionsWithHiddenText(events: readonly EvidenceEvent[]): Set<number>;
 ```
 
 ### rightsLevel
@@ -2628,6 +2652,19 @@ interface RevisionEventStepper {
 }
 ```
 
+### RevisionHidingOptions
+
+```ts
+interface RevisionHidingOptions {
+    /**
+     * Also report a hiding of a revision older than those given, when the log dates it at or after
+     * this ISO time: a run that reads only recent edits still learns that an old one was just hidden.
+     * Without it, only the revisions given are reported on.
+     */
+    loggedSince?: string;
+}
+```
+
 ### RevisionMetadata
 
 ```ts
@@ -3205,6 +3242,25 @@ interface UserMetadata {
     editCount?: number;
     /** Days since editor registered at observation time. */
     registrationAgeDays?: number;
+}
+```
+
+### VisibilityLogRecord
+
+An entry in a page's public log of revisions hidden or shown again.
+`@refract-org/ingestion`'s `fetchVisibilityLogs` returns this shape.
+
+```ts
+interface VisibilityLogRecord {
+    logId: number;
+    timestamp: string;
+    /** The reason given, as written. Undefined when the log itself hides it. */
+    reason?: string;
+    revisionIds: readonly number[];
+    /** The parts hidden before the entry. */
+    before: readonly HiddenField[];
+    /** The parts hidden after it. */
+    after: readonly HiddenField[];
 }
 ```
 

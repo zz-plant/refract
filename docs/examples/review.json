@@ -111,7 +111,7 @@
           ],
           "layer": "observed",
           "timestamp": "2025-01-02T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "major",
           "contentChange": "refinement",
           "keyTerms": [
@@ -167,7 +167,7 @@
           ],
           "layer": "observed",
           "timestamp": "2025-01-02T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "minor",
           "contentChange": "refinement",
           "keyTerms": [
@@ -225,7 +225,7 @@
           ],
           "layer": "observed",
           "timestamp": "2025-01-03T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "moderate",
           "contentChange": "compression",
           "keyTerms": [
@@ -271,7 +271,7 @@
           ],
           "layer": "observed",
           "timestamp": "2025-01-03T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "major",
           "contentChange": "refinement",
           "keyTerms": [
@@ -325,7 +325,7 @@
           ],
           "layer": "observed",
           "timestamp": "2025-01-03T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "minor",
           "contentChange": "expansion",
           "keyTerms": [],
@@ -367,7 +367,7 @@
           ],
           "layer": "observed",
           "timestamp": "2025-01-04T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "moderate",
           "contentChange": "refinement",
           "keyTerms": [
@@ -417,7 +417,7 @@
           ],
           "layer": "observed",
           "timestamp": "2025-01-04T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "minor",
           "contentChange": "removal",
           "keyTerms": [
@@ -465,7 +465,7 @@
           ],
           "layer": "observed",
           "timestamp": "2025-01-05T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "moderate",
           "contentChange": "refinement",
           "keyTerms": [
@@ -523,7 +523,7 @@
           ],
           "layer": "policy_coded",
           "timestamp": "2025-01-05T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "minor",
           "contentChange": "expansion",
           "keyTerms": [
@@ -569,7 +569,7 @@
           ],
           "layer": "observed",
           "timestamp": "2025-01-05T12:00:00Z",
-          "schemaVersion": "0.5.0",
+          "schemaVersion": "0.6.0",
           "editMagnitude": "minor",
           "contentChange": "expansion",
           "keyTerms": [
@@ -605,5 +605,5 @@
       ]
     }
   ],
-  "reportId": "43a45c65c7eec08b2c2e46f98af10f2f6fd4dd9997eef922a2c845fc97d792cd"
+  "reportId": "f2554bf8a8a7b873485f91d08dacad22fd1ac3e060d784b50788647519bcc942"
 }

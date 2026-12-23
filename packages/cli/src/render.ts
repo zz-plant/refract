@@ -32,6 +32,7 @@ export function eventIcon(eventType: string): string {
   if (eventType.startsWith("category_")) return dim("△");
   if (eventType.startsWith("wikilink_")) return blue("◇");
   if (eventType === "protection_changed") return red("⬡");
+  if (eventType === "revision_hidden") return red("▨");
   return gray("·");
 }
 
@@ -54,6 +55,7 @@ export function eventLabel(eventType: string): string {
     category_removed: "category removed",
     revert_detected: "revert detected",
     protection_changed: "protection changed",
+    revision_hidden: "revision hidden",
     lead_promotion: "lead promoted",
     lead_demotion: "lead demoted",
     talk_page_correlated: "talk page correlated",

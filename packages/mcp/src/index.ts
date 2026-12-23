@@ -315,6 +315,7 @@ export function statementHistoryResponse(params: Record<string, unknown>, histor
     latest_revision_id: h.latestRevisionId,
     latest_match: h.latestMatch,
     caveats: h.caveats,
+    ...(h.attribution ? { attribution: h.attribution } : {}),
   };
 }
 

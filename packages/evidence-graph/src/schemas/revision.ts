@@ -15,10 +15,18 @@ export type ActorClass = "registered" | "ip" | "temporary" | "bot";
  */
 export type AccountAge = "under_a_day" | "under_a_week" | "under_a_month" | "older";
 
+/**
+ * A part of a revision an administrator hid from public view: its text, its
+ * edit summary, or the name of the account that made it.
+ */
+export type HiddenField = "text" | "summary" | "editor";
+
 export interface Revision {
   revId: number;
   parentId?: number; // Source parent when available
   contentAvailable?: boolean; // false when source text was withheld
+  /** The parts the wiki says are hidden, when any are. The parts themselves are blank or absent. */
+  hidden?: HiddenField[];
   pageId: number;
   pageTitle: string;
   timestamp: string; // ISO 8601

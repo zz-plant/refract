@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { createReadStream, readFileSync, statSync } from "node:fs";
 import { pipeline } from "node:stream";
 import { createGunzip } from "node:zlib";
-import type { Revision } from "@refract-org/evidence-graph";
+import type { HiddenField, Revision } from "@refract-org/evidence-graph";
 import type { RevisionOptions, RevisionSource } from "./index.js";
 
 function decodeXmlEntities(text: string): string {
@@ -98,12 +98,18 @@ function parseRevision(xml: string, pageTitle: string, pageId: number): Revision
   const textHidden = textTag ? /\bdeleted\s*=/.test(textTag.attrs) : false;
   const closeAt = textTag && !textTag.selfClosing ? xml.indexOf("</text>", textTag.end) : -1;
   const content = textTag && closeAt >= 0 ? decodeXmlEntities(xml.slice(textTag.end, closeAt)) : "";
+  const hidden: HiddenField[] = [
+    ...(textHidden ? (["text"] as const) : []),
+    ...(/<comment\s+deleted\s*=/.test(xml) ? (["summary"] as const) : []),
+    ...(/<contributor\s+deleted\s*=/.test(xml) ? (["editor"] as const) : []),
+  ];
   const bytes = textTag?.attrs.match(/\bbytes\s*=\s*"(\d+)"/);
 
   return {
     revId,
     ...(parentMatch ? { parentId: parseInt(parentMatch[1], 10) } : {}),
     ...(textHidden || !textTag ? { contentAvailable: false } : {}),
+    ...(hidden.length > 0 ? { hidden } : {}),
     pageId,
     pageTitle,
     timestamp: ts,

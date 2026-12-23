@@ -45,6 +45,7 @@ vi.mock("../commands/analyze-helpers.js", async (original) => ({
     client: {
       fetchPageMoves: async () => [],
       fetchProtectionLogs: async () => [],
+      fetchVisibilityLogs: async () => [],
       fetchTalkRevisions: async () => TALK,
     },
     revisions: ARTICLE,

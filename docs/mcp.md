@@ -49,6 +49,10 @@ With a source checkout instead of npm, point the command at the build:
 
 ## Available tools
 
+Answers that quote a page (`analyze`, `claim`, `export`, `snapshot`, `review` and
+`get_statement_history`) carry [`attribution`](../apps/docs/src/content/docs/schema.md#credit-attribution): the page, links to it and its history,
+and the license when Refract knows it. An agent that repeats the text should repeat that credit.
+
 ### `analyze`
 
 Analyze a MediaWiki page's revision history. Use `from` and `to` for a pinned

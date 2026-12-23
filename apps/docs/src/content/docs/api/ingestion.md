@@ -41,6 +41,14 @@ summaries, precomputed SHA-1 content hashes, and run-scoped actor pseudonyms.
 function computeFullHistoryTelemetry(metadata: readonly RevisionMetadata[]): FullHistoryTelemetry;
 ```
 
+### defaultMaxlag
+
+The maxlag a client sends when it is given none, if any.
+
+```ts
+function defaultMaxlag(): number | undefined;
+```
+
 ### defaultUserAgent
 
 The User-Agent a client sends when it is given none.
@@ -300,6 +308,19 @@ that issues their tokens. `undefined` clears them.
 function setDefaultClientCredentials(credentials: ClientCredentials | undefined): void;
 ```
 
+### setDefaultMaxlag
+
+Sets the `maxlag`, in seconds, that MediaWikiClient sends when its own `maxlag` option is not
+given, for clients made after the call. Wikimedia asks unattended tools to send one (5 is
+customary) so that they pause while its database replicas are behind. Unlike a client's own
+option, which gives up after three refusals, this one waits for up to MAXLAG_PATIENCE_MS and then
+sends the request without it, so it can slow a run but not fail one. `undefined`, the starting
+value, sends nothing.
+
+```ts
+function setDefaultMaxlag(seconds: number | undefined): void;
+```
+
 ### setDefaultUserAgent
 
 Sets the User-Agent that MediaWikiClient and WikimediaStreamClient send when their own
@@ -334,6 +355,19 @@ a time with no zone is UTC. The last form threw before it was read here.
 function snapshotTimestamp(fileName: string): string | undefined;
 ```
 
+### sourceAttribution
+
+The credit a page's text needs when it is reused: the page's title, links to it and to the history
+that lists its contributors, and its license. The license is stated only for the Wikimedia projects
+that offer all their text under one; for any other wiki the notice says to check the wiki's terms.
+
+`apiUrl` is the wiki's `api.php`. Pass null when the text did not come with its wiki, as from an
+XML dump read without one: the credit then has the title alone.
+
+```ts
+function sourceAttribution(pageTitle: string, apiUrl?: string | null): SourceAttribution;
+```
+
 ### tokenBelongsOn
 
 Whether a token from `tokenUrl` belongs on requests to `apiUrl`: both on Wikimedia's wikis, which
@@ -351,6 +385,15 @@ otherwise the `rest.php` in the same directory as `api.php`. Undefined when none
 
 ```ts
 function tokenUrlFor(apiUrl: string, tokenUrl?: string): string | undefined;
+```
+
+### visibilityLogEvent
+
+A log entry read into the revisions and parts it names. Undefined for one that names no revision
+of a live page: its details are hidden, or it is about a file or an already deleted page.
+
+```ts
+function visibilityLogEvent(entry: RawVisibilityLogEntry): VisibilityLogEvent | undefined;
 ```
 
 ### wikidataEntityToEvents
@@ -479,11 +522,15 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
     private auth?;
     private grant?;
     private maxlag?;
+    /** The maxlag came from setDefaultMaxlag, so its refusals are waited out and never end the run. */
+    private lagIsPatient;
     /**
      * @param options.maxlag  Sent as `maxlag` on every request. Wikimedia asks
      *   automated clients to set it (5 is customary) so they back off when
      *   database replicas lag; a refusal is retried after the server's
-     *   Retry-After. Unset by default, which sends nothing.
+     *   Retry-After, and the third in a row throws. Unset, the one set with
+     *   setDefaultMaxlag, if any, whose refusals are waited out instead: see
+     *   there.
      * @param options.userAgent  Sent as is. Without it, the one set with
      *   setDefaultUserAgent, or DEFAULT_USER_AGENT.
      * @param options.minDelayMs  Least time between two requests (default 100).
@@ -522,6 +569,13 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
     fetchPageMoves(pageTitle: string): Promise<PageMove[]>;
     fetchProtectionLogs(pageTitle: string): Promise<ProtectionLogEvent[]>;
     /**
+     * The page's public log of revisions hidden and shown again (`delete/revision`), oldest first:
+     * what each entry hid or showed, of which revisions, when, and the reason given. Not who did it.
+     * A hiding by an oversighter ("suppression") is not in this log, nor is an entry whose own
+     * details were hidden, so a revision can be hidden with no entry here.
+     */
+    fetchVisibilityLogs(pageTitle: string): Promise<VisibilityLogEvent[]>;
+    /**
      * Pages that currently link to a URL pattern, from `list=exturlusage` (what
      * Special:LinkSearch shows). `query` is a host with an optional path and no
      * protocol, e.g. `example.org` or `example.org/news`; a leading `*.` also
@@ -550,6 +604,9 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
      * failure it is: retried after the server's Retry-After when MediaWiki says
      * "not now" (maxlag, ratelimited, readonly), thrown as MediaWikiApiError
      * otherwise. Never returned as data.
+     *
+     * With a maxlag from setDefaultMaxlag, a lag refusal is waited out for up to MAXLAG_PATIENCE_MS
+     * and the request then goes without maxlag, so asking for the pause cannot fail a run.
      */
     private getJson;
     private fetch;
@@ -770,6 +827,15 @@ asks automated clients to name themselves and a contact; pass your own for your 
 
 ```ts
 const DEFAULT_USER_AGENT = "Refract/0.1.0 (https://github.com/refract-org/refract; refract@nextconsensus.com)";
+```
+
+### MAXLAG_PATIENCE_MS
+
+How long a client using the default maxlag keeps waiting for a wiki's lagged replicas, from the
+first refusal, before it sends the request without maxlag.
+
+```ts
+const MAXLAG_PATIENCE_MS: number;
 ```
 
 ### WIKIMEDIA_MAX_CONCURRENT
@@ -1113,6 +1179,25 @@ the comment links or, without one, its wording:
 type ProtectionReasonCategory = "content_dispute" | "vandalism" | "disruption" | "sockpuppetry" | "sourcing" | "other";
 ```
 
+### RawVisibilityLogEntry
+
+A `delete/revision` entry as `list=logevents` returns it with `formatversion=2`.
+
+```ts
+interface RawVisibilityLogEntry {
+    logid: number;
+    timestamp: string;
+    comment?: string;
+    commenthidden?: boolean;
+    params?: {
+        type?: string;
+        ids?: Array<number | string>;
+        old?: RawVisibility;
+        new?: RawVisibility;
+    };
+}
+```
+
 ### ResolvedTitle
 
 A page a title resolved to: see `MediaWikiClient.resolveTitle`.
@@ -1172,6 +1257,8 @@ interface RevisionFetcher {
 interface RevisionMetadata {
     revId: number;
     parentId: number;
+    /** The parts of the revision the wiki says are hidden, when any are. */
+    hidden?: HiddenField[];
     pageId: number;
     pageTitle: string;
     timestamp: string;
@@ -1258,6 +1345,15 @@ type RunEventBody =
     attempt: number;
     maxAttempts: number;
     reason: string;
+    waitMs: number;
+}
+/**
+ * The wiki refused a request because its database replicas are behind (`maxlag`), and it goes
+ * again after `waitMs`. Only for a maxlag from setDefaultMaxlag; a client's own gives `retry`.
+ */
+ | {
+    type: "lag_wait";
+    host: string;
     waitMs: number;
 }
 /** A batch of revisions arrived for `page`: `fetched` in this batch, `total` so far. */
@@ -1438,6 +1534,26 @@ interface StreamEvent {
     namespace?: number;
     /** SSE `id:` cursor for resuming with `Last-Event-ID`. */
     eventId?: string;
+}
+```
+
+### VisibilityLogEvent
+
+An entry in a page's public log of revisions hidden from view or shown again (MediaWiki's
+"revision deletion"). It never carries the administrator's name, nor what was hidden.
+
+```ts
+interface VisibilityLogEvent {
+    logId: number;
+    timestamp: string;
+    /** The reason given, as written; it can name an editor, so redact it before showing it. Undefined when the log hides it. */
+    reason?: string;
+    /** The revisions the entry changed. */
+    revisionIds: number[];
+    /** The parts hidden before the entry. */
+    before: HiddenField[];
+    /** The parts hidden after it: with a part `before` lacks, a hiding; without one it has, a showing. */
+    after: HiddenField[];
 }
 ```
 

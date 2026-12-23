@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import type { RevisionEventDepth } from "@refract-org/analyzers";
 import {
+  annotateEvents,
   buildPageMoveEvents,
   buildRevisionEvents,
+  buildRevisionHiddenEvents,
   buildTalkThreadEvents,
   detectEditClusters,
   detectTalkActivitySpikes,
@@ -18,6 +20,7 @@ import type {
   EvidenceEvent,
   ObservationReport,
   Revision,
+  SourceAttribution,
 } from "@refract-org/evidence-graph";
 import {
   createClaimIdentity,
@@ -26,10 +29,11 @@ import {
   DEFAULT_ANALYZER_CONFIG,
 } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
+import { attributionFor } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { contiguousRevisionGroups } from "../coverage.js";
 import { REFRACT_VERSION } from "../version.js";
-import { correlateTalkPages, fetchRevisionsWithCache, finalizeEvents } from "./analyze-helpers.js";
+import { correlateTalkPages, fetchRevisionsWithCache, fetchVisibilityLog, finalizeEvents } from "./analyze-helpers.js";
 import { DEFAULT_BATCH_CONCURRENCY } from "./batch.js";
 import type { RevisionSourceSpec } from "./revision-source.js";
 
@@ -183,7 +187,13 @@ export async function runAnalyze(
   auth?: AuthConfig,
   config?: AnalyzerConfig,
   { recordObservation = true, source }: { recordObservation?: boolean; source?: RevisionSourceSpec } = {},
-): Promise<{ events: EvidenceEvent[]; revisions: Revision[]; coverage?: HistoryCoverage }> {
+): Promise<{
+  events: EvidenceEvent[];
+  revisions: Revision[];
+  coverage?: HistoryCoverage;
+  /** The credit for the page's text; absent for a batch and for a source that is not a wiki. */
+  attribution?: SourceAttribution;
+}> {
   if (pagesFile) {
     return runBatch(
       pagesFile,
@@ -217,7 +227,13 @@ export async function runAnalyze(
     config?.briefRevisionLimit,
     source,
   );
-  if (sortedRevs.length < 2) return { events: [], revisions: sortedRevs, coverage };
+  const attribution = attributionFor(sortedRevs[0]?.pageTitle ?? pageTitle, apiUrl, source);
+  const hidings = buildRevisionHiddenEvents(sortedRevs, source ? [] : await fetchVisibilityLog(client, pageTitle), {
+    loggedSince: fromTimestamp,
+  });
+  if (sortedRevs.length < 2) {
+    return { events: annotateEvents(hidings, sortedRevs), revisions: sortedRevs, coverage, attribution };
+  }
 
   const events: EvidenceEvent[] = [];
 
@@ -300,9 +316,10 @@ export async function runAnalyze(
   );
 
   events.push(...correlateTalkPages(sortedRevs, talkRevs, config?.talkCorrelation));
-  finalizeEvents(pageTitle, events, sortedRevs, fromTimestamp, cacheDir, recordObservation);
+  events.push(...hidings);
+  finalizeEvents(pageTitle, events, sortedRevs, fromTimestamp, cacheDir, recordObservation, attribution);
 
-  return { events, revisions: sortedRevs, coverage };
+  return { events, revisions: sortedRevs, coverage, attribution };
 }
 
 async function runBatch(
@@ -382,6 +399,7 @@ export function buildObservationReport(
   pageId: number,
   events: EvidenceEvent[],
   revisions: Revision[],
+  attribution?: SourceAttribution,
 ): ObservationReport {
   const claimEventTypes = new Set([
     "sentence_first_seen",
@@ -490,5 +508,6 @@ export function buildObservationReport(
     uniqueEditorCount: [...new Set(revisions.map((r) => r.user).filter(Boolean))].length,
     merkleRoot: manifest.merkleRoot,
     analyzerVersion: REFRACT_VERSION,
+    ...(attribution ? { attribution } : {}),
   };
 }

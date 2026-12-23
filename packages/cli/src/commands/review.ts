@@ -2,15 +2,18 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { annotateEvents, buildRevisionEvents } from "@refract-org/analyzers";
-import type { EvidenceEvent, Revision } from "@refract-org/evidence-graph";
+import { annotateEvents, buildRevisionEvents, buildRevisionHiddenEvents } from "@refract-org/analyzers";
+import type { EvidenceEvent, Revision, SourceAttribution } from "@refract-org/evidence-graph";
 import { createEventIdentity } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
 import { emitRunEvent, MediaWikiClient } from "@refract-org/ingestion";
+import { attributionFor, attributionLines } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { contiguousRevisionGroups, describeCoverage, formatCoverage } from "../coverage.js";
 import { onboardingPageTitle, onboardingRevisions } from "../onboarding-sample.js";
 import { REFRACT_VERSION } from "../version.js";
+import { fetchVisibilityLog } from "./analyze-helpers.js";
+import { recheckStored } from "./recheck-stored.js";
 
 export interface ReviewSource {
   kind: "mediawiki" | "fictional_sample";
@@ -34,6 +37,8 @@ export interface ReviewPage {
   coverage: HistoryCoverage;
   inputRevisions: Revision[];
   entries: ReviewEntry[];
+  /** Where the entries' text came from and its license, when known. Absent for the fictional sample. */
+  attribution?: SourceAttribution;
   error?: string;
 }
 export interface ReviewReport {
@@ -182,7 +187,13 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
           let revisions: Revision[];
           if (baseline === null) revisions = [head];
           else {
-            const pending = prior?.baselineRevisionId === baseline ? prior.pendingRevisions : [];
+            let pending = prior?.baselineRevisionId === baseline ? prior.pendingRevisions : [];
+            // Text kept since an earlier run is shown again only as far as the wiki still shows it. A
+            // lone baseline is read again below in any case.
+            if (pending.length > 1 && !options.sample) {
+              const recheck = await recheckStored(client, title, pending);
+              pending = recheck.current ? recheck.revisions : [];
+            }
             const pendingEnd = pending.at(-1);
             const reusable =
               !!pendingEnd &&
@@ -211,6 +222,7 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
           }
           const last = revisions.at(-1);
           page.inputRevisions = revisions;
+          if (!options.sample) page.attribution = attributionFor(head.pageTitle, source.apiUrl);
           page.fetchedRevisionId = last?.revId ?? null;
           const truncated = !!last && last.revId !== head.revId;
           page.coverage = describeCoverage(
@@ -230,9 +242,14 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
             page.status = "no_changes";
           } else page.status = "pending";
           // All filters are a view over a saved, unfiltered report.
-          const events = annotateEvents(
-            contiguousRevisionGroups(revisions).flatMap((group) => buildRevisionEvents(group, { depth: "detailed" })),
-          );
+          // The log is read only when a revision in hand is marked hidden: a review covers those alone.
+          const log = revisions.some((r) => r.hidden) ? await fetchVisibilityLog(client, title) : [];
+          const events = annotateEvents([
+            ...contiguousRevisionGroups(revisions).flatMap((group) =>
+              buildRevisionEvents(group, { depth: "detailed" }),
+            ),
+            ...buildRevisionHiddenEvents(revisions, log),
+          ]);
           const entries = new Map<string, ReviewEntry>();
           for (const event of events) {
             const observationId = event.eventId ?? createEventIdentity(event);
@@ -399,6 +416,7 @@ export function renderReview(report: ReviewReport, filters: ReviewFilters = {}, 
         "",
       );
     }
+    if (page.attribution) lines.push(...attributionLines(page.attribution), "");
     if (!page.entries.length && page.status === "no_changes")
       lines.push("No events emitted by the enabled rules for this captured range.", "");
   }

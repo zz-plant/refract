@@ -25,6 +25,11 @@ export type RunEventBody =
    * or the network failure. `waitMs` is the wait before the next attempt.
    */
   | { type: "retry"; host: string; attempt: number; maxAttempts: number; reason: string; waitMs: number }
+  /**
+   * The wiki refused a request because its database replicas are behind (`maxlag`), and it goes
+   * again after `waitMs`. Only for a maxlag from setDefaultMaxlag; a client's own gives `retry`.
+   */
+  | { type: "lag_wait"; host: string; waitMs: number }
   /** A batch of revisions arrived for `page`: `fetched` in this batch, `total` so far. */
   | { type: "revisions"; page: string; fetched: number; total: number; more: boolean }
   /** Revisions for `page` were read from the local cache instead of the wiki. */
