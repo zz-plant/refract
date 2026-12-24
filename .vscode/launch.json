@@ -20,7 +20,7 @@
       "type": "bun",
       "request": "launch",
       "name": "Debug CLI (wikihistory)",
-      "program": "packages/cli/src/index.ts",
+      "program": "packages/cli/src/cli.ts",
       "preLaunchTask": "build",
       "args": [],
       "internalConsoleOptions": "openOnSessionStart"
