@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Revision } from "@refract-org/evidence-graph";
+import { EVENT_SCHEMA_VERSION, type Revision } from "@refract-org/evidence-graph";
 import { MediaWikiClient } from "@refract-org/ingestion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -102,7 +102,7 @@ describe("a revision hidden after it was cached", () => {
     expect(coverage?.unavailableRevisionIds).toEqual([103]);
     const hidings = events.filter((e) => e.eventType === "revision_hidden");
     expect(hidings).toHaveLength(1);
-    expect(hidings[0]).toMatchObject({ fromRevisionId: 102, toRevisionId: 103, schemaVersion: "0.6.0" });
+    expect(hidings[0]).toMatchObject({ fromRevisionId: 102, toRevisionId: 103, schemaVersion: EVENT_SCHEMA_VERSION });
     expect(facts(hidings[0])).toMatchObject({
       revision_hidden: "fields=text,summary current=text,summary",
       hiding_date: "2024-01-09T00:00:00Z",

@@ -45,7 +45,7 @@
     "test": "vitest run",
     "ci": "bun run check:static && bun run test && bun run check:release -- --pack",
     "check": "bun run check:static && bun scripts/test-changed.ts",
-    "fix": "bun run format && bun run build && bun run api:reference && bun run capture:examples",
+    "fix": "bun run format && bun run build && bun run api:reference && bun scripts/command-docs.ts && bun run capture:examples",
     "check:static": "bun run typecheck && bun run lint && bun run check:api && bun run check:boundaries && bun run check:examples",
     "check:boundaries": "bun scripts/check-boundaries.ts",
     "api:reference": "bun scripts/api-reference.ts",
