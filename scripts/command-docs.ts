@@ -3,7 +3,7 @@
  *
  *   bun scripts/command-docs.ts    # add what is missing to the pages, and drop what is gone
  *
- * The code is the list: packages/cli/src/index.ts for commands and flags, TOOLS in packages/mcp for
+ * The code is the list: packages/cli/src/program/ for commands and flags, TOOLS in packages/mcp for
  * tools and their parameters. A flag or parameter that a page lacks gets a row with the text from
  * --help or the tool's schema, and a row for one that no longer exists goes. Rows already there keep
  * their wording, which often says more than --help has room for, so improve a new row by editing it.

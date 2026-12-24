@@ -1,6 +1,6 @@
 # cli — Agent Instructions
 
-The `refract` command. `src/index.ts` defines the commands and their flags, and `src/commands/` does the work.
+The `refract` command. `src/program/` defines the commands and their flags, a file per group, and `src/commands/` does the work. `src/index.ts` holds the flags every command takes and puts the groups in the order `--help` shows.
 
 - **Data goes to stdout, and everything else to stderr.** People pipe `--json` and `--format ndjson` into other programs, so a progress line or a warning on stdout breaks them.
 - **JSON keys, event names, flags and exit codes are a contract.** Change the wording people read when it helps them, and leave the rest. Notes that appear in JSON keep their wording there, and `src/plain-notes.ts` rewords them for printing.

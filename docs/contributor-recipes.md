@@ -6,7 +6,7 @@ Check [the repository boundary](./repository-boundary.md) before you add anythin
 
 ## A flag on an existing command
 
-1. Add `.option(…)` to the command in `packages/cli/src/index.ts`, and read it in the command's action. The work goes in `packages/cli/src/commands/<command>.ts`, not in `index.ts`.
+1. Add `.option(…)` to the command in `packages/cli/src/program/`, and read it in the command's action. The work goes in `packages/cli/src/commands/<command>.ts`, and the action calls it.
 2. Test it in `packages/cli/src/__tests__/`. Call the command's function where you can. Start the built CLI only when the test is about exit codes, output streams or the process itself.
 3. Run `bun run fix`. It adds a row to `apps/docs/src/content/docs/cli.md` with the text from `--help`.
 4. Improve that row if a reader needs more than `--help` says, such as a default the program works out or a flag it can't be used with. Later runs keep your wording.
@@ -17,7 +17,7 @@ If the flag also makes sense for agents, add the matching parameter to the MCP t
 ## A command
 
 1. Write `packages/cli/src/commands/<name>.ts`, exporting a `run<Name>` function that takes plain arguments.
-2. Register it in `packages/cli/src/index.ts`. Wrap it in `withGlobal` if it reads a wiki, so it accepts `--api` and the sign-in flags, and in `withAnalyzerConfig` if it runs the analyzers.
+2. Register it in the file in `packages/cli/src/program/` that fits it best. Wrap it in `withGlobal` if it reads a wiki, so it accepts `--api` and the sign-in flags, and in `withAnalyzerConfig` if it runs the analyzers.
 3. Run `bun run fix`. It adds a section to `cli.md` and a row to the CLI's README. Write a sentence or two and an example in the new section.
 4. If the command prints page text, print the credit for it too, with `attributionFor` and `attributionLines` from `packages/cli/src/attribution.ts`.
 
