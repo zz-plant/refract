@@ -41,12 +41,13 @@ Use Conventional Commits: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test
 1. PR description must state what the code shows, not what it claims
 2. New analyzers must include an eval (even a single sample page)
 3. Architecture changes require an ARCHITECTURE.md update in the same PR
+4. A change that a user would notice needs a file in [changelog/](./changelog/README.md). Leave `CHANGELOG.md` alone; the release writes it.
 
 ## Releasing
 
 The release version is `packages/cli/package.json`'s, and its tag is `v<version>`. Merging a bump of that version to `main` publishes it.
 
-- `bun scripts/release.ts <major|minor|patch>` bumps the CLI version everywhere it is stamped, writes the changelog entry and commits. Bump any other package whose source changed; `bun run check:release -- --registry` names them.
+- `bun scripts/release.ts <major|minor|patch>` bumps the CLI version everywhere it is stamped, moves the files in `changelog/` into `CHANGELOG.md` and commits. Bump any other package whose source changed; `bun run check:release -- --registry` names them.
 - When the bump reaches `main`, `publish.yml` tags the commit that set the version and, in the same run, publishes the packages to npm and the MCP registry, pushes the Docker image and creates the GitHub release. A change to that file that keeps an already tagged version does nothing. `bun scripts/release-tag.ts`, in a full clone, prints what the next run would do.
 - If the run fails after tagging, re-run it: it knows the tag is its own, and npm skips the versions it already has. A fix to the code needs a new bump.
 - A tag pushed by hand still releases the commit it names, and runs from `main` then leave that version alone, or fail if the tag is not on `main`. Do not push one for a bump that is on its way to `main`.
@@ -55,7 +56,7 @@ The release version is `packages/cli/package.json`'s, and its tag is `v<version>
 
 - Deprecated APIs are marked with a `@deprecated` JSDoc tag in the current minor version
 - The deprecated API is removed after two minor version bumps (e.g., deprecated in 0.4.x, removed in 0.6.x)
-- Removal is documented in CHANGELOG.md with a migration note
+- Removal gets a `### Removed` entry in `changelog/`, with a migration note
 - TypeScript types are never removed without a prior deprecation cycle
 - Schema-level changes (EventType, FactProvenance interface) follow the EVENT_SCHEMA_VERSION protocol documented in schema.md
 

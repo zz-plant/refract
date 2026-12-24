@@ -1,5 +1,5 @@
 import type { Revision } from "@refract-org/evidence-graph";
-import { buildActorSessionPseudonyms } from "./revision-events.js";
+import { buildActorSessionPseudonyms } from "./event-annotations.js";
 import { sectionLocator, stripWikitextWithSections } from "./wikitext-parser.js";
 
 const SENTENCE_SPLIT = /(?<=[.!?])\s+|\n{2,}/;
