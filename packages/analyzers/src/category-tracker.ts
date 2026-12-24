@@ -1,16 +1,15 @@
 import type { DeterministicFact, EvidenceEvent } from "@refract-org/evidence-graph";
-
-const CATEGORY_REGEX = /\[\[Category:([^\]|]+)(?:\|[^\]]*)?\]\]/gi;
+import { linkTexts } from "./link-scan.js";
 
 /** Extract all unique category names from wikitext. */
 export function extractCategories(wikitext: string): string[] {
   const categories: string[] = [];
   const seen = new Set<string>();
-  let match: RegExpExecArray | null;
 
-  // biome-ignore lint/suspicious/noAssignInExpressions: Standard regex loop pattern
-  while ((match = CATEGORY_REGEX.exec(wikitext)) !== null) {
-    const name = match[1].trim();
+  // A category needs a name before any sort key: [[Category:|key]] is not one.
+  const named = (start: number, end: number) => start < end && wikitext[start] !== "|";
+  for (const link of linkTexts(wikitext, /\[\[Category:/i, named)) {
+    const name = link.split("|", 1)[0].trim();
     if (!name) continue;
     const normalized = name.toLowerCase().replace(/_/g, " ");
     if (seen.has(normalized)) continue;
