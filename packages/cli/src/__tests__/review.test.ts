@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Revision } from "@refract-org/evidence-graph";
 import { MediaWikiClient, type RevisionMetadata, type VisibilityLogEvent } from "@refract-org/ingestion";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { acknowledgeReview, observeReview, renderReview } from "../commands/review.js";
 
 const API = "https://wiki.example/w/api.php";
@@ -25,7 +25,7 @@ function rev(id: number, content = text): Revision {
 let dir: string;
 let history: Revision[];
 let log: VisibilityLogEvent[];
-let fetch: ReturnType<typeof vi.spyOn>;
+let fetch: MockInstance<MediaWikiClient["fetchRevisions"]>;
 const options = () => ({ stateDir: dir, apiUrl: API });
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "refract-review-"));

@@ -176,15 +176,14 @@ The events come from Refract, and the explanation is the agent's own.
 
 ## Reproduce the saved examples
 
-After `bun run build`, these commands regenerate the checked-in artifacts:
+After `bun run build`, this regenerates the checked-in artifacts:
 
 ```bash
-bun scripts/capture-onboarding.ts
-bun scripts/capture-wiki-examples.ts
+bun run capture:examples
 ```
 
-Both use local inputs. Add `--check` to compare the saved artifacts with current
-output without rewriting them. To fetch the pinned Pluto and Bitcoin revision
+It uses local inputs. `bun run check:examples` compares the saved artifacts with
+current output without rewriting them. To fetch the pinned Pluto and Bitcoin revision
 pairs again, run `bun scripts/capture-wiki-examples.ts --refresh`; that step
 requires network access.
 

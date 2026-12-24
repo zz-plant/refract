@@ -25,18 +25,11 @@ jobs:
           bun-version: "1.3.14"
 
       - run: bun install --frozen-lockfile
-      - run: bun run build
-      - run: bun run check:api
-      - run: bun x biome ci packages/
-      - run: bun run typecheck
-      - run: bun run check:boundaries
-      - run: bun run test
-      - run: bun run check:examples
-      # What a release of this tree would put on npm: internal ranges that name
-      # the versions built here, nothing depending on an unpublished package,
-      # and the packed tarballs installing together and starting the CLI. The
-      # registry comparison runs in publish.yml, where npm's state is the point.
-      - run: bun run check:release -- --pack
+      # The whole gate is this one script, in package.json, so a pull request is
+      # held to exactly what a contributor can run first. Its last step checks
+      # what a release of this tree would put on npm; the comparison with what
+      # npm already has runs in publish.yml, where npm's state is the point.
+      - run: bun run ci
 
 # The viewer (apps/ui) and the docs site (apps/docs) have their own path-filtered
 # workflows, viewer.yml and docs-site.yml, so neither can hold up this gate. The

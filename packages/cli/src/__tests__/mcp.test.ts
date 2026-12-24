@@ -19,6 +19,7 @@ describe("mcp server", () => {
       latestRevisionId: 7,
       latestMatch: "partial",
       caveats: ["Sentence word overlap only"],
+      transitions: [],
       revisions: [
         { revisionId: 7, timestamp: "2025-01-01T00:00:00Z", text: "Candidate text", section: "Lead", match: "partial" },
       ],
@@ -57,14 +58,17 @@ describe("mcp server", () => {
           timestamp: "2024-01-01T00:00:00Z",
           text: "Earth is the third planet from the Sun.",
           section: "(lead)",
+          match: "exact",
         },
         {
           revisionId: 101,
           timestamp: "2024-01-02T00:00:00Z",
           text: "Earth is the third planet from the Sun and the only astronomical object known to harbor life.",
           section: "(lead)",
+          match: "exact",
         },
       ],
+      transitions: [],
       status: "modified",
       historySummary: "Statement appeared, then wording expanded.",
     });
@@ -93,7 +97,16 @@ describe("mcp server", () => {
     vi.mocked(runClaimHistory).mockResolvedValue({
       statement: "Mars is a planet",
       page: "Mars",
-      revisions: [{ revisionId: 1, timestamp: "2024-01-01T00:00:00Z", text: "Mars is a planet.", section: "(lead)" }],
+      revisions: [
+        {
+          revisionId: 1,
+          timestamp: "2024-01-01T00:00:00Z",
+          text: "Mars is a planet.",
+          section: "(lead)",
+          match: "exact",
+        },
+      ],
+      transitions: [],
       status: "present",
       historySummary: "Present continuously.",
     });
@@ -120,6 +133,7 @@ describe("mcp server", () => {
       statement: "Venus is a planet",
       page: "Venus",
       revisions: [],
+      transitions: [],
       status: "absent",
       historySummary: "Not found.",
     });

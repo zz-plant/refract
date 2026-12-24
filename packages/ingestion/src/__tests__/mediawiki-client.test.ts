@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import {
   computeFullHistoryTelemetry,
   MediaWikiClient,
@@ -160,12 +160,12 @@ function revisionsPage(revids: number[], continueToken?: string) {
 
 describe("MediaWikiClient failure handling", () => {
   let client: MediaWikiClient;
-  let sleep: ReturnType<typeof vi.fn>;
+  let sleep: Mock<(ms: number) => Promise<void>>;
 
   beforeEach(() => {
     client = new MediaWikiClient({ apiUrl: "https://wiki.example/w/api.php", minDelayMs: 0 });
     // Waits are asserted, not taken.
-    sleep = vi.fn().mockResolvedValue(undefined);
+    sleep = vi.fn(async () => {});
     (client as unknown as { sleep: typeof sleep }).sleep = sleep;
     vi.spyOn(console, "error").mockImplementation(() => {});
   });

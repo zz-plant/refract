@@ -6,9 +6,10 @@ description: "Vitest test conventions for refract"
 
 Use `describe`/`it`/`expect` from vitest (global injection is on but explicit imports are used).
 
-Test files live at `src/__tests__/*.test.ts` within each package. They are excluded from tsc builds via tsconfig `exclude`.
+Test files live at `src/__tests__/*.test.ts` within each package. They are left out of the build, and `bun run typecheck` checks them through `tsconfig.tests.json`.
 
 ## Running tests
+- What your change can break: `bun run check`
 - All: `bun run test`
 - Single file: `bun run vitest run packages/evidence-graph/src/__tests__/hash-identity.test.ts`
 
@@ -18,10 +19,12 @@ Test files live at `src/__tests__/*.test.ts` within each package. They are exclu
 - Unit tests: rely on default
 
 ## Integration testing
-- Cross-package integration tests import from `dist/` via dynamic `import()`:
+- `@refract-org/*` resolves to each package's source in tests, so a test never sees an old build.
+- A test of a package that does not depend on the other one imports it by path:
   ```ts
-  const { sectionDiffer } = await import("../../../analyzers/dist/src/index.js");
+  const { sectionDiffer } = await import("../../../analyzers/src/index.js");
   ```
+- Only a test that starts a program uses `dist/`, such as `packages/cli/dist/src/cli.js`. `vitest` builds it first.
 - Source code must never import from `dist/`.
 
 ## Mocking

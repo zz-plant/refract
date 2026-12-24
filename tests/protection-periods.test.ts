@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type ProtectionPeriodEntry, protectionAt, protectionPeriods } from "../packages/analyzers/src/protection-periods.js";
+import {
+  type ProtectionPeriodEntry,
+  protectionAt,
+  protectionPeriods,
+} from "../packages/analyzers/src/protection-periods.js";
 import { protectionExpiry, protectionLevel } from "../packages/ingestion/src/protection-log.js";
 
 // Zionism's whole protection log as English Wikipedia's API gave it, read the

@@ -11,14 +11,14 @@ import type { EvidenceEvent } from "../schemas/evidence.js";
 
 const event = (overrides: Partial<EvidenceEvent> = {}): EvidenceEvent => ({
   eventId: "evt-1",
-  eventType: "claim_modified",
+  eventType: "sentence_modified",
   fromRevisionId: 100,
   toRevisionId: 101,
   section: "Efficacy",
   before: "the trial reported a 40% response rate",
   after: "the trial reported a 22% response rate",
   deterministicFacts: [],
-  layer: "deterministic",
+  layer: "observed",
   timestamp: "2026-09-01T00:00:00.000Z",
   directionSignal: "weakening",
   ...overrides,
@@ -71,13 +71,7 @@ describe("hashing and chaining", () => {
 
   it("hashes the same record identically whatever order its keys arrive in", () => {
     const record = toDiscrepancyRecord(event(), context);
-    const reordered = JSON.parse(
-      JSON.stringify({
-        time: record.time,
-        kind: record.kind,
-        ...record,
-      }),
-    ) as typeof record;
+    const reordered = JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(record).reverse()))) as typeof record;
     expect(hashDelegationRecord(reordered)).toBe(hashDelegationRecord(record));
   });
 

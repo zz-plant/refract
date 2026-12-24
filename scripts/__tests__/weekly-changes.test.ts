@@ -12,7 +12,8 @@ const BRIDGE_NEW = "The bridge carries about six thousand vehicles across the ri
 const MARKET = "A covered market has been held beside the river every Saturday since the spring.";
 const INSULT = "The mayor is a thief and everybody in the town knows it well.";
 
-const page = (...sentences: string[]) => `'''Rivergate''' is a town on the river with a long trading history.\n\n== History ==\n${sentences.join(" ")}\n`;
+const page = (...sentences: string[]) =>
+  `'''Rivergate''' is a town on the river with a long trading history.\n\n== History ==\n${sentences.join(" ")}\n`;
 
 let restore = () => {};
 afterEach(() => restore());
@@ -140,7 +141,10 @@ describe("weeklyChanges", () => {
   });
 
   it("stops at MAX_QUOTES and counts the rest", async () => {
-    const many = Array.from({ length: MAX_QUOTES + 3 }, (_, i) => `Street number ${i} was paved with stone brought from quarry ${i} nearby.`);
+    const many = Array.from(
+      { length: MAX_QUOTES + 3 },
+      (_, i) => `Street number ${i} was paved with stone brought from quarry ${i} nearby.`,
+    );
     const { page: read } = await run([
       { timestamp: ago(900), content: page(CLOCK) },
       { timestamp: ago(100), content: page(CLOCK, ...many) },
@@ -164,7 +168,11 @@ describe("weeklyChanges", () => {
       pages: [{ pageid: 9228, ns: 0, title: "Rivergate" }],
     });
     const lines: string[] = [];
-    const data = await weeklyChanges(["Nowhere", "Rivergate"], { now: NOW, apiUrl: FAKE_API, log: (l) => lines.push(l) });
+    const data = await weeklyChanges(["Nowhere", "Rivergate"], {
+      now: NOW,
+      apiUrl: FAKE_API,
+      log: (l) => lines.push(l),
+    });
     expect(data.pages.map((p) => p.status)).toEqual(["unread", "read"]);
     expect(lines[0]).toContain("::warning::Nowhere");
   });
@@ -189,7 +197,9 @@ describe("sentencesOf", () => {
 
   it("drops footnotes, tags no reader sees, and keeps words given as an argument", () => {
     expect(
-      texts("The {{lang|fr|château}}{{efn|A note.}} was {{nowrap|rebuilt}} in&nbsp;1901.{{sfn|Smith|2001}}{{cn|date=May 2020}}"),
+      texts(
+        "The {{lang|fr|château}}{{efn|A note.}} was {{nowrap|rebuilt}} in&nbsp;1901.{{sfn|Smith|2001}}{{cn|date=May 2020}}",
+      ),
     ).toEqual(["The château was rebuilt in 1901."]);
   });
 

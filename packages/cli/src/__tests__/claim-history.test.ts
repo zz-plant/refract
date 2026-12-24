@@ -192,7 +192,7 @@ describe("claim history reads the latest revisions", () => {
     expect(result.latestMatch).toBe("partial");
     expect(result.revisions[0].match).toBe("partial");
     expect(result.revisions[0].text).toBe(candidate);
-    expect(result.caveats.join(" ")).toContain("word overlap");
+    expect(result.caveats?.join(" ")).toContain("word overlap");
     expect(result.historySummary).not.toContain("Present continuously");
   });
 

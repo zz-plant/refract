@@ -16,10 +16,7 @@
 
 ## Verification
 
-- [ ] `bun run build` passes
-- [ ] `bun run typecheck` passes
-- [ ] `bun run test` passes
-- [ ] `bun x biome ci packages/` passes
+- [ ] `bun run ci` passes (every check GitHub runs on this pull request)
 - [ ] New analyzers include an eval (even single sample page)
 - [ ] Architecture changes update ARCHITECTURE.md
 

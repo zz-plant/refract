@@ -93,7 +93,10 @@ export interface FakeUser {
 export interface FakeMediaWikiOptions {
   history?: FakeHistoryRevision[];
   /** Entries for `list=logevents&letype=move`, keyed by the title queried. */
-  moveLog?: Record<string, Array<{ logid: number; title: string; timestamp: string; target: string; comment?: string }>>;
+  moveLog?: Record<
+    string,
+    Array<{ logid: number; title: string; timestamp: string; target: string; comment?: string }>
+  >;
   /** Entries for `list=logevents&letype=protect`, keyed by the title queried, served as given. */
   protectionLog?: Record<
     string,
@@ -176,7 +179,7 @@ function respondFromHistory(params: URLSearchParams, history: FakeHistoryRevisio
     const wanted = new Set(revids.split("|").map(Number));
     const section = params.get("rvsection");
     return page(
-      history.flatMap((rev, index) => {
+      history.flatMap((rev, index): unknown[] => {
         if (!wanted.has(rev.revid)) return [];
         const entry = historyEntry(rev, index, history, true);
         if (section === null) return [entry];
@@ -303,7 +306,9 @@ function respond(url: URL, options: FakeMediaWikiOptions): Response {
         users: names.map((name) => {
           if (name.includes(":") || /^\d{1,3}(\.\d{1,3}){3}$/.test(name)) return { name, invalid: true };
           const user = options.users?.[name];
-          return user ? { name, userid: 1, registration: user.registration ?? null, groups: user.groups ?? ["*", "user"] } : { name, missing: true };
+          return user
+            ? { name, userid: 1, registration: user.registration ?? null, groups: user.groups ?? ["*", "user"] }
+            : { name, missing: true };
         }),
       },
     });
