@@ -161,10 +161,10 @@ A citation doesn't prove that the source backs up the sentence, and new wording 
 git clone https://github.com/refract-org/refract.git
 cd refract
 bun install
-bun run build
-bun run test
-bun run lint
+bun run ci
 ```
+
+`bun run ci` runs every check GitHub runs on a pull request. While you work, `bun run check` does the same but runs only the tests your change can break, and `bun run fix` rewrites formatting, the API reference and the captured examples.
 
 The apps are workspaces with their own checks, run from their directories: `bun run lint`, `bun run test` and `bun run build` in `apps/docs` or `apps/ui`. The Python adapter uses Hatch and pytest in `clients/python`. CI runs them in `docs-site.yml`, `viewer.yml` and `python.yml`, separately from the engine gate.
 

@@ -142,10 +142,11 @@ function decodeEntities(text: string): string {
     .replace(/&([a-z]+);/gi, (all, name) => ENTITIES[name.toLowerCase()] ?? all);
 }
 
-const BACK_MATTER = /^(?:see also|references|notes|footnotes|citations|sources|bibliography|works cited|further reading|external links)$/i;
+const BACK_MATTER =
+  /^(?:see also|references|notes|footnotes|citations|sources|bibliography|works cited|further reading|external links)$/i;
 /** Lists, table rows, indented blocks and anything with markup left in it are not sentences. */
 const NOT_PROSE = /^[*#:;|!{}=]|[|{}<>]|\[\[|\]\]|__[A-Z]+__/;
-const WHOLE_SENTENCE = /^["'“‘(\[]?[\p{Lu}\p{N}\uFFFC].*[.!?]["'”’)\]]*$/u;
+const WHOLE_SENTENCE = /^["'“‘([]?[\p{Lu}\p{N}\uFFFC].*[.!?]["'”’)\]]*$/u;
 
 export interface Sentence {
   text: string;
@@ -161,7 +162,10 @@ export function sentencesOf(wikitext: string): Sentence[] {
     const title = decodeEntities(sanitizeWikitext(section.replaceAll(GAP, ""))).trim();
     if (BACK_MATTER.test(title)) continue;
     for (const line of text.split(/\n+/)) {
-      const prose = decodeEntities(line).replace(/\s+/g, " ").replace(/ ([,.;:])/g, "$1").trim();
+      const prose = decodeEntities(line)
+        .replace(/\s+/g, " ")
+        .replace(/ ([,.;:])/g, "$1")
+        .trim();
       if (!prose || NOT_PROSE.test(prose)) continue;
       for (const sentence of splitSentences(prose, { minLength: 25 })) {
         if (!WHOLE_SENTENCE.test(sentence)) continue;
@@ -308,7 +312,8 @@ async function readPage(client: MediaWikiClient, title: string, now: number, api
   );
   const [before, start, end] = [settledBy, from, to].map((moment) => standingAt(history, moment));
   const latest = history.at(-1);
-  if (!before || !start || !end || !latest) throw new Error("no usable version was found for the start or end of the week");
+  if (!before || !start || !end || !latest)
+    throw new Error("no usable version was found for the start or end of the week");
 
   const texts = new Map(
     (await client.fetchRevisionsByIds([before, start, end, latest].map((r) => r.revId))).map((r) => [r.revId, r]),

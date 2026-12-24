@@ -7,6 +7,7 @@
  * and writes a summary dataset.json with leakage records.
  */
 
+import { existsSync } from "node:fs";
 import { $ } from "bun";
 
 const PAGES = [
@@ -40,8 +41,7 @@ for (const page of PAGES) {
   const safe = page.replace(/[ ,]/g, "_");
   const path = `${OUT}/${safe}.jsonl`;
 
-  const exists = await Bun.file(path).exists();
-  if (exists) {
+  if (existsSync(path)) {
     console.log(`  SKIP  ${page} (already cached)`);
     continue;
   }
@@ -53,5 +53,5 @@ for (const page of PAGES) {
 }
 
 console.log("\nAll pages analyzed. Run the eval adapter to build leakage records:");
-console.log("  python -c \"from refract_eval import build_leakage_benchmark; ...\"");
+console.log('  python -c "from refract_eval import build_leakage_benchmark; ..."');
 console.log("\nOr contribute results to benchmarks/LEADERBOARD.md");

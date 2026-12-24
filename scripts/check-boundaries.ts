@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 
-const rootDir = resolve(import.meta.dir, "..");
+const rootDir = resolve(import.meta.dirname, "..");
 const packagesDir = resolve(rootDir, "packages");
 
 const errors: string[] = [];
@@ -80,7 +80,7 @@ const boundaryPattern = new RegExp(
 );
 
 for (const file of sourceBoundaryFiles) {
-  if (file === import.meta.path) continue;
+  if (file === import.meta.filename) continue;
   const content = readFileSync(file, "utf-8");
   const match = content.match(boundaryPattern);
   if (match) {

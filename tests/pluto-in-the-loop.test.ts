@@ -19,7 +19,7 @@ let endpoint: string;
 let dir: string;
 
 async function demo(args: string[], env: Record<string, string> = {}) {
-  const environment = { ...process.env, NO_COLOR: "1", ...env };
+  const environment: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: "1", ...env };
   if (!env.REFRACT_INFERENCE_API_KEY) delete environment.REFRACT_INFERENCE_API_KEY;
   try {
     const { stdout } = await execute("bun", ["run", EXAMPLE, ...args], { encoding: "utf8", env: environment });
@@ -40,7 +40,9 @@ beforeAll(async () => {
       const prompt = (JSON.parse(body) as { messages: { content: string }[] }).messages[0].content;
       const reply = prompt.includes("However, the IAU") ? "No." : "Yes";
       response.setHeader("content-type", "application/json");
-      response.end(JSON.stringify({ model: "stand-in", choices: [{ message: { role: "assistant", content: reply } }] }));
+      response.end(
+        JSON.stringify({ model: "stand-in", choices: [{ message: { role: "assistant", content: reply } }] }),
+      );
     });
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));

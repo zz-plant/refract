@@ -2,12 +2,16 @@ import type { Revision } from "@refract-org/evidence-graph";
 import { describe, expect, it } from "vitest";
 import { detectTalkActivitySpikes } from "../talk-activity-detector.js";
 
+function makeRev(revId: number, pageTitle: string, timestamp: string, comment: string): Revision {
+  return { revId, pageId: 1, pageTitle, timestamp, user: "Editor", comment, content: "", size: 0, minor: false };
+}
+
 function makeTalkRev(revId: number, timestamp: string): Revision {
-  return { revId, title: "Talk:Test", timestamp, user: "Editor", comment: "talk", content: "" };
+  return makeRev(revId, "Talk:Test", timestamp, "talk");
 }
 
 function makeArticleRev(revId: number, timestamp: string): Revision {
-  return { revId, title: "Test", timestamp, user: "Editor", comment: "edit", content: "" };
+  return makeRev(revId, "Test", timestamp, "edit");
 }
 
 describe("detectTalkActivitySpikes", () => {

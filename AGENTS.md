@@ -33,12 +33,24 @@ refract init
 
 ```bash
 bun install --frozen-lockfile
-bun run build      # tsc -b (all packages)
-bun run typecheck  # tsc --noEmit
-bun run test       # vitest run (all packages)
-REFRACT_TEST_LIVE=1 bun run test   # also run the MediaWiki API contract tests
-bun run lint       # biome lint packages/
+bun run check      # while you work: every check, but only the tests your change can break
+bun run fix        # rewrite formatting, the API reference and the captured examples
+bun run ci         # before a pull request: every check GitHub runs
 ```
+
+The pieces, when you want one:
+
+```bash
+bun run build      # compile the packages, clearing files whose source is gone
+bun run typecheck  # build, then type-check tests/, scripts/ and each package's tests
+bun run lint       # Biome: lint rules, formatting and import order
+bun run test       # build, then every test
+bun run vitest run packages/analyzers/src/__tests__/wording.test.ts   # one file
+REFRACT_TEST_LIVE=1 bun run test   # also run the MediaWiki API contract tests
+```
+
+Tests import each package's source. The ones that start the CLI use `packages/cli/dist`, which
+`vitest` rebuilds before it runs, so no test sees an old build.
 
 `tests/cli-docs-contract.test.ts` fails when a command, flag, or MCP tool changes
 without `apps/docs/src/content/docs/cli.md`, `packages/cli/README.md`, both MCP pages, the
@@ -57,7 +69,7 @@ MCP package README, or `.well-known/mcp/server-card.json` changing with it.
 
 - **clients/python**: Python adapter over the CLI (Hatch, pytest, Python 3.10+). Not a workspace; CI is `python.yml`, which runs it against the CLI built from the same commit.
 
-The root `bun run test` and `bun run lint` cover `packages/` only; each app and client has its own `AGENTS.md`.
+The root commands cover `packages/`, `scripts/` and `tests/`. They do not cover `apps/` or `clients/`, which have their own `AGENTS.md`.
 
 ## Semantic Enrichment (v0.5.0+)
 

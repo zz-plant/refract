@@ -52,7 +52,16 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -189,7 +198,10 @@ export function checkManifests(workspaces: Workspace[], serverJson?: unknown): F
     }
     for (const p of s.packages ?? []) {
       if (p.identifier === cli.manifest.name && p.version !== cliVersion) {
-        findings.push({ pkg: "server.json", message: `packages[${p.identifier}] is ${p.version}, cli is ${cliVersion}` });
+        findings.push({
+          pkg: "server.json",
+          message: `packages[${p.identifier}] is ${p.version}, cli is ${cliVersion}`,
+        });
       }
     }
   }
@@ -236,10 +248,16 @@ const installed = new RegExp(`(?<=@refract-org/cli@)${VERSION}`, "g");
  */
 export const DOC_VERSION_PINS: ReadonlyArray<{ path: string; pattern: RegExp }> = [
   { path: "apps/docs/src/content/docs/quickstart.md", pattern: installed },
-  { path: "apps/docs/src/content/docs/quickstart.md", pattern: new RegExp(`(?<=This walkthrough uses CLI version )${VERSION}`, "g") },
+  {
+    path: "apps/docs/src/content/docs/quickstart.md",
+    pattern: new RegExp(`(?<=This walkthrough uses CLI version )${VERSION}`, "g"),
+  },
   { path: "apps/docs/src/content/docs/index.md", pattern: installed },
   { path: "apps/docs/src/content/docs/cli.md", pattern: new RegExp(`(?<=The tables describe CLI )${VERSION}`, "g") },
-  { path: "apps/docs/src/content/docs/tutorials/model-evaluation.md", pattern: new RegExp(`(?<=refract --version\n# )${VERSION}`, "g") },
+  {
+    path: "apps/docs/src/content/docs/tutorials/model-evaluation.md",
+    pattern: new RegExp(`(?<=refract --version\n# )${VERSION}`, "g"),
+  },
   { path: "apps/docs/src/content/docs/downstream.md", pattern: new RegExp(`(?<="analyzerVersion": ")${VERSION}`, "g") },
   { path: "apps/docs/README.md", pattern: installed },
   { path: "clients/python/README.md", pattern: installed },
@@ -254,7 +272,10 @@ export function checkDocVersionPins(workspaces: Workspace[], root = ROOT, pins =
     const file = join(root, path);
     const found = existsSync(file) ? (readFileSync(file, "utf-8").match(pattern) ?? []) : [];
     if (found.length === 0) {
-      findings.push({ pkg: path, message: `nothing matches ${pattern.source}; move the pin in DOC_VERSION_PINS or the page loses its version` });
+      findings.push({
+        pkg: path,
+        message: `nothing matches ${pattern.source}; move the pin in DOC_VERSION_PINS or the page loses its version`,
+      });
       continue;
     }
     const stale = [...new Set(found.filter((v) => v !== cliVersion))];
@@ -271,13 +292,18 @@ export function publishOrder(workspaces: Workspace[]): Workspace[] {
   const publishable = workspaces.filter((w) => !w.manifest.private);
   const names = new Set(publishable.map((w) => w.manifest.name));
   const pending = new Map(
-    publishable.map((w) => [w.manifest.name, new Set(internalDeps(w.manifest).map((d) => d.name).filter((n) => names.has(n)))]),
+    publishable.map((w) => [
+      w.manifest.name,
+      new Set(
+        internalDeps(w.manifest)
+          .map((d) => d.name)
+          .filter((n) => names.has(n)),
+      ),
+    ]),
   );
   const order: Workspace[] = [];
   while (pending.size > 0) {
-    const ready = publishable
-      .filter((w) => pending.get(w.manifest.name)?.size === 0)
-      .sort((a, b) => a.index - b.index);
+    const ready = publishable.filter((w) => pending.get(w.manifest.name)?.size === 0).sort((a, b) => a.index - b.index);
     if (ready.length === 0) {
       throw new Error(`dependency cycle among: ${[...pending.keys()].join(", ")}`);
     }
@@ -417,7 +443,9 @@ function packAndRun(workspaces: Workspace[]): Finding[] {
       encoding: "utf-8",
     });
     if (install.status !== 0) {
-      return [{ pkg: "(install)", message: `npm could not install the packed packages together:\n${tail(install.stderr)}` }];
+      return [
+        { pkg: "(install)", message: `npm could not install the packed packages together:\n${tail(install.stderr)}` },
+      ];
     }
 
     const cli = workspaces.find((w) => w.manifest.name === "@refract-org/cli");
@@ -458,7 +486,10 @@ async function main() {
   const card = readJson<{ version?: string }>(join(ROOT, ".well-known", "mcp", "server-card.json"));
   const cliVersion = workspaces.find((w) => w.manifest.name === "@refract-org/cli")?.manifest.version;
   if (cliVersion && card.version !== cliVersion) {
-    findings.push({ pkg: ".well-known/mcp/server-card.json", message: `version is ${card.version}, cli is ${cliVersion}` });
+    findings.push({
+      pkg: ".well-known/mcp/server-card.json",
+      message: `version is ${card.version}, cli is ${cliVersion}`,
+    });
   }
 
   if (args.has("--registry")) {

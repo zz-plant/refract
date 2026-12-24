@@ -23,10 +23,9 @@ refract mcp
 ## Key Commands
 
 ```bash
-bun run build      # tsc -b
-bun run test       # vitest run
-bun run typecheck  # tsc --noEmit
-bun run lint       # biome lint packages/
+bun run check      # while you work: every check, but only the tests your change can break
+bun run fix        # rewrite formatting, the API reference and the captured examples
+bun run ci         # before a pull request: every check GitHub runs
 ```
 
 ## Tests and the network

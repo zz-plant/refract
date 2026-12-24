@@ -20,12 +20,12 @@
  * here and pushed from a branch would release code before it was merged.
  */
 
-import { $ } from "bun";
 import { readFileSync, writeFileSync } from "node:fs";
+import { $ } from "bun";
 import { DOC_VERSION_PINS } from "./check-release.js";
 
-const level = Bun.argv[2];
-if (!level || !["major", "minor", "patch"].includes(level)) {
+const level = process.argv[2];
+if (level !== "major" && level !== "minor" && level !== "patch") {
   console.error("Usage: bun scripts/release.ts <major|minor|patch>");
   process.exit(1);
 }
@@ -52,9 +52,7 @@ const commits = log
   .filter((c) => !c.startsWith("Merge"));
 
 function categorize(prefix: string): string[] {
-  return commits
-    .filter((c) => c.startsWith(prefix))
-    .map((c) => `- ${c.slice(prefix.length).trim()}`);
+  return commits.filter((c) => c.startsWith(prefix)).map((c) => `- ${c.slice(prefix.length).trim()}`);
 }
 
 const sections: Record<string, string[]> = {
@@ -62,11 +60,7 @@ const sections: Record<string, string[]> = {
   Fixed: categorize("fix:"),
   Changed: categorize("refactor:"),
 };
-const other = [
-  ...categorize("chore:"),
-  ...categorize("docs:"),
-  ...categorize("test:"),
-];
+const other = [...categorize("chore:"), ...categorize("docs:"), ...categorize("test:")];
 
 const entry = [
   `## ${next} (${date})`,
@@ -98,7 +92,10 @@ writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
 function setVersion(path: string, pattern: RegExp) {
   const text = readFileSync(path, "utf-8");
   if (!pattern.test(text)) throw new Error(`${path}: no match for ${pattern}`);
-  writeFileSync(path, text.replace(pattern, (_match, before: string, after: string) => `${before}${next}${after}`));
+  writeFileSync(
+    path,
+    text.replace(pattern, (_match, before: string, after: string) => `${before}${next}${after}`),
+  );
 }
 setVersion("packages/cli/package.json", /("version":\s*")[^"]+(")/);
 setVersion("packages/cli/src/version.ts", /(REFRACT_VERSION = ")[^"]+(")/);

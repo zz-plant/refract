@@ -1,8 +1,23 @@
-import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
+const read = (path: string) => readFileSync(join(ROOT, path), "utf-8");
+
+describe("the Bun version", () => {
+  it("is the same in mise.toml and every workflow that sets one up", () => {
+    const pinned = read("mise.toml").match(/^bun = "(.+)"$/m)?.[1];
+    const workflows = readdirSync(join(ROOT, ".github/workflows")).filter((name) =>
+      read(join(".github/workflows", name)).includes("oven-sh/setup-bun"),
+    );
+    const versions = workflows.flatMap((name) =>
+      [...read(join(".github/workflows", name)).matchAll(/bun-version: "(.+)"/g)].map((match) => [name, match[1]]),
+    );
+    expect(versions.length).toBeGreaterThanOrEqual(workflows.length);
+    expect(versions.filter(([, version]) => version !== pinned)).toEqual([]);
+  });
+});
 
 describe("Refract Monorepo App Consolidation Contract (TDD Harness)", () => {
   it("contains apps/docs and apps/ui in the monorepo root", () => {

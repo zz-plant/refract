@@ -19,7 +19,11 @@ type Deps = Record<string, string>;
 const REPO = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
 function ws(dir: string, index: number, name: string, version: string, extra: Record<string, unknown> = {}) {
-  return { dir, index, manifest: { name, version, ...extra } as { name: string; version: string; dependencies?: Deps } };
+  return {
+    dir,
+    index,
+    manifest: { name, version, ...extra } as { name: string; version: string; dependencies?: Deps },
+  };
 }
 
 /** The shape this repo had when cli 0.5.7 went out: a range pinned to an older minor. */
@@ -67,7 +71,11 @@ describe("compareVersions", () => {
 describe("checkManifests", () => {
   it("flags the range that shipped a CLI that could not start", () => {
     const findings = checkManifests(
-      tree({ "@refract-org/analyzers": "^0.3.0", "@refract-org/evidence-graph": "^0.5.0", "@refract-org/mcp": "^0.1.0" }),
+      tree({
+        "@refract-org/analyzers": "^0.3.0",
+        "@refract-org/evidence-graph": "^0.5.0",
+        "@refract-org/mcp": "^0.1.0",
+      }),
     );
     expect(findings).toHaveLength(1);
     expect(findings[0].pkg).toBe("@refract-org/cli");
@@ -104,9 +112,9 @@ describe("checkManifests", () => {
 
 describe("publishOrder", () => {
   it("puts every package after its dependencies and leaves private ones out", () => {
-    const order = publishOrder(
-      tree({ "@refract-org/analyzers": "^0.5.0", "@refract-org/mcp": "^0.1.0" }),
-    ).map((w) => w.manifest.name);
+    const order = publishOrder(tree({ "@refract-org/analyzers": "^0.5.0", "@refract-org/mcp": "^0.1.0" })).map(
+      (w) => w.manifest.name,
+    );
     expect(order).toEqual([
       "@refract-org/evidence-graph",
       "@refract-org/analyzers",
@@ -169,7 +177,9 @@ describe("checkDocVersionPins", () => {
     const root = mkdtempSync(join(tmpdir(), "check-release-test-"));
     try {
       writeFileSync(join(root, "quickstart.md"), "npm install -g @refract-org/cli@0.6.1\nnpx @refract-org/cli@0.9.1\n");
-      expect(checkDocVersionPins(cli, root, pins)).toEqual([{ pkg: "quickstart.md", message: "names CLI 0.6.1, cli is 0.9.1" }]);
+      expect(checkDocVersionPins(cli, root, pins)).toEqual([
+        { pkg: "quickstart.md", message: "names CLI 0.6.1, cli is 0.9.1" },
+      ]);
 
       writeFileSync(join(root, "quickstart.md"), "npm install -g @refract-org/cli@0.9.1\nnpx @refract-org/cli@0.9.1\n");
       expect(checkDocVersionPins(cli, root, pins)).toEqual([]);
@@ -183,7 +193,9 @@ describe("checkDocVersionPins", () => {
     try {
       writeFileSync(join(root, "quickstart.md"), "npm install -g the-cli\n");
       expect(checkDocVersionPins(cli, root, pins)[0].message).toContain("nothing matches");
-      expect(checkDocVersionPins(cli, root, [{ path: "missing.md", pattern: pins[0].pattern }])[0].message).toContain("nothing matches");
+      expect(checkDocVersionPins(cli, root, [{ path: "missing.md", pattern: pins[0].pattern }])[0].message).toContain(
+        "nothing matches",
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

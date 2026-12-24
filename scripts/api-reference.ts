@@ -129,7 +129,10 @@ const DECLARATION =
   /^export\s+(?:declare\s+)?(?:abstract\s+)?(function|class|const|let|var|interface|type|enum)\s+([A-Za-z_$][\w$]*)/;
 
 /** The exports of an entry point, each traced to its declaration. */
-export function collect(entryFile: string, read: (file: string) => string = (f) => readFileSync(f, "utf8")): ApiEntry[] {
+export function collect(
+  entryFile: string,
+  read: (file: string) => string = (f) => readFileSync(f, "utf8"),
+): ApiEntry[] {
   const entries = new Map<string, ApiEntry>();
   const cache = new Map<string, ReturnType<typeof statements>>();
   const parsed = (file: string) => {

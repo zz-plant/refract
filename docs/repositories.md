@@ -8,7 +8,7 @@ adapter provide optional ways to consume its output.
 
 | Location | Owns | Consumes | Checks |
 |---|---|---|---|
-| `refract` (`packages/`, `docs/`) | Event schemas, analyzers, ingestion, CLI, explorer, review state, captured examples | Source revision histories | `ci.yml`: `bun run ci` and `bun run check:examples` |
+| `refract` (`packages/`, `docs/`) | Event schemas, analyzers, ingestion, CLI, explorer, review state, captured examples | Source revision histories | `ci.yml`: `bun run ci` |
 | `refract` `apps/docs/` | Public site, navigation, tutorials | Documented CLI and schema contracts | `docs-site.yml`: `bun run lint`, `bun run test`, `bun run build` |
 | `refract` `apps/ui/` | Browser-only file viewer | NDJSON events; event types imported from `@refract-org/evidence-graph` | `viewer.yml`: `bun run lint`, `bun run test` (with the engine contract), `bun run build` |
 | `refract` `clients/python/` | Python subprocess adapter and notebook integrations | CLI flags and NDJSON output | `python.yml`: wheel build and install, `pytest` against the CLI built from the same commit, Python 3.10 and 3.12 |
@@ -35,7 +35,7 @@ those canonical guides to update the site. Distinguish published CLI behavior
 from source-build features on every entry page.
 
 Keep sample revisions and their computed output together in the core. Regenerate
-with the capture scripts; `bun run check:examples` checks that saved output still
+with `bun run capture:examples`; `bun run check:examples` checks that saved output still
 matches the implementation without fetching live histories. Viewer screenshots
 remain viewer assets; a screenshot is not an event fixture.
 

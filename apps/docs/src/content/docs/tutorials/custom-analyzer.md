@@ -190,8 +190,9 @@ refract eval --page "Wikipedia:Redirect"
 bun run ci
 ```
 
-This runs the build, `biome ci`, the typecheck, `check:boundaries`, the tests and
-the release check (`check:release -- --pack`). All must pass. If your analyzer
+This runs every check GitHub runs on a pull request: the build, type checks,
+linting, the API reference, `check:boundaries`, the captured examples, the tests
+and the release check. All must pass. If your analyzer
 introduces exports that cross package boundaries incorrectly, `check:boundaries`
 will catch it.
 

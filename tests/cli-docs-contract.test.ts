@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { TOOLS } from "@refract-org/mcp";
-import type { Command } from "commander";
 import { describe, expect, it } from "vitest";
 import { program } from "../packages/cli/src/index.js";
 
@@ -31,6 +30,7 @@ function firstCells(section: string): string[] {
   return [...section.matchAll(/^\| (.+?) \|/gm)].map((match) => match[1]);
 }
 
+type Command = typeof program;
 const commands = program.commands as readonly Command[];
 const longFlags = (command: Command) => command.options.flatMap((option) => (option.long ? [option.long] : []));
 
