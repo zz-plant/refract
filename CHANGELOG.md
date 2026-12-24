@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+Publishes `@refract-org/analyzers` 0.10.3 and `@refract-org/mcp` 0.1.14 (for the new ranges) with the CLI.
+
+### Security
+- **Text written to be slow no longer stalls the page readers** (`@refract-org/analyzers`). Ten thousand characters of unclosed links, such as "[[|" over and over, held `stripWikitext` and everything built on it for about 15 seconds, `refract analyze` included, and each doubling took eight times as long. A closing template with 4,000 spaces in it did the same to `closingBox`, and unclosed external links to `closingExcerpt`. The code did nothing else meanwhile, and anyone who can edit a wiki page can put such text on it. These now read the text once. So do unclosed `<ref` tags, templates nested thousands deep and very long numbers, which took time with the square of their length. What they return is unchanged. Upgrade if you read pages you don't control. `closingBox` was reported by F1Security Team HLML (@HLMLSAMDO).
+
 ## 0.14.0 (2026-12-16)
 
 Publishes `@refract-org/ingestion` 0.9.0 and `@refract-org/mcp` 0.1.13 (for the new range) with the CLI; analyzers, evidence-graph and eval are unchanged. Ingestion moves a minor version because it adds exports; on 0.x, a `^0.8.0` range does not take 0.9.0, so a pinned or caret consumer moves its range to reach it.
