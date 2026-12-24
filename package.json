@@ -53,6 +53,7 @@
     "capture:examples": "bun scripts/capture-onboarding.ts && bun scripts/capture-review.ts && bun scripts/capture-wiki-examples.ts",
     "check:examples": "bun scripts/capture-onboarding.ts --check && bun scripts/capture-review.ts --check && bun scripts/capture-wiki-examples.ts --check",
     "check:release": "bun scripts/check-release.ts",
+    "test:live": "REFRACT_TEST_LIVE=1 vitest run packages/ingestion",
     "clean": "rm -rf packages/*/dist",
     "postinstall": "mkdir -p node_modules/@refract-org && for pkg in packages/*/; do name=$(basename $pkg); ln -sfn ../../packages/$name node_modules/@refract-org/$name 2>/dev/null; done",
     "prepare": "husky",

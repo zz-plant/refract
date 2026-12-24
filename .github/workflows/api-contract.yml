@@ -1,21 +1,37 @@
 # The MediaWiki API contract tests, run where there is a network.
 #
-# Eleven tests check that the client still parses what Wikipedia actually
+# These tests check that the client still parses what Wikipedia actually
 # returns. They are skipped by default (see tests/support/live.ts), because a
 # 403 from a sandboxed egress proxy is not a fact about this code and a fixture
 # cannot stand in for them: the assertions would confirm only that the fixture
 # matches itself.
 #
-# Skipping them in the PR gate and nowhere running them would retire them. So
-# they run here instead, on a schedule and on demand — off the pull-request
-# path, so a Wikipedia outage cannot redden an unrelated PR, and loudly enough
-# that a change to MediaWiki's response shape is still caught.
+# They run daily, on demand, and on a pull request that changes the code they
+# test, for a contributor whose own machine cannot reach Wikipedia. Other pull
+# requests don't run them, so a Wikipedia outage cannot redden an unrelated one.
+#
+# A pull request runs its author's code here, so the job must stay on
+# `pull_request` (never `pull_request_target`), with a read-only token that is
+# not left in the checkout, and no secrets.
 name: API contract
 
 on:
   schedule:
     - cron: "30 6 * * *"
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - packages/ingestion/src/**
+      - tests/support/live.ts
+      - .github/workflows/api-contract.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   live:
@@ -23,13 +39,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.3.14"
 
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - name: run the suite with the live gate open
-        env:
-          REFRACT_TEST_LIVE: "1"
-        run: bun run test
+      - name: Test the client against Wikipedia
+        run: bun run test:live

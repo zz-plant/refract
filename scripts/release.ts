@@ -1,9 +1,9 @@
 /**
- * Release helper — bumps version, generates changelog from conventional commits,
+ * Release helper — bumps version, writes the changelog section from the files in changelog/,
  * and commits. Run: bun scripts/release.ts <major|minor|patch>
  *
  * Reads the current version from the root package.json, bumps it according to the
- * specified level, writes the changelog entry, and commits.
+ * specified level, moves the files in changelog/ into CHANGELOG.md, and commits.
  *
  * The CLI ships as the project version, so the bump is written to every place that
  * carries it: the root package.json, packages/cli/package.json, the constant the CLI
@@ -20,8 +20,9 @@
  * here and pushed from a branch would release code before it was merged.
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { $ } from "bun";
+import { addRelease, parseEntry, waitingFiles } from "./changelog.js";
 import { DOC_VERSION_PINS } from "./check-release.js";
 
 const level = process.argv[2];
@@ -41,48 +42,16 @@ const next = {
 
 const date = new Date().toISOString().slice(0, 10);
 
-const tags = await $`git tag --sort=-creatordate`.text();
-const lastTag = tags.split("\n")[0]?.trim();
-const range = lastTag ? `${lastTag}..HEAD` : "HEAD";
-
-const log = await $`git log ${range} --pretty=format:"%s"`.text();
-const commits = log
-  .split("\n")
-  .filter(Boolean)
-  .filter((c) => !c.startsWith("Merge"));
-
-function categorize(prefix: string): string[] {
-  return commits.filter((c) => c.startsWith(prefix)).map((c) => `- ${c.slice(prefix.length).trim()}`);
-}
-
-const sections: Record<string, string[]> = {
-  Added: categorize("feat:"),
-  Fixed: categorize("fix:"),
-  Changed: categorize("refactor:"),
-};
-const other = [...categorize("chore:"), ...categorize("docs:"), ...categorize("test:")];
-
-const entry = [
-  `## ${next} (${date})`,
-  "",
-  ...Object.entries(sections)
-    .filter(([, items]) => items.length > 0)
-    .flatMap(([label, items]) => [`### ${label}`, "", ...items, ""]),
-  ...(other.length > 0 ? [`### Other`, "", ...other, ""] : []),
-].join("\n");
-
+// What changed comes from the files in changelog/, written with each pull request.
+const changes = waitingFiles(".");
 const changelog = readFileSync("CHANGELOG.md", "utf-8");
-// A hand-written "## Unreleased" section is the entry: it is renamed to the
-// version rather than buried under a list generated from commit subjects.
-const unreleased = /^## Unreleased[^\n]*$/m;
-const insertionPoint = changelog.indexOf("## ");
-const newChangelog = unreleased.test(changelog)
-  ? changelog.replace(unreleased, `## ${next} (${date})`)
-  : insertionPoint >= 0
-    ? changelog.slice(0, insertionPoint) + entry + "\n" + changelog.slice(insertionPoint)
-    : changelog + "\n" + entry;
-
-writeFileSync("CHANGELOG.md", newChangelog);
+if (changes.length === 0 && !/^## Unreleased/m.test(changelog)) {
+  console.error("Nothing in changelog/ says what this release changes. changelog/README.md shows how to add it.");
+  process.exit(1);
+}
+const entries = changes.map((path) => parseEntry(path, readFileSync(path, "utf-8")));
+writeFileSync("CHANGELOG.md", addRelease(changelog, next, date, entries));
+for (const path of changes) rmSync(path);
 
 pkg.version = next;
 writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
@@ -121,7 +90,7 @@ await $`bun run build`;
 await $`bun scripts/capture-review.ts`;
 
 const tag = `v${next}`;
-await $`git add package.json CHANGELOG.md packages/cli/package.json packages/cli/src/version.ts server.json .well-known/mcp/server-card.json docs/examples/review.md docs/examples/review.json docs/examples/review-citations.md ${docPaths}`;
+await $`git add package.json CHANGELOG.md changelog packages/cli/package.json packages/cli/src/version.ts server.json .well-known/mcp/server-card.json docs/examples/review.md docs/examples/review.json docs/examples/review-citations.md ${docPaths}`;
 await $`git commit -m "chore: release ${tag}"`;
 
 console.log(`\nCommitted ${tag}. Merging this commit to main releases it: publish.yml tags`);
