@@ -426,15 +426,16 @@ export function detectEditorialSignals(
   // earlier revision's (restoredRevisionId), or both; one event either way,
   // with a fact for each basis that held.
   if (isRevRevert || restoredRevisionId !== undefined) {
+    const redactedComment = !isBrief || isRevRevert ? redactEditorIdentity(after.comment) : "";
     events.push({
       eventType: "revert_detected",
       fromRevisionId: before.revId,
       toRevisionId: after.revId,
       section: "",
       before: "",
-      after: isBrief ? "" : redactEditorIdentity(after.comment),
+      after: isBrief ? "" : redactedComment,
       deterministicFacts: [
-        ...(isRevRevert ? [{ fact: "revert_detected", detail: redactEditorIdentity(after.comment) }] : []),
+        ...(isRevRevert ? [{ fact: "revert_detected", detail: redactedComment }] : []),
         ...(restoredRevisionId !== undefined
           ? [{ fact: "identity_revert", detail: `restores=${restoredRevisionId}` }]
           : []),
@@ -446,30 +447,31 @@ export function detectEditorialSignals(
     });
   }
 
-  const fromTs = new Date(before.timestamp).getTime();
-  const toTs = new Date(after.timestamp).getTime();
-  const protectionLogsInRange = protectionLogs.filter((l) => {
-    const ts = new Date(l.timestamp).getTime();
-    return ts > fromTs && ts <= toTs;
-  });
-  for (const log of protectionLogsInRange) {
-    events.push({
-      eventType: "protection_changed",
-      fromRevisionId: before.revId,
-      toRevisionId: after.revId,
-      section: "",
-      before: "",
-      after: log.action,
-      deterministicFacts: [
-        { fact: "protection_log_event", detail: `action=${log.action} logId=${log.logId}` },
-        ...(log.level ? [{ fact: "protection_level", detail: `level=${log.level}` }] : []),
-        ...(log.reasonCategory ? [{ fact: "protection_reason", detail: `category=${log.reasonCategory}` }] : []),
-        ...(log.comment ? [{ fact: "protection_summary", detail: redactEditorIdentity(log.comment) }] : []),
-        ...extraFacts,
-      ],
-      layer: "policy_coded",
-      timestamp: log.timestamp,
-    });
+  if (protectionLogs.length > 0) {
+    const fromTs = new Date(before.timestamp).getTime();
+    const toTs = new Date(after.timestamp).getTime();
+    for (let i = 0; i < protectionLogs.length; i++) {
+      const log = protectionLogs[i];
+      const ts = new Date(log.timestamp).getTime();
+      if (ts <= fromTs || ts > toTs) continue;
+      events.push({
+        eventType: "protection_changed",
+        fromRevisionId: before.revId,
+        toRevisionId: after.revId,
+        section: "",
+        before: "",
+        after: log.action,
+        deterministicFacts: [
+          { fact: "protection_log_event", detail: `action=${log.action} logId=${log.logId}` },
+          ...(log.level ? [{ fact: "protection_level", detail: `level=${log.level}` }] : []),
+          ...(log.reasonCategory ? [{ fact: "protection_reason", detail: `category=${log.reasonCategory}` }] : []),
+          ...(log.comment ? [{ fact: "protection_summary", detail: redactEditorIdentity(log.comment) }] : []),
+          ...extraFacts,
+        ],
+        layer: "policy_coded",
+        timestamp: log.timestamp,
+      });
+    }
   }
 
   return events;
@@ -787,6 +789,26 @@ export function createRevisionEventStepper(options: RevisionStreamOptions = {}):
   const isForensic = options.depth === "forensic";
   const similarityThreshold = options.similarityThreshold ?? 0.8;
   const protectionLogs = options.protectionLogs ?? [];
+  const timedProtectionLogs =
+    protectionLogs.length > 0
+      ? protectionLogs.map((log) => ({ log, ts: new Date(log.timestamp).getTime() })).sort((a, b) => a.ts - b.ts)
+      : [];
+
+  const protectionLogsInRange = (fromTs: number, toTs: number): ProtectionLogRecord[] => {
+    if (timedProtectionLogs.length === 0) return [];
+    let lo = 0;
+    let hi = timedProtectionLogs.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (timedProtectionLogs[mid].ts <= fromTs) lo = mid + 1;
+      else hi = mid;
+    }
+    const matched: ProtectionLogRecord[] = [];
+    for (let i = lo; i < timedProtectionLogs.length && timedProtectionLogs[i].ts <= toTs; i++) {
+      matched.push(timedProtectionLogs[i].log);
+    }
+    return matched;
+  };
 
   const cp = options.checkpoint;
   const allSeenSentences = new Set<string>(cp?.seenSentenceHashes ?? []);
@@ -893,7 +915,9 @@ export function createRevisionEventStepper(options: RevisionStreamOptions = {}):
           afterParsed,
           isBrief,
           pairExtraFacts,
-          protectionLogs,
+          timedProtectionLogs.length > 0
+            ? protectionLogsInRange(new Date(before.timestamp).getTime(), new Date(after.timestamp).getTime())
+            : protectionLogs,
           options.revertPatterns,
           restoredRevisionId,
         ),

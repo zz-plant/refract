@@ -48,11 +48,12 @@ export function buildRevisionHiddenEvents(
   const given = new Map(revisions.map((r) => [r.revId, r]));
   const oldest = revisions.reduce((min, r) => Math.min(min, r.revId), Number.POSITIVE_INFINITY);
   const since = options.loggedSince === undefined ? Number.POSITIVE_INFINITY : Date.parse(options.loggedSince);
-  const entries = [...log].sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp) || a.logId - b.logId);
+  const entriesWithTs = log.map((entry) => ({ entry, ts: Date.parse(entry.timestamp) }));
+  entriesWithTs.sort((a, b) => a.ts - b.ts || a.entry.logId - b.entry.logId);
 
   // What the log leaves hidden on each revision, for one that was not itself read.
   const logged = new Map<number, readonly HiddenField[]>();
-  for (const entry of entries) for (const id of entry.revisionIds) logged.set(id, entry.after);
+  for (const { entry } of entriesWithTs) for (const id of entry.revisionIds) logged.set(id, entry.after);
 
   const events: EvidenceEvent[] = [];
 
@@ -81,17 +82,19 @@ export function buildRevisionHiddenEvents(
     };
   };
 
-  for (const entry of entries) {
+  for (const { entry, ts } of entriesWithTs) {
     const fields = FIELDS.filter((f) => entry.after.includes(f) && !entry.before.includes(f));
     if (fields.length === 0) continue;
+    const isRecentEnough = ts >= since;
+    let cachedReason: string | undefined;
     for (const id of entry.revisionIds) {
       const isGiven = given.has(id);
-      if (!isGiven && !(id < oldest && Date.parse(entry.timestamp) >= since)) continue;
-      const reason = entry.reason === undefined ? "unknown" : redactEditorIdentity(entry.reason) || "none given";
+      if (!isGiven && !(id < oldest && isRecentEnough)) continue;
+      cachedReason ??= entry.reason === undefined ? "unknown" : redactEditorIdentity(entry.reason) || "none given";
       events.push(
         hiding(id, fields, entry.timestamp, [
           { fact: "hiding_date", detail: entry.timestamp },
-          { fact: "hiding_reason", detail: reason },
+          { fact: "hiding_reason", detail: cachedReason },
           { fact: "hiding_log_event", detail: `logId=${entry.logId}` },
         ]),
       );
