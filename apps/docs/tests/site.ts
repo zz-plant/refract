@@ -36,7 +36,11 @@ export function renderedPathForSlug(slug: string): string {
 		: join(DIST_DIR, slug, "index.html");
 }
 
-// Every page the site publishes: one per docs source, plus the core guides.
+// Pages built from data rather than Markdown: in the sitemap, not in llms-full.txt.
+export const DATA_PAGES = ["this-week"];
+
+// Every page the site publishes from Markdown: one per docs source, plus the
+// core guides.
 export async function pageSlugs(): Promise<string[]> {
 	const docs = (await findMarkdownFiles()).map(slugForDoc);
 	return [...docs, ...Object.keys(CORE_GUIDES)].sort();

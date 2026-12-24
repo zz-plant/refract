@@ -12,6 +12,7 @@ on:
     paths:
       - apps/docs/**
       - docs/**
+      - scripts/weekly-changes.ts
       # The site's logo is the brand mark itself.
       - assets/brand/**
       # The site builds the viewer into viewer/ (apps/docs/viewer.mjs). Its

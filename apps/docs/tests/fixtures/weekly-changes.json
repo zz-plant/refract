@@ -1,0 +1,91 @@
+{
+	"builtAt": "2026-03-20T12:00:00.000Z",
+	"from": "2026-03-12T12:00:00.000Z",
+	"to": "2026-03-19T12:00:00.000Z",
+	"license": {
+		"name": "CC BY-SA 4.0",
+		"url": "https://creativecommons.org/licenses/by-sa/4.0/"
+	},
+	"pages": [
+		{
+			"title": "Rivergate",
+			"url": "https://en.wikipedia.org/w/index.php?title=Rivergate",
+			"historyUrl": "https://en.wikipedia.org/w/index.php?title=Rivergate&action=history",
+			"status": "read",
+			"compareUrl": "https://en.wikipedia.org/w/index.php?oldid=100&diff=102",
+			"livingPerson": false,
+			"edits": 14,
+			"undone": 3,
+			"hidden": 1,
+			"reworded": [
+				{
+					"section": "Transport",
+					"oldWordingShown": true,
+					"parts": [
+						{ "op": "same", "text": "The bridge carries about" },
+						{ "op": "del", "text": " four" },
+						{ "op": "add", "text": " six" },
+						{ "op": "same", "text": " thousand vehicles a day." }
+					]
+				}
+			],
+			"added": [
+				{
+					"section": "Introduction",
+					"text": "A covered market is held <b>every</b> Saturday."
+				}
+			],
+			"notQuoted": 2,
+			"removed": 1,
+			"sources": { "added": 2, "removed": 1, "addedDomains": ["news.example"] }
+		},
+		{
+			"title": "Mayor of Rivergate",
+			"url": "https://en.wikipedia.org/w/index.php?title=Mayor+of+Rivergate",
+			"historyUrl": "https://en.wikipedia.org/w/index.php?title=Mayor+of+Rivergate&action=history",
+			"status": "read",
+			"compareUrl": "https://en.wikipedia.org/w/index.php?oldid=200&diff=201",
+			"livingPerson": true,
+			"edits": 1,
+			"undone": 0,
+			"hidden": 0,
+			"reworded": [
+				{
+					"section": "Career",
+					"oldWordingShown": false,
+					"parts": [
+						{ "op": "same", "text": "The mayor has served" },
+						{ "op": "add", "text": " two" },
+						{ "op": "same", "text": " terms." }
+					]
+				}
+			],
+			"added": [],
+			"notQuoted": 0,
+			"removed": 0,
+			"sources": { "added": 0, "removed": 0, "addedDomains": [] }
+		},
+		{
+			"title": "Rivergate Library",
+			"url": "https://en.wikipedia.org/w/index.php?title=Rivergate+Library",
+			"historyUrl": "https://en.wikipedia.org/w/index.php?title=Rivergate+Library&action=history",
+			"status": "read",
+			"compareUrl": "https://en.wikipedia.org/w/index.php?oldid=300&diff=300",
+			"livingPerson": false,
+			"edits": 0,
+			"undone": 0,
+			"hidden": 0,
+			"reworded": [],
+			"added": [],
+			"notQuoted": 0,
+			"removed": 0,
+			"sources": { "added": 0, "removed": 0, "addedDomains": [] }
+		},
+		{
+			"title": "Rivergate Bridge",
+			"url": "https://en.wikipedia.org/w/index.php?title=Rivergate+Bridge",
+			"historyUrl": "https://en.wikipedia.org/w/index.php?title=Rivergate+Bridge&action=history",
+			"status": "unread"
+		}
+	]
+}

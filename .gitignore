@@ -17,3 +17,6 @@ opencode.json
 .agent/
 .claude/
 benchmarks/ground-truth/*.jsonl
+
+# Read from Wikipedia at each site build; never committed (scripts/weekly-changes.ts)
+apps/docs/.data/

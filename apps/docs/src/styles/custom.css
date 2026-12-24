@@ -203,3 +203,60 @@
 		width: min(100%, 26rem);
 	}
 }
+
+/* ── This week on ten Wikipedia pages ── */
+.week-meta,
+.week-quote figcaption,
+.week-quote p {
+	color: var(--sl-color-gray-3);
+	font-size: var(--sl-text-sm);
+}
+
+:root[data-theme="dark"]
+	:is(.week-meta, .week-quote figcaption, .week-quote p) {
+	color: var(--sl-color-gray-2);
+}
+
+.week-page {
+	margin-block-start: 3rem;
+}
+
+.week-quotes {
+	display: grid;
+	gap: 1.25rem;
+	margin-block: 1rem 1.25rem;
+}
+
+/* The grid's gap spaces the quotes, in place of Starlight's prose margins. */
+.sl-markdown-content .week-quotes > * {
+	margin: 0;
+}
+
+.week-quote {
+	border-inline-start: 3px solid var(--sl-color-gray-5);
+	padding-inline-start: 1rem;
+}
+
+.week-quote blockquote {
+	border: 0;
+	margin: 0.25rem 0 0;
+	overflow-wrap: anywhere;
+	padding: 0;
+}
+
+.week-quote p {
+	margin: 0.25rem 0 0;
+}
+
+.week-quote ins {
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-white);
+	text-decoration: underline;
+	text-decoration-color: var(--sl-color-accent);
+	text-underline-offset: 0.2em;
+}
+
+.week-quote del {
+	color: var(--sl-color-gray-3);
+	text-decoration: line-through;
+}

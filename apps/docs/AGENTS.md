@@ -50,6 +50,7 @@ src/content/docs/             # One Markdown page per URL (title + description f
   tutorials/                  # Tutorials
 src/content.config.ts         # docs collection, plus the core guides from ../../docs
 src/pages/[guide].astro       # /review/ and /usage/, from docs/review.md and docs/usage.md
+src/pages/this-week.astro     # /this-week/, a week's changes on ten Wikipedia pages, from .data/weekly-changes.json
 src/pages/*.ts                # social-card.png, core-onboarding.svg, pluto-events.ndjson, sitemap.xml, llms.txt, llms-full.txt
 src/llms.ts                   # Every page's title and Markdown, links made absolute
 src/route-data.ts             # JSON-LD, og:type, escaped titles
@@ -57,6 +58,23 @@ src/styles/custom.css         # Theme tokens and home page cards
 public/                       # Diagrams, screenshots, icons, notebook (served as-is)
 tests/                        # Vitest; tests/build.ts builds the site once first
 ```
+
+## This week on ten Wikipedia pages
+
+`docs-deploy.yml` runs daily. Before the build, `scripts/weekly-changes.ts` at the
+repository root reads the ten benchmark pages from Wikipedia and writes
+`apps/docs/.data/weekly-changes.json`, which is gitignored: never commit it, since
+text Wikipedia hides later would stay in the history. The top of that script says
+what the page quotes and what it leaves out. To see the page with real data:
+
+```bash
+bun run build                      # at the repository root
+bun scripts/weekly-changes.ts      # needs access to en.wikipedia.org
+cd apps/docs && bun run dev
+```
+
+Without that file the page says it has nothing to show. The tests build it from
+`tests/fixtures/weekly-changes.json`, whose pages are made up.
 
 ## Documentation principles
 
