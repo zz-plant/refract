@@ -1,6 +1,6 @@
 # Refract Demo Data
 
-Hand-written demo datasets for [Refract](https://github.com/refract-org/refract), the deterministic observation engine.
+Hand-written demo datasets for [Refract](https://github.com/zz-plant/refract), the deterministic observation engine.
 
 ## What's here
 

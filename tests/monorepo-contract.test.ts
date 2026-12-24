@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -16,6 +17,17 @@ describe("the Bun version", () => {
     );
     expect(versions.length).toBeGreaterThanOrEqual(workflows.length);
     expect(versions.filter(([, version]) => version !== pinned)).toEqual([]);
+  });
+});
+
+describe("the repository's address", () => {
+  it("is zz-plant/refract everywhere but the changelog, which keeps what was true", () => {
+    const files = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8" }).split("\0").filter(Boolean);
+    const old = /(?:github\.com|githubusercontent\.com|shields\.io\/[a-z/]+)\/refract-org\/refract(?![-\w])/;
+    const naming = files.filter(
+      (path) => path !== "CHANGELOG.md" && existsSync(join(ROOT, path)) && old.test(read(path)),
+    );
+    expect(naming).toEqual([]);
   });
 });
 

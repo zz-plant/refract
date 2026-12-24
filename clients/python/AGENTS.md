@@ -1,6 +1,6 @@
 # Agent Instructions for refract-py
 
-Python SDK for [Refract](https://github.com/refract-org/refract) — wraps the Refract CLI via subprocess. Its source is `clients/python` in the Refract monorepo, imported with the history of the former refract-py repository.
+Python SDK for [Refract](https://github.com/zz-plant/refract) — wraps the Refract CLI via subprocess. Its source is `clients/python` in the Refract monorepo, imported with the history of the former refract-py repository.
 
 ## Quick Start
 

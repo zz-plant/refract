@@ -30,4 +30,4 @@ Name the scoped package: the unscoped npm package `refract` is an unrelated proj
 | `review` | Returns a saved report of what changed on pages since their last acknowledged review; a person acknowledges it from the CLI |
 | `classify` | Asks a model to classify one observation boundary; it is the only tool that uses a model |
 
-[MCP setup and parameters](https://zz-plant.github.io/refract/mcp/) · [Repository](https://github.com/refract-org/refract)
+[MCP setup and parameters](https://zz-plant.github.io/refract/mcp/) · [Repository](https://github.com/zz-plant/refract)

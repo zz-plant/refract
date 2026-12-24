@@ -1,6 +1,6 @@
 # Refract UI
 
-A browser viewer for changes exported from [Refract](https://github.com/refract-org/refract).
+A browser viewer for changes exported from [Refract](https://github.com/zz-plant/refract).
 
 Load a JSONL file of Refract events to see them as a timeline with word-level diffs, citation and revert charts, talk page activity, and a list of the fields the events carry. Everything runs in the browser; there is no backend.
 
@@ -13,7 +13,7 @@ The viewer is published at https://zz-plant.github.io/refract/viewer/. Sample da
 The viewer lives in `apps/ui` of the Refract repository:
 
 ```bash
-git clone https://github.com/refract-org/refract.git
+git clone https://github.com/zz-plant/refract.git
 cd refract
 bun install --frozen-lockfile
 cd apps/ui
@@ -60,4 +60,4 @@ reports have different structures. Use the CLI to review and acknowledge a repor
 
 ---
 
-[Refract Engine](https://github.com/refract-org/refract) · [Docs](https://zz-plant.github.io/refract/) · [npm](https://www.npmjs.com/org/refract-org)
+[Refract Engine](https://github.com/zz-plant/refract) · [Docs](https://zz-plant.github.io/refract/) · [npm](https://www.npmjs.com/org/refract-org)

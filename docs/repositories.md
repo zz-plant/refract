@@ -104,7 +104,7 @@ its own package build outside that workspace.
    environment. Verify Python 3.10 and the CI runtime. Document a working install
    target before retiring the current Git-based installation URL.
    *Status:* done. History imported with `git subtree`. The install target is
-   `pip install "git+https://github.com/refract-org/refract.git#subdirectory=clients/python"`;
+   `pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"`;
    the old `refract-py.git` URL still installs its last version. Building the
    wheel showed it held only the `refract` package: `refract_eval` and
    `refract_langchain`, which the docs import, were left out, and are now

@@ -63,7 +63,7 @@ export async function runInit(options: { json?: boolean } = {}): Promise<void> {
   console.log('    refract explore "Bitcoin"');
   console.log("  This starts a local server; Ctrl+C stops it.");
   console.log();
-  console.log("  Walkthrough and recipes: https://github.com/refract-org/refract/blob/main/docs/recipes.md");
+  console.log("  Walkthrough and recipes: https://github.com/zz-plant/refract/blob/main/docs/recipes.md");
   console.log("  Full docs: https://zz-plant.github.io/refract/");
   console.log();
 }

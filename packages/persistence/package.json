@@ -9,12 +9,12 @@
   "types": "./dist/src/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/refract-org/refract.git",
+    "url": "git+https://github.com/zz-plant/refract.git",
     "directory": "packages/persistence"
   },
-  "homepage": "https://github.com/refract-org/refract#readme",
+  "homepage": "https://github.com/zz-plant/refract#readme",
   "bugs": {
-    "url": "https://github.com/refract-org/refract/issues"
+    "url": "https://github.com/zz-plant/refract/issues"
   },
   "files": ["dist", "src"],
   "scripts": {
