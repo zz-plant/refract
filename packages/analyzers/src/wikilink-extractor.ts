@@ -1,6 +1,5 @@
 import type { DeterministicFact, EvidenceEvent } from "@refract-org/evidence-graph";
-
-const WIKILINK_REGEX = /\[\[([^\]]+?)(?:\|([^\]]*))?\]\]/g;
+import { linkTexts } from "./link-scan.js";
 
 const EXCLUDED_PREFIXES = [
   "file:",
@@ -28,12 +27,11 @@ export function extractWikilinks(wikitext: string): string[] {
   if (!wikitext.includes("[[")) return [];
   const links: string[] = [];
   const seen = new Set<string>();
-  WIKILINK_REGEX.lastIndex = 0;
-  let match: RegExpExecArray | null;
 
-  // biome-ignore lint/suspicious/noAssignInExpressions: Standard regex loop pattern
-  while ((match = WIKILINK_REGEX.exec(wikitext)) !== null) {
-    const target = match[1].trim();
+  for (const link of linkTexts(wikitext, /\[\[/, (start, end) => start < end)) {
+    // The target ends at the first | after its first character.
+    const pipe = link.indexOf("|", 1);
+    const target = (pipe === -1 ? link : link.slice(0, pipe)).trim();
     const lowered = target.toLowerCase();
 
     if (lowered.includes(":")) {

@@ -1,5 +1,5 @@
-import type { ActorClass, DiffLine, DiffResult, HiddenField, Revision } from "@refract-org/evidence-graph";
-import { accountAgeAt, classifyListedUser, isIpAddress, type ListedUser, USERS_PER_REQUEST } from "./account-class.js";
+import type { DiffResult, Revision } from "@refract-org/evidence-graph";
+import { accountAgeAt, classifyListedUser, isIpAddress, USERS_PER_REQUEST } from "./account-class.js";
 import {
   type ClientCredentialsGrant,
   defaultClientCredentials,
@@ -7,6 +7,7 @@ import {
   tokenBelongsOn,
   tokenUrlFor,
 } from "./client-credentials.js";
+import { computeFullHistoryTelemetry } from "./history-telemetry.js";
 import type {
   AuthConfig,
   DiffFetcher,
@@ -20,8 +21,43 @@ import type {
   SourceEntity,
   SourceQuery,
 } from "./index.js";
+import {
+  type LongitudinalHistoryOptions,
+  type LongitudinalHistoryResult,
+  selectLongitudinalRevisionsWithExclusions,
+} from "./longitudinal-selection.js";
+import {
+  type CompareResponse,
+  type ExternalLinkUsage,
+  type ExternalLinkUsageResponse,
+  flaggedActorClass,
+  formatTimestamp,
+  hiddenFields,
+  type LanguageLink,
+  type LanguageLinkResponse,
+  type LogEventResponse,
+  parseUnifiedDiff,
+  type RawRevision,
+  type ResolvedTitle,
+  type RevisionAtResult,
+  type RevisionQueryResponse,
+  type SiteInfo,
+  type SiteInfoResponse,
+  type TitleQueryResponse,
+  type UsersQueryResponse,
+} from "./mediawiki-responses.js";
+import {
+  backoffMs,
+  describeFailure,
+  MAX_LAG_WAIT_MS,
+  MediaWikiApiError,
+  RATE_LIMITED_WAIT_MS,
+  RETRYABLE_API_ERRORS,
+  retryAfterMs,
+} from "./mediawiki-retry.js";
 import { protectionExpiry, protectionLevel, protectionReasonCategory } from "./protection-log.js";
 import { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
+import type { RevisionMetadata } from "./revision-metadata.js";
 import { emitRunEvent, hasRunEventListeners, hostOf } from "./run-events.js";
 import { type RawVisibilityLogEntry, type VisibilityLogEvent, visibilityLogEvent } from "./visibility-log.js";
 import {
@@ -34,219 +70,42 @@ import {
   wikimediaConcurrency,
 } from "./wikimedia.js";
 
+// Moved to files of their own, and still exported here for code that imports this file by path.
+export {
+  computeFullHistoryTelemetry,
+  type FullHistoryTelemetry,
+  type MonthlyVelocityBucket,
+  type YearlyPressure,
+  type YearlyPressureInput,
+  yearlyPressure,
+} from "./history-telemetry.js";
+export {
+  type LongitudinalCoverage,
+  type LongitudinalHistoryOptions,
+  type LongitudinalHistoryResult,
+  type SelectLongitudinalOptions,
+  selectLongitudinalRevisions,
+} from "./longitudinal-selection.js";
+export type {
+  ExternalLinkUsage,
+  LanguageLink,
+  ResolvedTitle,
+  RevisionAtResult,
+  SiteInfo,
+} from "./mediawiki-responses.js";
+export { MediaWikiApiError, retryAfterMs } from "./mediawiki-retry.js";
+export { findRevertedStates, type RevertedStateOptions } from "./reverted-states.js";
+export type { RevisionMetadata } from "./revision-metadata.js";
+
 const DEFAULT_API_URL = "https://en.wikipedia.org/w/api.php";
 const MAX_REVISIONS_PER_REQUEST = 500;
 /** The most revision IDs `revids=` takes in one request. */
 const MAX_REVIDS_PER_REQUEST = 50;
 const MAX_ATTEMPTS = 3;
-/** Longest a single Retry-After is honoured. Past this, giving up is better than hanging a run. */
-const MAX_RETRY_WAIT_MS = 60_000;
-/** The wait after a 429 that names none. Wikimedia asks for at least five seconds. */
-const RATE_LIMITED_WAIT_MS = 5000;
-/** The longest one wait for lagged replicas grows to, unless the server's Retry-After asks for more. */
-const MAX_LAG_WAIT_MS = 30_000;
-
-/**
- * Error codes MediaWiki returns in an HTTP 200 body that mean "not now" rather
- * than "not ever": replication lag over the caller's maxlag, a rate limit, or a
- * wiki in read-only maintenance.
- */
-const RETRYABLE_API_ERRORS = new Set(["maxlag", "ratelimited", "readonly"]);
-
-/**
- * An error MediaWiki reported in the response body. The action API answers most
- * failures with HTTP 200 and an `error` object, so a client that only checks the
- * status reads a lag or rate-limit refusal as an empty page and returns whatever
- * it had collected so far as though it were the whole history.
- */
-export class MediaWikiApiError extends Error {
-  readonly code: string;
-  readonly info: string;
-
-  constructor(code: string, info: string, url: string) {
-    super(`MediaWiki API error ${code}: ${info} for ${url}`);
-    this.name = "MediaWikiApiError";
-    this.code = code;
-    this.info = info;
-  }
-}
-
-/**
- * Milliseconds a Retry-After header asks for. It may be delta-seconds or an
- * HTTP-date; the date form used to parse to NaN, which setTimeout treats as 0,
- * so the retry went out immediately and was refused again.
- */
-export function retryAfterMs(header: string | null | undefined, now: number = Date.now()): number | undefined {
-  if (!header) return undefined;
-  const value = header.trim();
-  if (/^\d+$/.test(value)) return Math.min(Number(value) * 1000, MAX_RETRY_WAIT_MS);
-  const at = Date.parse(value);
-  if (Number.isNaN(at)) return undefined;
-  return Math.min(Math.max(0, at - now), MAX_RETRY_WAIT_MS);
-}
-
-function backoffMs(attempt: number): number {
-  return 2 ** attempt * 1000;
-}
-
-function describeFailure(err: unknown): string {
-  if (err instanceof Error) return err.name === "TimeoutError" ? "timed out" : err.message;
-  return String(err);
-}
 
 interface PageInfo {
   pageId: number;
   title: string;
-}
-
-interface RawRevision {
-  revid: number;
-  parentid: number;
-  texthidden?: boolean;
-  timestamp: string;
-  comment: string;
-  commenthidden?: boolean;
-  size: number;
-  minor?: boolean;
-  user?: string;
-  userhidden?: boolean;
-  /** A logged-out edit shown by its IP address. */
-  anon?: boolean;
-  /** An edit by a temporary account. */
-  temp?: boolean;
-  sha1?: string;
-  /** Sent in place of `sha1` when the text is hidden. */
-  sha1hidden?: boolean;
-  slots?: {
-    main?: {
-      content?: string;
-      /** Where `rvslots` puts `texthidden`. */
-      texthidden?: boolean;
-    };
-  };
-}
-
-/** Which parts of a revision the wiki says are hidden, for the parts its request asked about. */
-function hiddenFields(raw: RawRevision): { hidden?: HiddenField[] } {
-  const hidden: HiddenField[] = [];
-  if (raw.texthidden || raw.sha1hidden || raw.slots?.main?.texthidden) hidden.push("text");
-  if (raw.commenthidden) hidden.push("summary");
-  if (raw.userhidden) hidden.push("editor");
-  return hidden.length > 0 ? { hidden } : {};
-}
-
-/** What a revision's own flags say about its account: an IP edit or a temporary account, else nothing. */
-function flaggedActorClass(raw: RawRevision): { actorClass?: ActorClass } {
-  if (raw.userhidden) return {};
-  if (raw.anon) return { actorClass: "ip" };
-  if (raw.temp) return { actorClass: "temporary" };
-  return {};
-}
-
-interface UsersQueryResponse {
-  query?: { users?: ListedUser[] };
-}
-
-interface RevisionQueryResponse {
-  query?: {
-    pages?: Record<
-      string,
-      {
-        pageid: number;
-        title: string;
-        revisions?: RawRevision[];
-        missing?: string;
-      }
-    >;
-  };
-  continue?: {
-    rvcontinue: string;
-  };
-}
-
-interface TitleQueryResponse {
-  query?: {
-    pages?: Array<{ pageid?: number; ns?: number; title: string; missing?: boolean; invalid?: boolean }>;
-  };
-}
-
-/** A page a title resolved to: see `MediaWikiClient.resolveTitle`. */
-export interface ResolvedTitle {
-  pageId: number;
-  /** The page's title after redirects and normalization. */
-  title: string;
-  /** Namespace number: 0 for articles, 1 for their talk pages. */
-  ns: number;
-}
-
-/** See `MediaWikiClient.revisionAt`. */
-export interface RevisionAtResult {
-  /** The last revision made at or before the moment. Null when the page had none yet, or does not exist. */
-  revision: RevisionMetadata | null;
-  /** Up to `around` revisions before `revision`, oldest first. */
-  before: RevisionMetadata[];
-  /** Up to `around` revisions after `revision` (after the moment, when it is null), oldest first. */
-  after: RevisionMetadata[];
-}
-
-interface LogEventResponse {
-  query?: {
-    logevents?: {
-      logid: number;
-      title: string;
-      timestamp: string;
-      comment: string;
-      params?: {
-        target_title: string;
-      };
-    }[];
-  };
-}
-
-/** One page's link to a URL, as `list=exturlusage` reports it. */
-export interface ExternalLinkUsage {
-  pageId: number;
-  namespace: number;
-  title: string;
-  url: string;
-}
-
-interface ExternalLinkUsageResponse {
-  continue?: Record<string, string | number>;
-  query?: { exturlusage?: Array<{ pageid: number; ns: number; title: string; url: string }> };
-}
-
-/** One interlanguage link: the other edition's interwiki prefix, such as "ru", and the page's title there. */
-export interface LanguageLink {
-  lang: string;
-  title: string;
-}
-
-export interface SiteInfo {
-  /** Content language code, such as "ru". */
-  lang: string;
-  /** Database name, such as "ruwiki". */
-  wikiId: string;
-  siteName: string;
-}
-
-interface LanguageLinkResponse {
-  continue?: Record<string, string | number>;
-  query?: { pages?: Array<{ title: string; langlinks?: Array<{ lang: string; title: string }> }> };
-}
-
-interface SiteInfoResponse {
-  query?: { general?: { lang: string; wikiid: string; sitename: string } };
-}
-
-interface CompareResponse {
-  compare?: {
-    fromrevid: number;
-    torevid: number;
-    fromsize: number;
-    tosize: number;
-    "*"?: string;
-  };
 }
 
 /**
@@ -1305,583 +1164,4 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
       },
     };
   }
-}
-
-export interface RevisionMetadata {
-  revId: number;
-  parentId: number;
-  /** The parts of the revision the wiki says are hidden, when any are. */
-  hidden?: HiddenField[];
-  pageId: number;
-  pageTitle: string;
-  timestamp: string;
-  user?: string;
-  comment: string;
-  size: number;
-  minor: boolean;
-  sha1?: string;
-  /** "ip" or "temporary" when the revision says so; see Revision.actorClass. */
-  actorClass?: ActorClass;
-}
-
-export interface MonthlyVelocityBucket {
-  month: string;
-  revisions: number;
-  summaryReverts: number;
-  sha1IdentityReverts: number;
-  distinctActors: number;
-  netBytesDelta: number;
-  maxAbsByteDelta: number;
-}
-
-export interface FullHistoryTelemetry {
-  pageTitle: string;
-  totalRevisions: number;
-  fromRevId?: number;
-  toRevId?: number;
-  fromTimestamp?: string;
-  toTimestamp?: string;
-  distinctActors: number;
-  summaryReverts: number;
-  sha1IdentityReverts: number;
-  topRevertPairs: Array<[string, number]>;
-  topActorsByRevisions: Array<[string, number]>;
-  monthlyVelocity: MonthlyVelocityBucket[];
-}
-
-export interface LongitudinalHistoryOptions extends RevisionOptions, Pick<SelectLongitudinalOptions, "timeCoverage"> {
-  /** Maximum number of full-text revisions to hydrate across the window (default: 120). */
-  maxContentRevisions?: number;
-  /**
-   * Maximum number of metadata rows to scan at 500/request. Default: no limit,
-   * so the whole history in the window is read. With a limit, the rows kept are
-   * the newest (`direction: "older"`, the default) or the oldest (`"newer"`),
-   * and `coverage.truncated` says whether rows were left out.
-   */
-  maxMetadataRevisions?: number;
-  /** Parallel batch concurrency for `revids=` queries (default: 3, Wikimedia's limit). */
-  concurrency?: number;
-  /**
-   * Leave states that a later edit reverted out of the hydrated sample, and
-   * fill their slots with states that survived. See `findRevertedStates`.
-   * `true` (the default) uses its defaults: a 48-hour window, near-restorations
-   * included. An object sets `windowHours` or `nearRestorations`; `false` keeps
-   * every state. Telemetry is computed from the full metadata either way.
-   */
-  excludeRevertedStates?: boolean | RevertedStateOptions;
-}
-
-export interface LongitudinalCoverage {
-  /** Metadata rows read, and the population telemetry was computed over. */
-  metadataRevisions: number;
-  /** Whether the page has revisions in the window that `maxMetadataRevisions` left out. */
-  truncated: boolean;
-  maxMetadataRevisions?: number;
-  /** Which end of the history was kept when truncated. */
-  direction: "older" | "newer";
-  /** Revisions left out of the sample as reverted states. */
-  revertedStatesExcluded: number;
-  /** The reverted-state window, when exclusion was on. */
-  revertedStateWindowHours?: number;
-  /** Whether near-restorations counted as reverts, when exclusion was on. */
-  revertedStateNearRestorations?: boolean;
-}
-
-export interface LongitudinalHistoryResult {
-  metadata: RevisionMetadata[];
-  selectedMetadata: RevisionMetadata[];
-  revisions: Revision[];
-  telemetry: FullHistoryTelemetry;
-  coverage: LongitudinalCoverage;
-}
-
-const SUMMARY_REVERT_REGEX =
-  /\b(?:revert(?:ed|ing)?|undid\s+revision|rvv?|rollback)\b|(?:استرجاع|رجوع|إلغاء\s+تعديل|استعادة\s+النسخة)/i;
-
-/**
- * Compute 100%-coverage telemetry across an arbitrarily large metadata history
- * (thousands of revisions over multiple years) using timestamps, sizes, edit
- * summaries, precomputed SHA-1 content hashes, and run-scoped actor pseudonyms.
- */
-export function computeFullHistoryTelemetry(metadata: readonly RevisionMetadata[]): FullHistoryTelemetry {
-  const sorted = [...metadata].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-  const pageTitle = sorted[0]?.pageTitle ?? "";
-
-  const pseudonyms = new Map<string, string>();
-  let nextActorIdx = 1;
-  for (const m of sorted) {
-    if (m.user && !pseudonyms.has(m.user)) {
-      pseudonyms.set(m.user, `Actor_${nextActorIdx++}`);
-    }
-  }
-
-  const actorRevCounts = new Map<string, number>();
-  const revertPairs = new Map<string, number>();
-  const sha1FirstRev = new Map<string, RevisionMetadata>();
-  const monthlyMap = new Map<
-    string,
-    {
-      revisions: number;
-      summaryReverts: number;
-      sha1IdentityReverts: number;
-      actors: Set<string>;
-      netBytesDelta: number;
-      maxAbsByteDelta: number;
-    }
-  >();
-
-  let summaryReverts = 0;
-  let sha1IdentityReverts = 0;
-
-  for (let i = 0; i < sorted.length; i++) {
-    const cur = sorted[i];
-    const prev = i > 0 ? sorted[i - 1] : undefined;
-    const month = cur.timestamp.slice(0, 7);
-    let bucket = monthlyMap.get(month);
-    if (!bucket) {
-      bucket = {
-        revisions: 0,
-        summaryReverts: 0,
-        sha1IdentityReverts: 0,
-        actors: new Set<string>(),
-        netBytesDelta: 0,
-        maxAbsByteDelta: 0,
-      };
-      monthlyMap.set(month, bucket);
-    }
-
-    bucket.revisions++;
-    const curPseudo = cur.user ? pseudonyms.get(cur.user) : undefined;
-    if (curPseudo) {
-      bucket.actors.add(curPseudo);
-      actorRevCounts.set(curPseudo, (actorRevCounts.get(curPseudo) ?? 0) + 1);
-    }
-
-    if (prev) {
-      const delta = cur.size - prev.size;
-      bucket.netBytesDelta += delta;
-      const absDelta = Math.abs(delta);
-      if (absDelta > bucket.maxAbsByteDelta) {
-        bucket.maxAbsByteDelta = absDelta;
-      }
-    }
-
-    const isSummaryRevert = SUMMARY_REVERT_REGEX.test(cur.comment);
-    let isSha1Revert = false;
-    if (cur.sha1) {
-      const matchedEarlier = sha1FirstRev.get(cur.sha1);
-      if (matchedEarlier && (!prev || prev.sha1 !== cur.sha1)) {
-        isSha1Revert = true;
-      } else if (!matchedEarlier) {
-        sha1FirstRev.set(cur.sha1, cur);
-      }
-    }
-
-    if (isSummaryRevert) {
-      summaryReverts++;
-      bucket.summaryReverts++;
-    }
-    if (isSha1Revert) {
-      sha1IdentityReverts++;
-      bucket.sha1IdentityReverts++;
-    }
-
-    if ((isSummaryRevert || isSha1Revert) && prev) {
-      const prevPseudo = prev.user ? pseudonyms.get(prev.user) : undefined;
-      if (curPseudo && prevPseudo) {
-        const pairKey = `${curPseudo} ↺ ${prevPseudo}`;
-        revertPairs.set(pairKey, (revertPairs.get(pairKey) ?? 0) + 1);
-      }
-    }
-  }
-
-  const monthlyVelocity: MonthlyVelocityBucket[] = [...monthlyMap.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([month, b]) => ({
-      month,
-      revisions: b.revisions,
-      summaryReverts: b.summaryReverts,
-      sha1IdentityReverts: b.sha1IdentityReverts,
-      distinctActors: b.actors.size,
-      netBytesDelta: b.netBytesDelta,
-      maxAbsByteDelta: b.maxAbsByteDelta,
-    }));
-
-  return {
-    pageTitle,
-    totalRevisions: sorted.length,
-    fromRevId: sorted[0]?.revId,
-    toRevId: sorted[sorted.length - 1]?.revId,
-    fromTimestamp: sorted[0]?.timestamp,
-    toTimestamp: sorted[sorted.length - 1]?.timestamp,
-    distinctActors: pseudonyms.size,
-    summaryReverts,
-    sha1IdentityReverts,
-    topRevertPairs: [...revertPairs.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15),
-    topActorsByRevisions: [...actorRevCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15),
-    monthlyVelocity,
-  };
-}
-
-/** One calendar year (UTC) of `yearlyPressure`. */
-export interface YearlyPressure {
-  year: number;
-  /** Revisions of the page made that year. */
-  edits: number;
-  /** Of those, revisions that were reverted states. */
-  revertedEdits: number;
-  /** `revertedEdits / edits`; null in a year without edits. */
-  revertedShare: number | null;
-  /** Talk-page revisions made that year. */
-  talkEdits: number;
-  /** Protection log entries that set or changed protection (`protect` and `modify`; not `unprotect`). */
-  protections: number;
-  /** Of those, entries whose comment names a content dispute (`reasonCategory: "content_dispute"`). */
-  contentDisputeProtections: number;
-}
-
-export interface YearlyPressureInput {
-  /** Timestamps of the talk page's revisions, e.g. from `fetchRevisionMetadata("Talk:…")`. */
-  talkTimestamps: readonly string[];
-  /** The page's protection log, from `fetchProtectionLogs`. */
-  protections: readonly Pick<ProtectionLogEvent, "timestamp" | "action" | "reasonCategory">[];
-  /** Revision IDs of reverted states. Default: `findRevertedStates(metadata)`. */
-  revertedStates?: ReadonlySet<number>;
-}
-
-/**
- * Per calendar year (UTC), from the first year any input touches to the
- * last, with zeros in between: the page's edits and how many were reverted
- * states, talk-page edits, and protections, counting those whose stated reason
- * is a content dispute. These are counts of what the histories record; reading
- * a year as settled or contested is left to the caller. Citation density per
- * year can be added from analyzed revisions with `countCitations` in
- * `@refract-org/analyzers`.
- */
-export function yearlyPressure(metadata: readonly RevisionMetadata[], input: YearlyPressureInput): YearlyPressure[] {
-  const revertedStates = input.revertedStates ?? findRevertedStates(metadata);
-  const protections = input.protections.filter((p) => p.action === "protect" || p.action === "modify");
-  const yearOf = (timestamp: string) => Number(timestamp.slice(0, 4));
-  let first = Number.POSITIVE_INFINITY;
-  let last = Number.NEGATIVE_INFINITY;
-  for (const timestamp of [
-    ...metadata.map((m) => m.timestamp),
-    ...input.talkTimestamps,
-    ...protections.map((p) => p.timestamp),
-  ]) {
-    first = Math.min(first, yearOf(timestamp));
-    last = Math.max(last, yearOf(timestamp));
-  }
-
-  const rows = new Map<number, YearlyPressure>();
-  for (let year = first; year <= last; year++) {
-    rows.set(year, {
-      year,
-      edits: 0,
-      revertedEdits: 0,
-      revertedShare: null,
-      talkEdits: 0,
-      protections: 0,
-      contentDisputeProtections: 0,
-    });
-  }
-  const row = (timestamp: string) => rows.get(yearOf(timestamp)) as YearlyPressure;
-  for (const m of metadata) {
-    const r = row(m.timestamp);
-    r.edits++;
-    if (revertedStates.has(m.revId)) r.revertedEdits++;
-  }
-  for (const timestamp of input.talkTimestamps) row(timestamp).talkEdits++;
-  for (const p of protections) {
-    const r = row(p.timestamp);
-    r.protections++;
-    if (p.reasonCategory === "content_dispute") r.contentDisputeProtections++;
-  }
-  for (const r of rows.values()) r.revertedShare = r.edits > 0 ? r.revertedEdits / r.edits : null;
-  return [...rows.values()];
-}
-
-/**
- * Deterministically select a longitudinal subset of revisions spanning the entire
- * multi-year window `[first, last]`:
- * 1. Anchors the first and last revision of each calendar month. When those
- *    exceed 55% of the budget, it takes that many revisions evenly spaced by
- *    position in the history instead, which crowds the sample into busy years.
- *    `timeCoverage` replaces this step with checkpoints evenly spaced in time.
- * 2. Fills the remaining budget with the highest-signal structural edits (largest
- *    `|Δsize|` transitions and explicit reverts) together with their parent revision
- *    so localized transitions are preserved.
- */
-export function selectLongitudinalRevisions(
-  metadata: readonly RevisionMetadata[],
-  maxRevisions: number = 120,
-  options?: SelectLongitudinalOptions,
-): RevisionMetadata[] {
-  return selectLongitudinalRevisionsWithExclusions(metadata, maxRevisions, options).selected;
-}
-
-export interface SelectLongitudinalOptions {
-  /**
-   * Leave out states a later edit reverted (`findRevertedStates`), with its
-   * defaults for `true` or the options given. Default for this function:
-   * `false`, the selection it has always made; `fetchLongitudinalHistory`
-   * turns it on.
-   */
-  excludeRevertedStates?: boolean | RevertedStateOptions;
-  /**
-   * The share of the budget, from 0 to 1, spent on checkpoints evenly spaced
-   * in time from the first revision to the last: at each, the last revision
-   * made at or before it (the last surviving one, with `excludeRevertedStates`).
-   * The rest goes to the high-signal picks. A quiet stretch whose checkpoints
-   * all land on one revision leaves the spare slots to those picks. Unset, the
-   * month anchors are used instead.
-   */
-  timeCoverage?: number;
-}
-
-export interface RevertedStateOptions {
-  /** How soon after the first reverted state the restoration must come. Default 48. */
-  windowHours?: number;
-  /**
-   * Also count states repaired by hand, which leave no `sha1` match: a size
-   * change of 30% or more from a surviving state, then, within the window, a
-   * revision within 1% of the size before it. Default `true`. See
-   * `findRevertedStates` for what it costs.
-   */
-  nearRestorations?: boolean;
-}
-
-const DEFAULT_REVERTED_STATE_WINDOW_HOURS = 48;
-/** A size change at least this share of the size before it can open a near-restoration. */
-const NEAR_RESTORATION_CHANGE = 0.3;
-/** A later size within this share of the size before the change restores it. */
-const NEAR_RESTORATION_TOLERANCE = 0.01;
-
-/**
- * Revisions whose state a later edit undid by restoring an earlier state.
- *
- * Exact restorations: revisions are read in time order, remembering the last
- * revision with each `sha1`. When revision j has the same `sha1` as an
- * earlier revision k that is not directly before it, j put k's text back, and
- * every revision from k+1 to j−1 is a state that was reverted — provided the
- * first of them, k+1, was made no more than `windowHours` before j. The window
- * is measured from the first reverted edit rather than from k, so a page left
- * alone for a year and then vandalised and reverted within the hour still
- * counts. Revisions without a `sha1` (text suppressed) neither restore nor are
- * matched.
- *
- * Near-restorations (`nearRestorations`, on by default) catch damage repaired
- * by hand, which no `sha1` matches: when revision i changes the size of the
- * revision before it, itself not a reverted state, by 30% or more, and a
- * revision j no more than `windowHours` after i comes back within 1% of that
- * earlier size, i to j−1 are reverted states. Anarchism lost a third of its
- * text on 13 October 2004 and got it back by hand four minutes later, 42 bytes
- * short. The cost is a large edit that really was undone by hand and then
- * redone, whose first appearance counts as reverted, and ordinary edits that
- * happen to end the window within 1% of where a large change began. Over
- * Pluto, Anarchism, Stoicism and Mutualism's 35,957 revisions the rule adds 11
- * states to the 9,063 the exact rule finds, and 2 of the 11 are such edits.
- * `nearRestorations: false` gives the exact rule alone.
- *
- * A number for `options` is the window in hours.
- */
-export function findRevertedStates(
-  metadata: readonly RevisionMetadata[],
-  options: number | RevertedStateOptions = {},
-): Set<number> {
-  const { windowHours = DEFAULT_REVERTED_STATE_WINDOW_HOURS, nearRestorations = true } =
-    typeof options === "number" ? { windowHours: options } : options;
-  const sorted = [...metadata].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-  const times = sorted.map((m) => new Date(m.timestamp).getTime());
-  const windowMs = windowHours * 60 * 60 * 1000;
-  const lastIndexBySha1 = new Map<string, number>();
-  const reverted = new Set<number>();
-  for (let j = 0; j < sorted.length; j++) {
-    const sha1 = sorted[j].sha1;
-    if (!sha1) continue;
-    const k = lastIndexBySha1.get(sha1);
-    if (k !== undefined && j - k >= 2 && times[j] - times[k + 1] <= windowMs) {
-      for (let r = k + 1; r < j; r++) reverted.add(sorted[r].revId);
-    }
-    lastIndexBySha1.set(sha1, j);
-  }
-  if (!nearRestorations) return reverted;
-
-  for (let i = 1; i < sorted.length; i++) {
-    // A change is measured from a state that survived. Measured from a
-    // vandalised one, the revert that repaired it is itself a large change,
-    // and the vandal's next blanking brings the size back.
-    if (reverted.has(sorted[i - 1].revId)) continue;
-    const base = sorted[i - 1].size;
-    if (base <= 0 || Math.abs(sorted[i].size - base) < NEAR_RESTORATION_CHANGE * base) continue;
-    for (let j = i + 1; j < sorted.length && times[j] - times[i] <= windowMs; j++) {
-      if (Math.abs(sorted[j].size - base) <= NEAR_RESTORATION_TOLERANCE * base) {
-        for (let r = i; r < j; r++) reverted.add(sorted[r].revId);
-        break;
-      }
-    }
-  }
-  return reverted;
-}
-
-function selectLongitudinalRevisionsWithExclusions(
-  metadata: readonly RevisionMetadata[],
-  maxRevisions: number,
-  options?: SelectLongitudinalOptions,
-): {
-  selected: RevisionMetadata[];
-  revertedStates: Set<number>;
-  rules?: { windowHours: number; nearRestorations: boolean };
-} {
-  const timeCoverage = options?.timeCoverage;
-  if (timeCoverage !== undefined && !(timeCoverage >= 0 && timeCoverage <= 1)) {
-    throw new RangeError(`timeCoverage must be between 0 and 1, got ${timeCoverage}`);
-  }
-  const exclude = options?.excludeRevertedStates ?? false;
-  if (exclude === false) {
-    return { selected: selectFromSorted(metadata, maxRevisions, { timeCoverage }), revertedStates: new Set() };
-  }
-  const rules = {
-    windowHours: (exclude === true ? undefined : exclude.windowHours) ?? DEFAULT_REVERTED_STATE_WINDOW_HOURS,
-    nearRestorations: (exclude === true ? undefined : exclude.nearRestorations) ?? true,
-  };
-  const revertedStates = findRevertedStates(metadata, rules);
-  // Selection runs over the surviving states only, so size deltas and month
-  // anchors are measured between states readers saw for longer than the window.
-  // A revert then sits next to the state it restored, a zero-size transition.
-  const surviving = metadata.filter((m) => !revertedStates.has(m.revId));
-  return {
-    selected: selectFromSorted(surviving, maxRevisions, { skipUnchanged: true, timeCoverage }),
-    revertedStates,
-    rules,
-  };
-}
-
-function selectFromSorted(
-  metadata: readonly RevisionMetadata[],
-  maxRevisions: number,
-  options: { skipUnchanged?: boolean; timeCoverage?: number } = {},
-): RevisionMetadata[] {
-  const sorted = [...metadata].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-  if (sorted.length <= maxRevisions) return sorted;
-  // Too small a budget for the first and the last: none, or only the latest state.
-  if (maxRevisions < 2) return maxRevisions >= 1 ? sorted.slice(-1) : [];
-
-  const selectedIndices = new Set<number>([0, sorted.length - 1]);
-
-  // Phase 1: anchors across the entire multi-year range, by calendar month or
-  // at moments evenly spaced in time.
-  const anchors =
-    options.timeCoverage === undefined
-      ? monthAnchors(sorted, maxRevisions)
-      : timeCheckpoints(sorted, Math.round(maxRevisions * options.timeCoverage));
-  for (const idx of anchors) selectedIndices.add(idx);
-
-  // Phase 2: High-signal structural transitions (|Δsize| + non-trivial edits) across the full history
-  const scoredTransitions: Array<{ idx: number; score: number }> = [];
-  for (let i = 1; i < sorted.length; i++) {
-    if (selectedIndices.has(i)) continue;
-    const prev = sorted[i - 1];
-    const cur = sorted[i];
-    // Among surviving states, a revert follows the state it restored: the text
-    // did not change, so neither it nor its parent adds a state to the sample.
-    if (options.skipUnchanged && cur.sha1 && cur.sha1 === prev.sha1) continue;
-    const absDelta = Math.abs(cur.size - prev.size);
-    const isRevert = SUMMARY_REVERT_REGEX.test(cur.comment);
-    // Prioritize large structural additions/removals and significant reverts
-    const score = absDelta + (isRevert ? 1500 : 0);
-    scoredTransitions.push({ idx: i, score });
-  }
-  scoredTransitions.sort((a, b) => b.score - a.score);
-
-  for (const { idx } of scoredTransitions) {
-    if (selectedIndices.size >= maxRevisions) break;
-    selectedIndices.add(idx);
-    if (selectedIndices.size < maxRevisions && idx > 0) {
-      selectedIndices.add(idx - 1);
-    }
-  }
-
-  return [...selectedIndices].sort((a, b) => a - b).map((idx) => sorted[idx]);
-}
-
-/**
- * The first and last revision of each calendar month, or, when those exceed
- * 55% of the budget, that many revisions evenly spaced by position.
- */
-function monthAnchors(sorted: readonly RevisionMetadata[], maxRevisions: number): number[] {
-  const monthFirstIdx = new Map<string, number>();
-  const monthLastIdx = new Map<string, number>();
-  for (let i = 0; i < sorted.length; i++) {
-    const m = sorted[i].timestamp.slice(0, 7);
-    if (!monthFirstIdx.has(m)) monthFirstIdx.set(m, i);
-    monthLastIdx.set(m, i);
-  }
-  const monthAnchorBudget = Math.floor(maxRevisions * 0.55);
-  const monthIndices = [...new Set([...monthFirstIdx.values(), ...monthLastIdx.values()])].sort((a, b) => a - b);
-  if (monthIndices.length <= monthAnchorBudget) return monthIndices;
-  return Array.from({ length: monthAnchorBudget }, (_, k) =>
-    Math.round((k / Math.max(1, monthAnchorBudget - 1)) * (sorted.length - 1)),
-  );
-}
-
-/**
- * For `count` moments evenly spaced from the first revision's timestamp to
- * the last's, the index of the last revision made at or before each. Moments
- * in a quiet stretch share an index.
- */
-function timeCheckpoints(sorted: readonly RevisionMetadata[], count: number): number[] {
-  const times = sorted.map((m) => new Date(m.timestamp).getTime());
-  const first = times[0];
-  const last = times[times.length - 1];
-  const indices: number[] = [];
-  let idx = 0;
-  for (let k = 0; k < count; k++) {
-    const moment = count === 1 ? last : first + ((last - first) * k) / (count - 1);
-    while (idx + 1 < times.length && times[idx + 1] <= moment) idx++;
-    indices.push(idx);
-  }
-  return indices;
-}
-
-function formatTimestamp(date: Date): string {
-  const iso = date.toISOString();
-  return `${iso.slice(0, -5)}Z`;
-}
-
-function parseUnifiedDiff(diffText: string): DiffLine[] {
-  const lines: DiffLine[] = [];
-  const textLines = diffText.split("\n");
-
-  let fromLine = 0;
-  let toLine = 0;
-
-  for (const line of textLines) {
-    if (line.startsWith("@@")) {
-      const match = line.match(/@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
-      if (match) {
-        fromLine = parseInt(match[1], 10);
-        toLine = parseInt(match[2], 10);
-      }
-      continue;
-    }
-
-    if (line.startsWith("---") || line.startsWith("+++")) {
-      continue;
-    }
-
-    if (line.startsWith(" ")) {
-      lines.push({ type: "unchanged", content: line.slice(1), lineNumber: toLine });
-      fromLine++;
-      toLine++;
-    } else if (line.startsWith("-")) {
-      lines.push({ type: "removed", content: line.slice(1), lineNumber: fromLine });
-      fromLine++;
-    } else if (line.startsWith("+")) {
-      lines.push({ type: "added", content: line.slice(1), lineNumber: toLine });
-      toLine++;
-    }
-  }
-
-  return lines;
 }
