@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.1 (2026-12-24)
 
 Publishes `@refract-org/analyzers` 0.10.3 and `@refract-org/mcp` 0.1.14 (for the new ranges) with the CLI.
 
