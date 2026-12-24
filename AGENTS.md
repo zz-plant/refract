@@ -19,6 +19,9 @@ bun run ci         # before a pull request: every check GitHub runs
 `mise.toml` has the Bun version GitHub uses. When a check says a page or an example is stale, run
 `bun run fix` and read the diff instead of editing the file by hand.
 
+A change that people who use Refract would notice needs a file in `changelog/`; its README shows the
+form. Don't edit `CHANGELOG.md`, which the release writes.
+
 The pieces, when you want one:
 
 ```bash
