@@ -1,6 +1,6 @@
 ---
 id: INFRA-06
-status: proposed
+status: done
 priority: low
 dependencies: []
 packages: []

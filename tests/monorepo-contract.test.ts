@@ -7,7 +7,7 @@ const ROOT = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf-8");
 
 describe("the Bun version", () => {
-  it("is the same in mise.toml and every workflow that sets one up", () => {
+  it("is the same in mise.toml, the Dockerfile and every workflow that sets one up", () => {
     const pinned = read("mise.toml").match(/^bun = "(.+)"$/m)?.[1];
     const workflows = readdirSync(join(ROOT, ".github/workflows")).filter((name) =>
       read(join(".github/workflows", name)).includes("oven-sh/setup-bun"),
@@ -17,6 +17,7 @@ describe("the Bun version", () => {
     );
     expect(versions.length).toBeGreaterThanOrEqual(workflows.length);
     expect(versions.filter(([, version]) => version !== pinned)).toEqual([]);
+    expect(read("Dockerfile").match(/^FROM oven\/bun:(\S+)$/m)?.[1]).toBe(pinned);
   });
 });
 
