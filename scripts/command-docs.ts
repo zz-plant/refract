@@ -48,8 +48,8 @@ export interface ParameterInfo {
 /** Text for a table cell: a bare | would end it. */
 const cell = (text: string) => text.replaceAll(/(?<!\\)\|/g, "\\|").replaceAll(/\s*\n\s*/g, " ");
 const capitalized = (text: string) => text.replace(/^[a-z]/, (letter) => letter.toUpperCase());
-/** Whether `text` names the flag, and not a longer one that starts the same way. */
-const mentions = (text: string, flag: string) => new RegExp(`${flag}(?![a-z-])`).test(text);
+/** Whether `text` names the flag, and not only a longer one that starts the same way. */
+const mentions = (text: string, flag: string) => (text.match(/--[a-z][a-z0-9-]*/g) ?? []).some((name) => name === flag);
 
 /** A Markdown page as the lines before its first matching heading, then one block per heading. */
 function split(markdown: string, heading: RegExp, end: RegExp): { name?: string; lines: string[] }[] {
