@@ -1,0 +1,2 @@
+### Fixed
+- **Every built-in eval label now records a decision someone can check** (`@refract-org/eval`, #184). Four of the five had no source that supported them and are replaced; the fifth, a page protection, had the wrong date and reason. Each links to a fixed revision of a discussion or to a log entry. The label ids changed, so scores from `refract eval --ground-truth builtin` can't be compared with earlier ones.
