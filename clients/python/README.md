@@ -1,11 +1,11 @@
 # refract-py
 
-Use [Refract](https://github.com/refract-org/refract) from Python. This package runs the Refract CLI for you and gives you the changes as dataclasses or DataFrames.
+Use [Refract](https://github.com/zz-plant/refract) from Python. This package runs the Refract CLI for you and gives you the changes as dataclasses or DataFrames.
 
 ## Install
 
 ```bash
-pip install "git+https://github.com/refract-org/refract.git#subdirectory=clients/python"
+pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
 npm install -g @refract-org/cli@0.14.0
 ```
 
@@ -14,7 +14,7 @@ Python 3.10+ and Node.js 20+ are required. The adapter looks for `refract` on PA
 For pandas, include the optional dependency:
 
 ```bash
-pip install "refract-py[dataframe] @ git+https://github.com/refract-org/refract.git#subdirectory=clients/python"
+pip install "refract-py[dataframe] @ git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
 ```
 
 ## Inspect a bounded history
@@ -51,7 +51,7 @@ events = r.export("Bitcoin", format="ndjson", **bounds)
 The wheel ships two more modules. `refract_langchain` loads events as LangChain documents:
 
 ```bash
-pip install "refract-py[langchain] @ git+https://github.com/refract-org/refract.git#subdirectory=clients/python"
+pip install "refract-py[langchain] @ git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
 ```
 
 ```python

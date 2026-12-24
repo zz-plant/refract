@@ -7,12 +7,12 @@
 	"license": "AGPL-3.0",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/refract-org/refract.git",
+		"url": "git+https://github.com/zz-plant/refract.git",
 		"directory": "apps/ui"
 	},
-	"homepage": "https://github.com/refract-org/refract/tree/main/apps/ui#readme",
+	"homepage": "https://github.com/zz-plant/refract/tree/main/apps/ui#readme",
 	"bugs": {
-		"url": "https://github.com/refract-org/refract/issues"
+		"url": "https://github.com/zz-plant/refract/issues"
 	},
 	"scripts": {
 		"dev": "vite",

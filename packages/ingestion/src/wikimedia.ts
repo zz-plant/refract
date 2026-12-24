@@ -4,7 +4,7 @@ import { ConcurrencyLimit, MinuteBudget } from "./rate-limiter.js";
  * The User-Agent sent when none is given and none has been set with setDefaultUserAgent. Wikimedia
  * asks automated clients to name themselves and a contact; pass your own for your deployment.
  */
-export const DEFAULT_USER_AGENT = "Refract/0.1.0 (https://github.com/refract-org/refract; refract@nextconsensus.com)";
+export const DEFAULT_USER_AGENT = "Refract/0.1.0 (https://github.com/zz-plant/refract; refract@nextconsensus.com)";
 
 let currentUserAgent = DEFAULT_USER_AGENT;
 

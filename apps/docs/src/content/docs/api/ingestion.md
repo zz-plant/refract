@@ -826,7 +826,7 @@ The User-Agent sent when none is given and none has been set with setDefaultUser
 asks automated clients to name themselves and a contact; pass your own for your deployment.
 
 ```ts
-const DEFAULT_USER_AGENT = "Refract/0.1.0 (https://github.com/refract-org/refract; refract@nextconsensus.com)";
+const DEFAULT_USER_AGENT = "Refract/0.1.0 (https://github.com/zz-plant/refract; refract@nextconsensus.com)";
 ```
 
 ### MAXLAG_PATIENCE_MS

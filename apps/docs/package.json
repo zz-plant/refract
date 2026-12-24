@@ -7,12 +7,12 @@
 	"license": "CC-BY-4.0",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/refract-org/refract.git",
+		"url": "git+https://github.com/zz-plant/refract.git",
 		"directory": "apps/docs"
 	},
 	"homepage": "https://zz-plant.github.io/refract/",
 	"bugs": {
-		"url": "https://github.com/refract-org/refract/issues"
+		"url": "https://github.com/zz-plant/refract/issues"
 	},
 	"scripts": {
 		"dev": "astro dev",

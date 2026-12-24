@@ -10,8 +10,8 @@ See how a page's sentences, citations, and structure changed, revision by revisi
 
 [Documentation](https://zz-plant.github.io/refract/) · [CLI reference](https://zz-plant.github.io/refract/cli/) · [Compared to XTools and WikiBlame](https://zz-plant.github.io/refract/compare/)
 
-[![CI](https://github.com/refract-org/refract/actions/workflows/ci.yml/badge.svg)](https://github.com/refract-org/refract/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/github/v/release/refract-org/refract)](https://github.com/refract-org/refract/releases)
+[![CI](https://github.com/zz-plant/refract/actions/workflows/ci.yml/badge.svg)](https://github.com/zz-plant/refract/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/release/zz-plant/refract)](https://github.com/zz-plant/refract/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-0f172a.svg)](./LICENSE)
 
 </div>
@@ -149,7 +149,7 @@ A citation doesn't prove that the source backs up the sentence, and new wording 
 | CLI | You want to look through a page's history, or export it | `refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson` |
 | Libraries | You already fetch revisions, or have your own versioned text | `buildRevisionEvents(revisions, { depth: "detailed" })` |
 | MCP | You want an AI agent to look up page histories | `refract mcp` |
-| Python | You work in Python and want events as dataclasses, DataFrames, or LangChain documents | `pip install "git+https://github.com/refract-org/refract.git#subdirectory=clients/python"` |
+| Python | You work in Python and want events as dataclasses, DataFrames, or LangChain documents | `pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"` |
 | Agent skill | You want your coding agent to pick the right command | `cp -R skills/refract ~/.claude/skills/` |
 | Viewer | You want to browse an exported file in a browser | [Hosted viewer](https://zz-plant.github.io/refract/viewer/); source in [`apps/ui`](./apps/ui) |
 
@@ -158,7 +158,7 @@ A citation doesn't prove that the source backs up the sentence, and new wording 
 ## Development and testing
 
 ```bash
-git clone https://github.com/refract-org/refract.git
+git clone https://github.com/zz-plant/refract.git
 cd refract
 bun install
 bun run ci
@@ -194,7 +194,7 @@ integration without AGPL obligations. See [nextconsensus.com](https://nextconsen
 
 - [Contributing](./CONTRIBUTING.md) — how to get started
 - [Roadmap](./ROADMAP.md) — what is being worked on
-- [Discussions](https://github.com/refract-org/refract/discussions) — questions, ideas
+- [Discussions](https://github.com/zz-plant/refract/discussions) — questions, ideas
 - [Code of Conduct](./.github/CODE_OF_CONDUCT.md)
 - [Security](./.github/SECURITY.md)
 - [Changelog](./CHANGELOG.md)

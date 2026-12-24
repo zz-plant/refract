@@ -2,8 +2,8 @@
   "name": "refract",
   "version": "0.14.0",
   "description": "git log for Wikipedia: typed events for changed sentences, citations, and structure on any page.",
-  "website": "https://github.com/refract-org/refract",
-  "documentation": "https://github.com/refract-org/refract#readme",
+  "website": "https://github.com/zz-plant/refract",
+  "documentation": "https://github.com/zz-plant/refract#readme",
   "transport": "stdio",
   "command": "npx @refract-org/cli mcp",
   "tools": [
@@ -102,7 +102,7 @@
     "tools"
   ],
   "license": "AGPL-3.0",
-  "repository": "https://github.com/refract-org/refract",
+  "repository": "https://github.com/zz-plant/refract",
   "keywords": [
     "wikipedia",
     "mediawiki",

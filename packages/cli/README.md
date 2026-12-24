@@ -68,4 +68,4 @@ refract diff --wiki-a https://starwars.fandom.com/api.php --wiki-b https://memor
 refract eval
 ```
 
-[Refract](https://github.com/refract-org/refract) · [npm](https://www.npmjs.com/package/@refract-org/cli)
+[Refract](https://github.com/zz-plant/refract) · [npm](https://www.npmjs.com/package/@refract-org/cli)

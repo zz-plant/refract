@@ -85,7 +85,7 @@ function formatSlackMessage(deltas: DeltaNotification[]): string {
       elements: [
         {
           type: "mrkdwn",
-          text: `Generated at ${new Date().toISOString()} · <https://github.com/refract-org/refract|Refract>`,
+          text: `Generated at ${new Date().toISOString()} · <https://github.com/zz-plant/refract|Refract>`,
         },
       ],
     },

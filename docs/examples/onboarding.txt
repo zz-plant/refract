@@ -44,6 +44,6 @@
     refract explore "Bitcoin"
   This starts a local server; Ctrl+C stops it.
 
-  Walkthrough and recipes: https://github.com/refract-org/refract/blob/main/docs/recipes.md
+  Walkthrough and recipes: https://github.com/zz-plant/refract/blob/main/docs/recipes.md
   Full docs: https://zz-plant.github.io/refract/
 
