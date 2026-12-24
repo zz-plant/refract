@@ -660,7 +660,17 @@ export function extractCitationIdentifiers(ref: CitationRef): {
   const doiParam = raw.match(/\|\s*(?:doi|معرف\s*الوثيقة\s*الرقمي)\s*=\s*(10\.\d{4,9}\/[^\s|}\]<"]+)/i)?.[1];
   const doiUrl = url.match(/doi\.org\/(10\.\d{4,9}\/[^\s|}\]<"?#]+)/i)?.[1];
   const doiInline = raw.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/)?.[1];
-  const doi = (doiParam ?? doiUrl ?? doiInline)?.toLowerCase().replace(/[.,;]+$/, "");
+  const rawDoi = (doiParam ?? doiUrl ?? doiInline)?.toLowerCase();
+  let doi = rawDoi;
+  if (rawDoi) {
+    let end = rawDoi.length;
+    while (end > 0) {
+      const ch = rawDoi.charCodeAt(end - 1);
+      if (ch === 46 || ch === 44 || ch === 59) end--;
+      else break;
+    }
+    doi = end === rawDoi.length ? rawDoi : rawDoi.slice(0, end);
+  }
 
   const isbnMatch =
     raw.match(/\|\s*(?:isbn|ردمك)\s*=\s*([0-9Xx -]{10,17})/i)?.[1] ??
