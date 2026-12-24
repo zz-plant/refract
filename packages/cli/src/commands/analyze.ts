@@ -1,15 +1,16 @@
 import { readFileSync } from "node:fs";
-import type { RevisionEventDepth } from "@refract-org/analyzers";
+import type { RevisionEventDepth, TalkThread } from "@refract-org/analyzers";
 import {
   annotateEvents,
   buildPageMoveEvents,
   buildRevisionEvents,
   buildRevisionHiddenEvents,
-  buildTalkThreadEvents,
   detectEditClusters,
   detectTalkActivitySpikes,
+  diffTalkThreads,
   mergePageMoves,
   pageMovesFromEditSummaries,
+  parseTalkThreads,
   windowPageMoves,
 } from "@refract-org/analyzers";
 import type {
@@ -292,21 +293,47 @@ export async function runAnalyze(
   // Threads opened, answered or archived by the fetched talk edits made since
   // the first analyzed revision. Earlier talk edits belong to another span.
   const spanStart = new Date(sortedRevs[0].timestamp).getTime();
+  const parsedTalkCache = new Map<number, TalkThread[]>();
+  const getTalkThreads = (rev: Revision): TalkThread[] => {
+    let parsed = parsedTalkCache.get(rev.revId);
+    if (!parsed) {
+      parsed = parseTalkThreads(rev.content, config?.talkParser);
+      parsedTalkCache.set(rev.revId, parsed);
+    }
+    return parsed;
+  };
   for (let i = 1; i < talkRevs.length; i++) {
     const earlier = talkRevs[i - 1];
     const later = talkRevs[i];
     if (new Date(later.timestamp).getTime() < spanStart) continue;
     if (earlier.contentAvailable === false || later.contentAvailable === false) continue;
-    events.push(
-      ...buildTalkThreadEvents(
-        earlier.content,
-        later.content,
-        earlier.revId,
-        later.revId,
-        later.timestamp,
-        config?.talkParser,
-      ),
-    );
+    const changes = diffTalkThreads(getTalkThreads(earlier), getTalkThreads(later));
+    for (const change of changes) {
+      if (change.type === "unchanged") continue;
+      const eventType =
+        change.type === "opened"
+          ? "talk_thread_opened"
+          : change.type === "archived"
+            ? "talk_thread_archived"
+            : "talk_reply_added";
+      events.push({
+        eventType: eventType as EvidenceEvent["eventType"],
+        fromRevisionId: earlier.revId,
+        toRevisionId: later.revId,
+        section: change.thread.heading || "(unknown)",
+        before: "",
+        after: change.thread.heading,
+        deterministicFacts: [
+          {
+            fact: `talk_thread_${change.type}`,
+            detail: `heading="${change.thread.heading}" participants=${change.thread.participants.length} replies=${change.thread.replies.length} resolved=${change.thread.isResolved}`,
+          },
+        ],
+        layer: "observed",
+        timestamp: later.timestamp,
+      });
+    }
+    if (earlier.revId !== later.revId) parsedTalkCache.delete(earlier.revId);
   }
 
   // Days of unusual talk-page activity among the talk edits fetched above,

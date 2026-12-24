@@ -477,12 +477,13 @@ export function buildSourceLineage(revisions: { revId: number; timestamp: string
   function ensureSource(ref: CitationRef, seenAtRevId: number, seenAtTimestamp: string): string {
     const sourceId = buildSourceId(ref);
     if (!sourceMap.has(sourceId)) {
+      const sourceType = classifySourceType(ref);
       sourceMap.set(sourceId, {
         sourceId,
         url: ref.url,
         title: ref.title,
-        sourceType: classifySourceType(ref),
-        authority: classifyAuthority(ref),
+        sourceType,
+        authority: authorityFromSourceType(sourceType, ref),
         firstSeenRevisionId: seenAtRevId,
         firstSeenAt: seenAtTimestamp,
         claimsReferencing: [],
@@ -659,7 +660,17 @@ export function extractCitationIdentifiers(ref: CitationRef): {
   const doiParam = raw.match(/\|\s*(?:doi|معرف\s*الوثيقة\s*الرقمي)\s*=\s*(10\.\d{4,9}\/[^\s|}\]<"]+)/i)?.[1];
   const doiUrl = url.match(/doi\.org\/(10\.\d{4,9}\/[^\s|}\]<"?#]+)/i)?.[1];
   const doiInline = raw.match(/\b(10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+)\b/)?.[1];
-  const doi = (doiParam ?? doiUrl ?? doiInline)?.toLowerCase().replace(/[.,;]+$/, "");
+  const rawDoi = (doiParam ?? doiUrl ?? doiInline)?.toLowerCase();
+  let doi = rawDoi;
+  if (rawDoi) {
+    let end = rawDoi.length;
+    while (end > 0) {
+      const ch = rawDoi.charCodeAt(end - 1);
+      if (ch === 46 || ch === 44 || ch === 59) end--;
+      else break;
+    }
+    doi = end === rawDoi.length ? rawDoi : rawDoi.slice(0, end);
+  }
 
   const isbnMatch =
     raw.match(/\|\s*(?:isbn|ردمك)\s*=\s*([0-9Xx -]{10,17})/i)?.[1] ??
@@ -675,15 +686,13 @@ export function extractCitationIdentifiers(ref: CitationRef): {
   };
 }
 
-/**
- * The kind of source a citation points to (academic, intergovernmental, ngo, government, news or
- * unknown), from its identifiers, citation template and domain.
- */
-export function classifyCitationSource(ref: CitationRef): SourceType {
+function classifyCitationSourceWithIds(
+  ref: CitationRef,
+  ids: { doi?: string; isbn?: string; domain?: string },
+): SourceType {
   const url = ref.url?.toLowerCase() ?? "";
   const raw = ref.raw?.toLowerCase() ?? "";
-  const domain = citationDomain(ref.url) ?? "";
-  const ids = extractCitationIdentifiers(ref);
+  const domain = ids.domain ?? "";
 
   if (
     ids.doi ||
@@ -714,17 +723,19 @@ export function classifyCitationSource(ref: CitationRef): SourceType {
   return "unknown";
 }
 
+/**
+ * The kind of source a citation points to (academic, intergovernmental, ngo, government, news or
+ * unknown), from its identifiers, citation template and domain.
+ */
+export function classifyCitationSource(ref: CitationRef): SourceType {
+  return classifyCitationSourceWithIds(ref, extractCitationIdentifiers(ref));
+}
+
 function classifySourceType(ref: CitationRef): SourceType {
   return classifyCitationSource(ref);
 }
 
-/**
- * A coarse authority band for a citation: high for academic, intergovernmental, government and NGO
- * sources or .edu/.gov/.org links, medium for news or .com/.net, otherwise unrated. A category of
- * the link, not a judgement of the source.
- */
-export function classifyCitationAuthority(ref: CitationRef): SourceAuthority {
-  const sourceType = classifyCitationSource(ref);
+function authorityFromSourceType(sourceType: SourceType, ref: CitationRef): SourceAuthority {
   if (sourceType === "academic" || sourceType === "intergovernmental") return "high";
   if (sourceType === "government" || sourceType === "ngo") return "high";
   if (sourceType === "news") return "medium";
@@ -737,8 +748,13 @@ export function classifyCitationAuthority(ref: CitationRef): SourceAuthority {
   return "unrated";
 }
 
-function classifyAuthority(ref: CitationRef): SourceAuthority {
-  return classifyCitationAuthority(ref);
+/**
+ * A coarse authority band for a citation: high for academic, intergovernmental, government and NGO
+ * sources or .edu/.gov/.org links, medium for news or .com/.net, otherwise unrated. A category of
+ * the link, not a judgement of the source.
+ */
+export function classifyCitationAuthority(ref: CitationRef): SourceAuthority {
+  return authorityFromSourceType(classifyCitationSource(ref), ref);
 }
 
 export interface CitationNetworkAnalysis {
@@ -752,16 +768,6 @@ export interface CitationNetworkAnalysis {
   topSources: Array<{ sourceId: string; url?: string; count: number; sourceType?: SourceType }>;
   sourceConcentrationIndex: number;
   isHighConcentration: boolean;
-}
-
-function extractDomain(url?: string): string {
-  if (!url) return "unknown";
-  try {
-    const parsed = new URL(url);
-    return parsed.hostname.replace(/^www\./, "");
-  } catch {
-    return "unknown";
-  }
 }
 
 /**
@@ -790,7 +796,8 @@ export function analyzeCitationNetwork(citations: CitationRef[]): CitationNetwor
 
   for (const c of citations) {
     const sId = buildSourceId(c);
-    const sType = classifyCitationSource(c);
+    const ids = extractCitationIdentifiers(c);
+    const sType = classifyCitationSourceWithIds(c, ids);
     const existing = sourceCounts.get(sId);
     if (existing) {
       existing.count++;
@@ -798,11 +805,10 @@ export function analyzeCitationNetwork(citations: CitationRef[]): CitationNetwor
       sourceCounts.set(sId, { ref: c, count: 1, sourceType: sType });
     }
 
-    const domain = extractDomain(c.url);
+    const domain = ids.domain ?? "unknown";
     domainDistribution[domain] = (domainDistribution[domain] ?? 0) + 1;
     sourceTypeDistribution[sType] = (sourceTypeDistribution[sType] ?? 0) + 1;
 
-    const ids = extractCitationIdentifiers(c);
     if (ids.doi) dois.add(ids.doi);
     if (ids.isbn) isbns.add(ids.isbn);
   }
