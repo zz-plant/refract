@@ -17,6 +17,9 @@ opencode.json
 .agent/
 .claude/
 benchmarks/ground-truth/*.jsonl
+# Written by scripts/build-benchmark.ts
+benchmarks/*.jsonl
+benchmarks/*.jsonl.partial
 
 # Read from Wikipedia at each site build; never committed (scripts/weekly-changes.ts)
 apps/docs/.data/
