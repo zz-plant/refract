@@ -7,7 +7,8 @@
 3. **Pick a task**: [Good first issues](https://github.com/refract-org/refract/labels/good%20first%20issue) are scoped for new contributors. If none fit, start a [discussion](https://github.com/refract-org/refract/discussions) about what you would like to work on.
 4. **Read the architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) — 5 minutes, saves hours of wrong turns
 5. **Build a custom analyzer**: [Tutorial](https://zz-plant.github.io/refract/tutorials/custom-analyzer/) steps through the full cycle
-6. **Run `bun run ci` before opening a PR**. It is the same command GitHub runs, so a pass here is a pass there. While you work, `bun run check` does the same but runs only the tests your change can break, and `bun run fix` rewrites what a script can: formatting, the API reference and the captured examples.
+6. **Follow the recipe**: [docs/contributor-recipes.md](./docs/contributor-recipes.md) lists every file to change for a new flag, command, MCP tool, analyzer or event type
+7. **Run `bun run ci` before opening a PR**. It is the same command GitHub runs, so a pass here is a pass there. While you work, `bun run check` does the same but runs only the tests your change can break, and `bun run fix` rewrites what a script can: formatting, the API reference and the captured examples.
 
 ### What packages need what
 
