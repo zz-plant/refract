@@ -51,27 +51,20 @@ export function detectTalkActivitySpikes(
     return t >= recentStart && t <= recentEnd;
   });
 
-  const movingAverages: number[] = [];
-  for (let i = maPeriods - 1; i < sortedDays.length; i++) {
-    let sum = 0;
-    for (let j = i - (maPeriods - 1); j <= i; j++) {
-      sum += dailyCounts[sortedDays[j]];
-    }
-    movingAverages.push(sum / maPeriods);
+  let latestSum = 0;
+  for (let j = sortedDays.length - maPeriods; j < sortedDays.length; j++) {
+    latestSum += dailyCounts[sortedDays[j]];
   }
-
-  const latestMA = movingAverages.length > 0 ? movingAverages[movingAverages.length - 1] : 0;
+  const latestMA = latestSum / maPeriods;
   const threshold = Math.max(latestMA * spikeFactor, floorThreshold);
+
+  let articleDailyCounts: Record<string, number> | undefined;
 
   for (const day of recentDays) {
     const count = dailyCounts[day];
     if (count >= threshold) {
-      const nearbyArticleEdits = articleRevisions.filter((r) => {
-        const t = new Date(r.timestamp);
-        const dayStart = new Date(day).getTime();
-        const dayEnd = dayStart + 24 * 60 * 60 * 1000;
-        return t.getTime() >= dayStart && t.getTime() < dayEnd;
-      });
+      articleDailyCounts ??= bucketByDay(articleRevisions);
+      const nearbyArticleEdits = articleDailyCounts[day] ?? 0;
 
       spikes.push({
         eventType: "talk_activity_spike",
@@ -83,7 +76,7 @@ export function detectTalkActivitySpikes(
         deterministicFacts: [
           {
             fact: "talk_activity_spike",
-            detail: `date=${day} talk_edits=${count} moving_average=${latestMA.toFixed(1)} threshold=${threshold.toFixed(1)} nearby_article_edits=${nearbyArticleEdits.length}`,
+            detail: `date=${day} talk_edits=${count} moving_average=${latestMA.toFixed(1)} threshold=${threshold.toFixed(1)} nearby_article_edits=${nearbyArticleEdits}`,
           },
         ],
         layer: "observed",

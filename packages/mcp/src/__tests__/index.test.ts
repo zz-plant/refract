@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CLIENT_OPENING, driveStdioServer } from "../../../../tests/support/mcp-stdio.js";
-import { handleToolCall, type McpServerOptions, runMcpServer } from "../index.js";
+import { handleToolCall, type McpServerOptions, revisionIdParam, runMcpServer } from "../index.js";
 
 // The stdio tests send no tool call, so these handlers are never called.
 const options: McpServerOptions = { analyze: vi.fn(), claim: vi.fn(), exportData: vi.fn(), cron: vi.fn() };
@@ -70,5 +70,34 @@ describe("get_statement_history", () => {
     const result = await handleToolCall("get_statement_history", { statement: "x", page: "Pluto" }, options);
 
     expect(result.content[0].text).toBe("Error: no get_statement_history handler configured");
+  });
+});
+
+describe("revisionIdParam", () => {
+  it("accepts a number or a string of digits", () => {
+    expect(revisionIdParam("analyze", { from: 71593043 }, "from")).toBe(71593043);
+    expect(revisionIdParam("analyze", { from: " 71593043 " }, "from")).toBe(71593043);
+  });
+
+  it("treats a missing, null or empty value as left out", () => {
+    for (const params of [{}, { from: null }, { from: "" }])
+      expect(revisionIdParam("analyze", params, "from")).toBeUndefined();
+  });
+
+  it.each(["12abc", "0", "-5", "1.5", "1e9", 0, -5, 1.5, Number.NaN, true, ["7"]])("refuses %j", (from) => {
+    expect(() => revisionIdParam("analyze", { from }, "from")).toThrow("analyze: from must be a revision ID");
+  });
+
+  it("points a date at since, on a tool that has it", () => {
+    expect(() => revisionIdParam("analyze", { from: "2026-10-01" }, "from")).toThrow(/looks like a date.*use since/);
+    expect(() => revisionIdParam("review", { from: "2026-10-01" }, "from")).toThrow(/looks like a date\.$/);
+  });
+});
+
+describe("analyze", () => {
+  it("passes on the range it was given, and nothing for a bound left out", async () => {
+    const analyze = vi.fn().mockResolvedValue({ events: [], report: {} });
+    await handleToolCall("analyze", { page: "Earth", from: "1000" }, { ...options, analyze });
+    expect(analyze).toHaveBeenCalledWith("Earth", expect.objectContaining({ from: "1000", to: undefined }));
   });
 });

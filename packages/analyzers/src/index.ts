@@ -131,12 +131,32 @@ export {
 } from "./constitutional-drift.js";
 export type { EditClusterOptions } from "./edit-cluster-detector.js";
 export { detectEditClusters } from "./edit-cluster-detector.js";
+export { detectEditorialSignals } from "./editorial-signals.js";
+export { annotateActorCohorts, annotateEvents, buildActorSessionPseudonyms } from "./event-annotations.js";
 export type { HeuristicKind, HeuristicOptions, UserMetadata } from "./heuristic-classifier.js";
 export { classifyHeuristic } from "./heuristic-classifier.js";
-export type { BatchFetcher, LocateChangeOptions, LocatedChange } from "./locate-change.js";
-export { locateChange } from "./locate-change.js";
+export type { RevisionHidingOptions, VisibilityLogRecord } from "./hidden-revisions.js";
+export { buildRevisionHiddenEvents, revisionsWithHiddenText } from "./hidden-revisions.js";
+export type { PresenceState, PresenceStretch, SurvivalCurve, SurvivalItem } from "./lifespans.js";
+export { presenceStretches, survivalCurve } from "./lifespans.js";
+export type { BatchFetcher, FirstChangeOptions, LocateChangeOptions, LocatedChange } from "./locate-change.js";
+export { locateChange, locateFirstChange } from "./locate-change.js";
 export type { ObservationDiff } from "./observation-differ.js";
 export { diffObservations } from "./observation-differ.js";
+export type { OpeningDefinition, OpeningLanguage } from "./opening-readers.js";
+export {
+  hasOpeningReader,
+  OPENING_HEAD_CHARACTERS,
+  OPENING_LANGUAGES,
+  openingDefinition,
+  readOpeningSentence,
+  resolveConversionMarkup,
+  sameCharacterPairs,
+  unspacedLanguage,
+  withoutFileEmbeds,
+} from "./opening-readers.js";
+export type { PageBlameOptions, PageBlameResult, SentenceBlame } from "./page-blame.js";
+export { blamePage } from "./page-blame.js";
 export {
   buildPageMoveEvents,
   mergePageMoves,
@@ -150,20 +170,19 @@ export type {
   TextPropagationResult,
 } from "./propagation-detector.js";
 export { detectTextPropagation } from "./propagation-detector.js";
+export type { ProtectionPeriod, ProtectionPeriodEntry } from "./protection-periods.js";
+export { protectionAt, protectionPeriods } from "./protection-periods.js";
 export type { ProtectionChange, ProtectionLogRecord, ProtectionTracker } from "./protection-tracker.js";
 export { protectionTracker } from "./protection-tracker.js";
 export { findIdentityReverts, revertDetector } from "./revert-detector.js";
-export type { ParsedContent, RevisionEventDepth, RevisionEventOptions } from "./revision-events.js";
-export {
-  annotateActorCohorts,
-  annotateEvents,
-  buildActorSessionPseudonyms,
-  buildRevisionEvents,
-  computeStructuralDiffs,
-  detectEditorialSignals,
-  parseContent,
-  wordOverlapRatio,
+export type {
+  RevisionEventDepth,
+  RevisionEventOptions,
+  RevisionEventStepper,
+  RevisionStreamCheckpoint,
+  RevisionStreamOptions,
 } from "./revision-events.js";
+export { buildRevisionEvents, createRevisionEventStepper, streamRevisionEvents } from "./revision-events.js";
 export type { SectionEvent, SectionLineage } from "./section-differ.js";
 export { buildSectionLineage, sectionDiffer } from "./section-differ.js";
 export type { SemanticEnrichmentResult } from "./semantic-enrichment.js";
@@ -178,6 +197,9 @@ export {
   extractKeyTerms,
   extractQuantitativeFindings,
 } from "./semantic-enrichment.js";
+export { wordOverlapRatio } from "./sentence-diff.js";
+export type { EditStretch, SlotChange, SlotEdit, SlotRead, SlotRevision } from "./slot-edits.js";
+export { editStretches, slotEdits, undoneSlotChanges } from "./slot-edits.js";
 export type {
   DatedSnapshot,
   SnapshotAtOptions,
@@ -186,14 +208,52 @@ export type {
   SnapshotScope,
 } from "./snapshot-at.js";
 export { snapshotAt } from "./snapshot-at.js";
+export { computeStructuralDiffs, type ParsedContent, parseContent } from "./structural-diffs.js";
+export type { ExtractedTable, TableChange } from "./table-differ.js";
+export { diffTables, extractTables } from "./table-differ.js";
 export type { TalkActivityOptions, TalkActivityResult } from "./talk-activity-detector.js";
 export { detectTalkActivitySpikes } from "./talk-activity-detector.js";
+export type { ClosingBox, ClosingExcerpt, ClosingExcerptOptions } from "./talk-closes.js";
+export {
+  closingBox,
+  closingExcerpt,
+  openingQuestion,
+  signatureDate,
+  talkSection,
+  withoutSignature,
+} from "./talk-closes.js";
 export type { TalkCorrelationOptions } from "./talk-correlator.js";
 export { correlateTalkRevisions } from "./talk-correlator.js";
+export type {
+  CloseOutcome,
+  ProcessEdit,
+  ProcessSpan,
+  ProcessSpanOptions,
+  SummaryProcesses,
+  TalkProcessKind,
+} from "./talk-processes.js";
+export { parseCloseOutcome, summaryProcesses, talkProcesses } from "./talk-processes.js";
 export type { TalkReply, TalkThread, TalkThreadChange } from "./talk-section-parser.js";
 export { buildTalkThreadEvents, diffTalkThreads, parseTalkThreads } from "./talk-section-parser.js";
-export type { ParamChange } from "./template-tracker.js";
-export { buildParamChangeEvents, diffTemplateParams, templateTracker } from "./template-tracker.js";
+export type { ParamChange, TemplateInstance } from "./template-tracker.js";
+export {
+  buildParamChangeEvents,
+  diffAllTemplateParams,
+  diffTemplateParams,
+  extractAllTemplates,
+  templateTracker,
+} from "./template-tracker.js";
+export type { DiffPart, Recurrence, Rewording, SentenceChange } from "./text-compare.js";
+export {
+  changedSpan,
+  contentWordOverlap,
+  diceCoefficient,
+  pairRewordings,
+  recurrences,
+  sentenceDiff,
+  splitSentences,
+  wordDiff,
+} from "./text-compare.js";
 export { buildWikilinkEvents, diffWikilinks, extractWikilinks } from "./wikilink-extractor.js";
 export type { HeadingPosition, StrippedSection } from "./wikitext-parser.js";
 export {
@@ -216,5 +276,10 @@ export {
   DEFINITION_OPENINGS,
   definitionalSentence,
   definitionHead,
+  leadParagraphs,
   sameWording,
 } from "./wording.js";
+export type { ClosestText, ClosestTextOptions, DroppedTerm, TermLag, WordingRow } from "./wording-lag.js";
+export { closestText, daysSinceDay, droppedTerms, termLag } from "./wording-lag.js";
+export type { WordingRun } from "./wording-runs.js";
+export { wordingRuns } from "./wording-runs.js";

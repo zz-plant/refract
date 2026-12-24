@@ -1,6 +1,6 @@
 {
   "name": "@refract-org/ingestion",
-  "version": "0.7.1",
+  "version": "0.9.0",
   "type": "module",
   "private": false,
   "description": "Multi-source ingestion adapters for fetching revisions, diffs, and entity histories from Wikipedia, and other knowledge repositories",
@@ -14,7 +14,7 @@
   },
   "homepage": "https://zz-plant.github.io/refract/",
   "bugs": {
-    "url": "https://github.com/refract-org/refract/issues"
+    "url": "https://github.com/zz-plant/refract/issues"
   },
   "files": ["dist", "src"],
   "scripts": {

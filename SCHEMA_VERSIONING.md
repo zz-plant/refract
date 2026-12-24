@@ -4,7 +4,7 @@ Refract's event schema carries `EVENT_SCHEMA_VERSION` on every `EvidenceEvent`. 
 
 ## Version format
 
-`MAJOR.MINOR.PATCH` (semantic versioning). Current: `0.5.0` (`EVENT_SCHEMA_VERSION` in `@refract-org/evidence-graph` 0.5.1).
+`MAJOR.MINOR.PATCH` (semantic versioning). The current version is `EVENT_SCHEMA_VERSION` in [`evidence.ts`](packages/evidence-graph/src/schemas/evidence.ts), and the [table below](#negotiation-table) says which releases carry which version.
 
 The published `@refract-org/evidence-graph@0.5.0` stamps `"0.4.0"`: its build predates the bump, which reached the source under the same package version. A consumer on 0.5.0 therefore sees `"0.4.0"` on events with the same `EventType` members (0.5.0 added optional fields only); 0.5.1 is the first package version that stamps `"0.5.0"`.
 
@@ -53,7 +53,8 @@ A non-breaking change adds capabilities without breaking existing consumers. The
 
 | refract CLI | `@refract-org/evidence-graph` | `EVENT_SCHEMA_VERSION` | Key changes |
 |---|---|---|---|
-| 0.8.0–0.9.1 | 0.5.6 | `"0.5.0"` | Current. Same `EventType` members; editor names are removed from summary text, citation events count shortened footnotes, and from 0.9.0 `protection_changed` carries the level and a reason category as facts |
+| unreleased | unreleased | `"0.6.0"` | New `EventType` member `revision_hidden`; optional `attribution` on events and reports, which credits the page the text came from. `eventId`s of existing events do not change |
+| 0.8.0–0.14.0 | 0.5.6–0.5.9 | `"0.5.0"` | Same `EventType` members; editor names are removed from summary text, citation events count shortened footnotes, and from 0.9.0 `protection_changed` carries the level and a reason category as facts |
 | 0.7.0 | 0.5.5 | `"0.5.0"` | Same `EventType` members; citation events say which passage a reference supports |
 | 0.6.1–0.6.2 | 0.5.4 | `"0.5.0"` | Same `EventType` members; the CLI emits the cluster, spike and thread events, and citation events name their section |
 | 0.6.0 | 0.5.3 | `"0.5.0"` | Tagged; the CLI did not reach npm |

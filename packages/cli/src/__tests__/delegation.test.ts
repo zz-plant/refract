@@ -5,14 +5,14 @@ import { isWhenRule, matchesRule, WHEN_RULES } from "../commands/delegation.js";
 
 const event = (overrides: Partial<EvidenceEvent> = {}): EvidenceEvent => ({
   eventId: "evt-1",
-  eventType: "claim_modified",
+  eventType: "sentence_modified",
   fromRevisionId: 100,
   toRevisionId: 101,
   section: "Efficacy",
   before: "a",
   after: "b",
   deterministicFacts: [],
-  layer: "deterministic",
+  layer: "observed",
   timestamp: "2026-09-01T00:00:00.000Z",
   directionSignal: "weakening",
   ...overrides,

@@ -1,15 +1,15 @@
 {
   "name": "refract",
-  "version": "0.12.1",
+  "version": "0.14.0",
   "type": "module",
   "private": true,
   "description": "git log for Wikipedia. See how a page's sentences, citations, and structure changed, revision by revision.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/refract-org/refract.git"
+    "url": "git+https://github.com/zz-plant/refract.git"
   },
-  "homepage": "https://github.com/refract-org/refract#readme",
-  "bugs": "https://github.com/refract-org/refract/issues",
+  "homepage": "https://github.com/zz-plant/refract#readme",
+  "bugs": "https://github.com/zz-plant/refract/issues",
   "keywords": [
     "observation-engine",
     "knowledge-change",
@@ -38,17 +38,22 @@
     "apps/ui"
   ],
   "scripts": {
-    "build": "tsc -b",
-    "lint": "biome lint packages/",
-    "format": "biome format --write packages/",
-    "typecheck": "tsc --noEmit",
+    "build": "bun scripts/prune-dist.ts && tsc -b",
+    "lint": "biome ci packages scripts tests vitest.config.ts",
+    "format": "biome check --write packages scripts tests vitest.config.ts",
+    "typecheck": "bun run build && tsc -p tsconfig.tests.json",
     "test": "vitest run",
-    "ci": "bun run build && bun run check:api && biome ci packages/ && bun run typecheck && bun run check:boundaries && bun run test && bun run check:release -- --pack",
+    "ci": "bun run check:static && bun run test && bun run check:release -- --pack",
+    "check": "bun run check:static && bun scripts/test-changed.ts",
+    "fix": "bun run format && bun run build && bun run api:reference && bun scripts/command-docs.ts && bun run capture:examples",
+    "check:static": "bun run typecheck && bun run lint && bun run check:api && bun run check:boundaries && bun run check:examples",
     "check:boundaries": "bun scripts/check-boundaries.ts",
     "api:reference": "bun scripts/api-reference.ts",
     "check:api": "bun scripts/api-reference.ts --check",
+    "capture:examples": "bun scripts/capture-onboarding.ts && bun scripts/capture-review.ts && bun scripts/capture-wiki-examples.ts",
     "check:examples": "bun scripts/capture-onboarding.ts --check && bun scripts/capture-review.ts --check && bun scripts/capture-wiki-examples.ts --check",
     "check:release": "bun scripts/check-release.ts",
+    "test:live": "REFRACT_TEST_LIVE=1 vitest run packages/ingestion",
     "clean": "rm -rf packages/*/dist",
     "postinstall": "mkdir -p node_modules/@refract-org && for pkg in packages/*/; do name=$(basename $pkg); ln -sfn ../../packages/$name node_modules/@refract-org/$name 2>/dev/null; done",
     "prepare": "husky",

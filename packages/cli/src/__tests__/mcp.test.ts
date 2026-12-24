@@ -19,6 +19,7 @@ describe("mcp server", () => {
       latestRevisionId: 7,
       latestMatch: "partial",
       caveats: ["Sentence word overlap only"],
+      transitions: [],
       revisions: [
         { revisionId: 7, timestamp: "2025-01-01T00:00:00Z", text: "Candidate text", section: "Lead", match: "partial" },
       ],
@@ -33,6 +34,7 @@ describe("mcp server", () => {
     expect(response.latest_revision_id).toBe(7);
     expect(response.caveats).toEqual(["Sentence word overlap only"]);
     expect(response.revisions[0]).toMatchObject({ text: "Candidate text", match: "partial" });
+    expect(response.attribution).toMatchObject({ pageTitle: "Page", license: "CC BY-SA 4.0" });
   });
 
   it("registers get_statement_history in tools list", () => {
@@ -56,14 +58,17 @@ describe("mcp server", () => {
           timestamp: "2024-01-01T00:00:00Z",
           text: "Earth is the third planet from the Sun.",
           section: "(lead)",
+          match: "exact",
         },
         {
           revisionId: 101,
           timestamp: "2024-01-02T00:00:00Z",
           text: "Earth is the third planet from the Sun and the only astronomical object known to harbor life.",
           section: "(lead)",
+          match: "exact",
         },
       ],
+      transitions: [],
       status: "modified",
       historySummary: "Statement appeared, then wording expanded.",
     });
@@ -92,7 +97,16 @@ describe("mcp server", () => {
     vi.mocked(runClaimHistory).mockResolvedValue({
       statement: "Mars is a planet",
       page: "Mars",
-      revisions: [{ revisionId: 1, timestamp: "2024-01-01T00:00:00Z", text: "Mars is a planet.", section: "(lead)" }],
+      revisions: [
+        {
+          revisionId: 1,
+          timestamp: "2024-01-01T00:00:00Z",
+          text: "Mars is a planet.",
+          section: "(lead)",
+          match: "exact",
+        },
+      ],
+      transitions: [],
       status: "present",
       historySummary: "Present continuously.",
     });
@@ -119,6 +133,7 @@ describe("mcp server", () => {
       statement: "Venus is a planet",
       page: "Venus",
       revisions: [],
+      transitions: [],
       status: "absent",
       historySummary: "Not found.",
     });

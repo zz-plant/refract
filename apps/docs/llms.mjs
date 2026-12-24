@@ -7,7 +7,7 @@ const ORIGIN = new URL(SITE_URL).origin;
 
 // What llms.txt says under the summary, before the sections.
 const DETAILS = [
-	"Refract reads the revision history of a page on Wikipedia or any other MediaWiki wiki and reports what changed between revisions: sentences, citations, templates, sections, links and categories. Each observation is an event that names the revisions it came from. The same captured inputs, analyzer versions and configuration produce the same observations. Refract runs locally, with no API key or model, and it does not decide what is true or which change matters.",
+	"Refract reads the revision history of a page on Wikipedia or any other MediaWiki wiki and reports what changed between revisions: sentences, citations, templates, sections, links and categories. Each change is an event with the IDs of the revisions it came from. The same revisions, analyzer versions and configuration produce the same events. Refract runs locally, with no API key or model. Whether a change is true or important is left to the reader.",
 	"Use it from the command line (`refract`, in the npm package `@refract-org/cli`), from an MCP client (`refract mcp`, over stdio), or from the `@refract-org/*` packages. The unscoped npm package `refract` is an unrelated project: run `npx @refract-org/cli`, never `npx refract`.",
 ];
 
@@ -19,7 +19,7 @@ export const LLMS_SECTIONS = [
 		entries: [
 			{
 				page: "quickstart",
-				note: "install the CLI, compare a known span of revisions, browse the observations and save the events",
+				note: "install the CLI, compare two revisions, browse the changes and save the events",
 			},
 			{
 				page: "install",
@@ -36,7 +36,7 @@ export const LLMS_SECTIONS = [
 		entries: [
 			{
 				page: "cli",
-				note: "every `refract` command and its flags, with the global and analyzer options",
+				note: "every `refract` command and its flags, with the global and analyzer options, and how to watch a run with `--progress` and keep a run receipt with `--receipt`",
 			},
 			{
 				page: "schema",
@@ -66,7 +66,7 @@ export const LLMS_SECTIONS = [
 		entries: [
 			{
 				page: "review",
-				note: "`refract review` reports what changed on a list of pages since the last report a person acknowledged. Checking for updates acknowledges nothing: a person reads the report, then acknowledges it",
+				note: "`refract review` reports what changed on a list of pages since the last report a person acknowledged. Checking for updates doesn't acknowledge anything: a person reads the report, then acknowledges it",
 			},
 		],
 	},
@@ -75,7 +75,7 @@ export const LLMS_SECTIONS = [
 		entries: [
 			{
 				page: "boundary",
-				note: "what Refract is and is not: it makes changes to public knowledge visible; it is not a fact-checker, a moderation tool, a predictor of future edits or a replacement for domain expertise",
+				note: "what Refract covers and what it leaves out: it shows changes to public knowledge; it is not a fact-checker, a moderation tool, a predictor of future edits or a replacement for domain expertise",
 			},
 		],
 	},

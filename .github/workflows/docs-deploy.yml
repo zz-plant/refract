@@ -4,12 +4,21 @@ name: Deploy docs site
 # https://zz-plant.github.io/refract/. SITE_URL in apps/docs/site.mjs must
 # match it: canonical links, the sitemap and Open Graph URLs are built from it.
 # The site's earlier addresses under refract-org.github.io no longer serve.
+#
+# Every build reads ten Wikipedia pages for the "This week" page
+# (scripts/weekly-changes.ts), so it also runs once a day. The build reads them
+# itself, rather than a scheduled job committing them for it, for two reasons:
+# quoted text that Wikipedia later hides would stay in this repository's
+# history, and a push made with GITHUB_TOKEN doesn't start this workflow.
 on:
+  schedule:
+    - cron: "23 7 * * *"
   push:
     branches: [main]
     paths:
       - apps/docs/**
       - docs/**
+      - scripts/weekly-changes.ts
       # The site's logo is the brand mark itself.
       - assets/brand/**
       # The site builds the viewer into viewer/ (apps/docs/viewer.mjs). Its
@@ -41,6 +50,12 @@ jobs:
         with:
           node-version: 22
       - run: bun install --frozen-lockfile
+      # A page that can't be read is listed as unread. If the whole step fails,
+      # the site is still published, and that page says it has nothing to show.
+      - name: Read this week's changes from Wikipedia
+        run: bun run build && bun scripts/weekly-changes.ts
+        continue-on-error: true
+        timeout-minutes: 15
       - run: bun run build
         working-directory: apps/docs
       - uses: actions/configure-pages@v6

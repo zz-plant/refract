@@ -1,7 +1,12 @@
+import { sameCharacterPairs, unspacedLanguage } from "./opening-readers.js";
 import { stripLead } from "./wikitext-parser.js";
 
-/** The editions whose copulas and stop words this module carries. */
-export type WordingLanguage = "en" | "de" | "es" | "fr";
+/**
+ * The editions whose copulas this module carries; English, German, Spanish and French also have stop words.
+ * Hebrew and Arabic are here for definitionHead on a single sentence: their leads are read by openingDefinition,
+ * since their sentences end without a capital after the stop.
+ */
+export type WordingLanguage = "en" | "de" | "es" | "fr" | "it" | "pt" | "nl" | "pl" | "ru" | "uk" | "he" | "ar";
 
 /**
  * The verbs a definitional sentence turns on, per language. Each is matched as
@@ -12,12 +17,36 @@ export type WordingLanguage = "en" | "de" | "es" | "fr";
  * use instead: "Unter dem Begriff Konjunktur versteht man …", "Se denomina
  * anarquismo a …", "On appelle anarchisme …". In the last two the subject
  * follows the verb; see definitionalSentence.
+ *
+ * Russian and Ukrainian leads define with a dash ("Анархизм — политическая
+ * философия"), Polish with a dash or "jest"/"to", and Hebrew and Arabic with
+ * the pronoun that serves as a copula ("הציונות היא…", "الصهيونية هي…").
  */
 export const DEFINITION_COPULAS: Readonly<Record<WordingLanguage, readonly string[]>> = {
   en: ["is", "was", "are", "were", "refers to", "describes", "denotes"],
   de: ["ist", "war", "sind", "waren", "bezeichnet", "bezeichnet man", "versteht man"],
   es: ["es", "fue", "son", "era", "se denomina", "se llama"],
   fr: ["est", "était", "sont", "désigne", "on appelle"],
+  it: [
+    "è",
+    "era",
+    "sono",
+    "erano",
+    "fu",
+    "è definito come",
+    "è definita come",
+    "viene definito",
+    "viene definita",
+    "si intende",
+    "indica",
+  ],
+  pt: ["é", "era", "são", "eram", "foi", "designa", "refere-se a"],
+  nl: ["is", "was", "zijn", "waren", "verwijst naar"],
+  pl: ["—", "–", "jest", "to", "są", "był", "była", "było"],
+  ru: ["—", "это", "является", "являются", "был", "была", "было"],
+  uk: ["—", "це", "є", "був", "була", "було"],
+  he: ["הוא", "היא", "הם", "הן", "הינו", "הינה", "הנו", "הנה", "היה", "הייתה", "היו"],
+  ar: ["هو", "هي", "هم", "هن", "كان", "كانت", "يعد", "تعد", "يعتبر", "تعتبر", "يُعد", "تُعد", "يُعتبر", "تُعتبر"],
 };
 
 /**
@@ -25,7 +54,7 @@ export const DEFINITION_COPULAS: Readonly<Record<WordingLanguage, readonly strin
  * prepositions, conjunctions, pronouns and the copulas. contentWords drops
  * them, along with every word of two letters or fewer.
  */
-const STOP_WORDS: Readonly<Record<WordingLanguage, ReadonlySet<string>>> = {
+const STOP_WORDS: Readonly<Partial<Record<WordingLanguage, ReadonlySet<string>>>> = {
   en: new Set(
     "the and for with from that this was are were been its which who their his her they she has have had not but also".split(
       " ",
@@ -57,7 +86,8 @@ function supported(lang: string): lang is WordingLanguage {
 /**
  * The words that carry a phrase's meaning: runs of letters and digits,
  * lowercased, longer than two characters, and not among `lang`'s stop words
- * (English by default; a language without a list keeps every word that long).
+ * (English by default; a language without a list, such as Italian or Hebrew,
+ * keeps every word that long).
  */
 export function contentWords(text: string, options: { lang?: string } = {}): Set<string> {
   const lang = options.lang ?? "en";
@@ -76,8 +106,12 @@ export function contentWords(text: string, options: { lang?: string } = {}): Set
  * every word of the first is in the second, but the second's "dwarf" is not in
  * the first. Phrases with no content words match only when their text is the
  * same once case and whitespace are ignored.
+ *
+ * In Chinese and Japanese (`lang` "zh" or "ja"), written without spaces, the
+ * same test runs on character pairs instead of words: see sameCharacterPairs.
  */
 export function sameWording(a: string, b: string, options: { lang?: string; threshold?: number } = {}): boolean {
+  if (options.lang !== undefined && unspacedLanguage(options.lang)) return sameCharacterPairs(a, b, options);
   const threshold = options.threshold ?? 0.8;
   const wordsA = contentWords(a, options);
   const wordsB = contentWords(b, options);
@@ -125,7 +159,10 @@ export type DefinitionOpening = "alias" | "derived" | "verb";
 export const DEFINITION_OPENINGS: readonly DefinitionOpening[] = ["alias", "derived", "verb"];
 
 export interface DefinitionOptions {
-  /** The edition's language: "en" (default), "de", "es" or "fr". */
+  /**
+   * The edition's language: "en" (default), "de", "es", "fr", "it", "pt", "nl", "pl", "ru", "uk", "he" or "ar".
+   * For "he", "ar", "zh", "ja", "fa" and "tr" leads, use openingDefinition.
+   */
   lang?: string;
   /** Verbs to use in place of the language's list, for an edition this module has none for. */
   copulas?: readonly string[];
@@ -404,14 +441,50 @@ export function definitionalSentence(wikitext: string, title: string, options: D
   const lang = options.lang ?? "en";
   const subject = subjectOf(title);
   const copula = copulaPattern(options);
-  for (const line of stripLead(wikitext).split("\n")) {
-    const prose = line.replace(/\s+/g, " ").trim();
+  for (const prose of leadParagraphs(wikitext)) {
     if (!LETTER_OR_DIGIT.test(prose) || /^[:*#;|!{]/.test(prose)) continue;
     for (const sentence of sentences(prose, lang)) {
       if (splitDefinition(sentence, subject, copula, lang, options.also)) return sentence;
     }
   }
   return null;
+}
+
+/**
+ * Lines that are one italic span, such as an old image caption ("''This photo of Pluto, taken with the
+ * Hubble Space Telescope, is currently our best view…''") or a plain-text hatnote. An opening sentence
+ * never is: it leads with the bold subject. A line with italics inside ("''Moby-Dick'' is a novel…
+ * ''The Whale''") stays.
+ */
+const ITALIC_LINE = /^[ \t]*''(?!')(?:(?!'').)*''[ \t]*\r?$/gm;
+
+/**
+ * The lead's paragraphs as a reader sees them, each on one line, with list, indent and table lines
+ * kept as lines of their own. A single line break inside a paragraph renders as a space, and early
+ * pages wrapped their prose at about 40 characters, so reading line by line cut Anarchism's 2003
+ * opening to "Anarchism is a generic name given". Italic-only lines (captions, hatnotes) are left
+ * out before the lines are joined, so one is never read into the sentence after it.
+ */
+export function leadParagraphs(wikitext: string): string[] {
+  const out: string[] = [];
+  let paragraph: string[] = [];
+  const flush = () => {
+    if (paragraph.length > 0) out.push(paragraph.join(" "));
+    paragraph = [];
+  };
+  for (const raw of stripLead(wikitext.replace(ITALIC_LINE, "")).split("\n")) {
+    const line = raw.replace(/\s+/g, " ").trim();
+    if (!line) {
+      flush();
+    } else if (/^[:*#;|!{]/.test(line)) {
+      flush();
+      out.push(line);
+    } else {
+      paragraph.push(line);
+    }
+  }
+  flush();
+  return out;
 }
 
 /** A word without the hyphens and apostrophes at its ends; those inside it stay. */

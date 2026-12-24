@@ -6,19 +6,19 @@
 
 **`git log` for Wikipedia.**
 
-See how a page's sentences, citations, and structure changed, revision by revision, as data you can check. Runs locally, with no API key or model.
+See how a page's sentences, citations, and structure changed, revision by revision, as data you can check. It runs on your own computer, with no API key or AI model.
 
 [Documentation](https://zz-plant.github.io/refract/) · [CLI reference](https://zz-plant.github.io/refract/cli/) · [Compared to XTools and WikiBlame](https://zz-plant.github.io/refract/compare/)
 
-[![CI](https://github.com/refract-org/refract/actions/workflows/ci.yml/badge.svg)](https://github.com/refract-org/refract/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/github/v/release/refract-org/refract)](https://github.com/refract-org/refract/releases)
+[![CI](https://github.com/zz-plant/refract/actions/workflows/ci.yml/badge.svg)](https://github.com/zz-plant/refract/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/release/zz-plant/refract)](https://github.com/zz-plant/refract/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-0f172a.svg)](./LICENSE)
 
 </div>
 
 ## Watch Pluto stop being a planet
 
-On 24 August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet. Wikipedia's Pluto article went through 43 revisions in under an hour that afternoon. Here is what Refract reports for its first sentence:
+On 24 August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet. Wikipedia's Pluto article went through 43 revisions in under an hour that afternoon. Here's how the first sentence changed along the way:
 
 | UTC | First sentence | Source |
 |-----|----------------|--------|
@@ -31,39 +31,41 @@ On 24 August 2006, the International Astronomical Union reclassified Pluto as a 
 | 14:20 | Pluto **at one time was considered** the ninth… | [diff](https://en.wikipedia.org/w/index.php?diff=71599252&oldid=71599033) |
 | 14:37 | Pluto **was considered** the ninth and smallest of the planets of the Solar system… | [diff](https://en.wikipedia.org/w/index.php?diff=71601937&oldid=71601076) |
 
-Rows are excerpts and skip the edits between them. [Captured events](./docs/examples/pluto-events.ndjson) · [Walkthrough](./docs/example-output.md). Article text by Wikipedia contributors, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
+These are excerpts, with some of the edits in between left out. [Full set of changes](./docs/examples/pluto-events.ndjson) · [Walkthrough](./docs/example-output.md). Article text by Wikipedia contributors, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
 
-Follow that sentence yourself (Node.js 20+ and network access). This prints it from each of the 43 revisions:
+To see that sentence in all 43 revisions, run this (you'll need Node.js 20+ and an internet connection):
 
 ```bash
 npx @refract-org/cli claim Pluto --text "ninth and smallest" --from 71593043 --to 71601937
 ```
 
-Browse every change from that hour as a timeline. Fetching takes about a minute, then your browser opens:
+Or browse every change from that hour as a timeline. It takes about a minute to fetch, then opens in your browser:
 
 ```bash
 npx @refract-org/cli explore Pluto --from 71593043 --to 71601937
 ```
 
-Refract reports what changed. Why it changed, and whether that matters, is for you to judge.
+You'll see what changed, but not why.
 
 ## Who it's for
 
 - **Researchers and journalists** who need to show when a statement appeared, changed, or lost its citation.
-- **Developers feeding wiki content to RAG pipelines or agents** who need change events alongside the current text.
+- **Developers feeding wiki content to RAG pipelines or agents** who want the history of a page as well as its current text.
 - **Anyone who relies on a set of wiki pages** and wants to see what changed since they last checked.
 
-Refract reads Wikipedia and any other MediaWiki wiki, and versioned documents you already have: a file's history in a Git repository (`--git`) or a folder of dated copies in HTML, Markdown or text (`--snapshots`). It does not crawl the web; `--wayback` reads the Internet Archive's copies of one page. Events carry no editor identity: editor names in edit summaries are replaced with `[editor]` before the text reaches an event ([details](./docs/events.md#edit-summaries-carry-no-editor-names)), and the [misuse policy](./MISUSE_POLICY.md) rules out editor targeting.
+You can run it on Wikipedia or any other MediaWiki wiki, and on documents you already have: a file's history in a Git repository (`--git`), or a folder of dated copies in HTML, Markdown or text (`--snapshots`). It doesn't crawl the web, but `--wayback` reads the Internet Archive's copies of one page.
 
-## Questions it answers
+The changes don't say who made them. Editor names in edit summaries are replaced with `[editor]` ([details](./docs/events.md#edit-summaries-carry-no-editor-names)), and the [misuse policy](./MISUSE_POLICY.md) rules out targeting editors.
 
-| Your question | Command | What you receive | Start here |
+## What you can ask
+
+| Your question | Command | What you get | Start here |
 |---------------|---------|------------------|------------|
-| “What changed in my pages since my last review?” | `refract review` | Pending changes with full text, source links, coverage, and explicit acknowledgment | [Review changes to wiki pages you rely on](./docs/review.md) |
-| “When did this text appear, change, or disappear?” | `refract claim` | Candidate text, match kind, latest revision, and status within the fetched revisions | [Inspect changes to a passage](./docs/recipes.md#inspect-changes-to-a-passage) |
-| “What did the page say at an earlier date?” | `refract snapshot` | A text preview and revision ID at or before the requested date | [Inspect an earlier record](./docs/recipes.md#inspect-an-earlier-record) |
-| “How did this document change, outside any wiki?” | `refract analyze <file> --git <repo>` or `--snapshots <dir>` | The same events, from each commit that changed the file or each dated copy | [Versioned text you already own](./docs/usage.md#versioned-text-you-already-own) |
-| “My application needs changes as data.” | `refract export` | NDJSON events to filter, store, or pass to your review process | [Build a review feed](./docs/recipes.md#build-a-review-feed) |
+| “What changed in my pages since my last review?” | `refract review` | The changes you haven't reviewed yet, in full, with links to the source and a note of anything that couldn't be read | [Review changes to wiki pages you rely on](./docs/review.md) |
+| “When did this text appear, change, or disappear?” | `refract claim` | The matching sentence in each revision, how close the match is, and whether it's still there | [Inspect changes to a passage](./docs/recipes.md#inspect-changes-to-a-passage) |
+| “What did the page say at an earlier date?” | `refract snapshot` | The page's text at the end of that date, shortened, with its revision ID | [Inspect an earlier record](./docs/recipes.md#inspect-an-earlier-record) |
+| “How did this document change? It isn't on a wiki.” | `refract analyze <file> --git <repo>` or `--snapshots <dir>` | The same kinds of changes, from each commit to the file or each dated copy | [Versioned text you already own](./docs/usage.md#versioned-text-you-already-own) |
+| “Can I get the changes as data?” | `refract export` | NDJSON, one change per line, to filter, store, or load into your own tools | [Build a review feed](./docs/recipes.md#build-a-review-feed) |
 
 ## Install
 
@@ -72,38 +74,38 @@ npm install -g @refract-org/cli
 refract analyze "Bitcoin" --depth detailed --json
 ```
 
-This reads the page's latest 20 revisions. Use a **page title**, not a URL. For another wiki, pass its `api.php` endpoint with `--api`.
+This reads the page's latest 20 revisions. Give it a **page title**, not a URL. For another wiki, add `--api` with the address of its `api.php`.
 
 [Choose a history range and output mode](./docs/usage.md) · [Install compatibility](./COMPATIBILITY.md)
 
 ## All commands
 
-| Command | What it answers |
+| Command | What you get |
 |---------|-----------------|
-| [`refract init`](./apps/docs/src/content/docs/cli.md#refract-init) | What does Refract report? Runs on a bundled fictional history, offline |
-| [`refract analyze`](./apps/docs/src/content/docs/cli.md#refract-analyze) | What changed across a page's history, as events |
-| [`refract review`](./apps/docs/src/content/docs/cli.md#refract-review) | What changed in my pages since I last acknowledged a review |
-| [`refract claim`](./apps/docs/src/content/docs/cli.md#refract-claim) | When did this passage appear, change or disappear |
-| [`refract field`](./apps/docs/src/content/docs/cli.md#refract-field) | How did an infobox or other template parameter change |
-| [`refract linksearch`](./apps/docs/src/content/docs/cli.md#refract-linksearch) | Which pages link to a domain, as a list for `--pages-file` |
-| [`refract snapshot`](./apps/docs/src/content/docs/cli.md#refract-snapshot) | What did the page say at the end of a date |
-| [`refract drift`](./apps/docs/src/content/docs/cli.md#refract-drift) | How did a page's governance signals (bots, protection, revert asymmetry) move |
+| [`refract init`](./apps/docs/src/content/docs/cli.md#refract-init) | A quick tour of the output, using a made-up page history, offline |
+| [`refract analyze`](./apps/docs/src/content/docs/cli.md#refract-analyze) | Everything that changed across a page's history |
+| [`refract review`](./apps/docs/src/content/docs/cli.md#refract-review) | What changed in your pages since your last review |
+| [`refract claim`](./apps/docs/src/content/docs/cli.md#refract-claim) | When a passage appeared, changed or disappeared |
+| [`refract field`](./apps/docs/src/content/docs/cli.md#refract-field) | How a value in an infobox or other template changed |
+| [`refract linksearch`](./apps/docs/src/content/docs/cli.md#refract-linksearch) | The pages that link to a domain, as a list for `--pages-file` |
+| [`refract snapshot`](./apps/docs/src/content/docs/cli.md#refract-snapshot) | What the page said at the end of a given date |
+| [`refract drift`](./apps/docs/src/content/docs/cli.md#refract-drift) | How a page's governance signals shifted (bots, protection, revert asymmetry) |
 | [`refract export`](./apps/docs/src/content/docs/cli.md#refract-export) | The analysis as JSON, NDJSON, CSV, HTML or Parquet, optionally as a verification bundle |
-| [`refract verify`](./apps/docs/src/content/docs/cli.md#refract-verify) | Do a bundle's events, manifest hash, Merkle root and proofs agree |
+| [`refract verify`](./apps/docs/src/content/docs/cli.md#refract-verify) | Whether a bundle's events, manifest hash, Merkle root and proofs agree |
 | [`refract delegation`](./apps/docs/src/content/docs/cli.md#refract-delegation) | Discrepancy records (STD-07) for another system to read |
-| [`refract watch`](./apps/docs/src/content/docs/cli.md#refract-watch) | New edits to a page, as they are polled |
+| [`refract watch`](./apps/docs/src/content/docs/cli.md#refract-watch) | New edits to a page, checked for every minute |
 | [`refract stream`](./apps/docs/src/content/docs/cli.md#refract-stream) | Wikipedia edits live, from Wikimedia's event stream |
-| [`refract cron`](./apps/docs/src/content/docs/cli.md#refract-cron) | Did any page in a list gain events since the last run (exit 1 if so) |
+| [`refract cron`](./apps/docs/src/content/docs/cli.md#refract-cron) | Whether anything changed on a list of pages since the last run (exit 1 if so) |
 | [`refract visualize`](./apps/docs/src/content/docs/cli.md#refract-visualize) | The evidence graph as a Mermaid or DOT diagram |
 | [`refract explore`](./apps/docs/src/content/docs/cli.md#refract-explore) | A local browser view: timeline, evidence table and diffs |
 | [`refract diff`](./apps/docs/src/content/docs/cli.md#refract-diff) | How the same topic differs across language editions or wikis |
 | [`refract eval`](./apps/docs/src/content/docs/cli.md#refract-eval) | How the analyzers score on benchmark pages or ground truth |
-| [`refract classify`](./apps/docs/src/content/docs/cli.md#refract-classify) | What one observation boundary resolves to, by rule or an inference provider |
-| [`refract mcp`](./apps/docs/src/content/docs/cli.md#refract-mcp) | Refract's tools for an AI agent, over MCP |
+| [`refract classify`](./apps/docs/src/content/docs/cli.md#refract-classify) | One judgment call, such as whether an edit is a revert, made by rule or by a model you choose |
+| [`refract mcp`](./apps/docs/src/content/docs/cli.md#refract-mcp) | Refract's tools, for an AI agent to use over MCP |
 
 ## Try it offline
 
-`init` runs the analyzers on a bundled **fictional** library history and makes no wiki requests:
+`init` runs on the **fictional** history of a library's page, so you can see the output without going online:
 
 ```bash
 npx @refract-org/cli init
@@ -111,7 +113,7 @@ npx @refract-org/cli init
 
 ![Three observations from the fictional Rivergate Library sample: changed wording, removed reference, and returned text](./docs/examples/onboarding.svg)
 
-`review` keeps changes pending until you acknowledge an inspected report, then compares later runs against that point:
+`review` keeps changes on your list until you mark a report as reviewed. The next run starts from there:
 
 ```bash
 npx @refract-org/cli review --sample --from 1 --state-dir ./review-state
@@ -119,9 +121,9 @@ npx @refract-org/cli review --sample --from 1 --state-dir ./review-state
 
 [Review changes to wiki pages you rely on](./docs/review.md) · [Captured review](./docs/examples/review.md) · [Offline recipe](./docs/recipes.md#try-the-offline-walkthrough)
 
-## What Refract captures
+## What it picks up
 
-| Part of the record | Examples |
+| Part of the page | Examples |
 |--------------------|----------|
 | Sentences | First observed, modified, removed, reintroduced |
 | Citations | Added, removed, replaced |
@@ -130,13 +132,13 @@ npx @refract-org/cli review --sample --from 1 --state-dir ./review-state
 | Revision activity | Revert patterns and edit clusters, and the kind of account behind an edit (registered, IP, temporary or bot, and a rough account age), never its name |
 | Talk pages and access controls | Nearby talk-page activity and protection changes |
 
-Events can carry deterministic enrichment fields such as change magnitude, extracted terms, and certainty-marker counts. [Event reference](./docs/events.md) · [The kind of account behind an edit](./docs/events.md#the-kind-of-account-behind-an-edit)
+Each change can also include a few rule-based extras, such as how big the edit was, its key terms, and counts of certain or hedging words. [Event reference](./docs/events.md) · [The kind of account behind an edit](./docs/events.md#the-kind-of-account-behind-an-edit)
 
 ## How it works
 
-Refract compares revisions under deterministic rules and makes no model calls. The same captured inputs, analyzer versions, and configuration produce the same events; export timestamps can differ. Coverage is limited to the analyzed revisions and the matching rules.
+Refract compares each revision with the one before it using fixed rules, with no model calls. Run the same version on the same revisions with the same settings and you get the same changes, though export timestamps can differ. Anything outside the revisions you analyzed, or that the matching rules miss, won't show up.
 
-A citation does not establish that a statement is supported, and changed wording does not establish that editors disputed it. Your application decides what the events mean.
+A citation doesn't prove that the source backs up the sentence, and new wording doesn't prove that editors were arguing about it.
 
 [Architecture](./ARCHITECTURE.md) · [Claim-state timelines](./docs/concepts/claim-state-timelines.md) · [Repository boundary](./docs/repository-boundary.md) · [Share or check a result](./docs/recipes.md#share-or-check-what-you-found)
 
@@ -144,11 +146,11 @@ A citation does not establish that a statement is supported, and changed wording
 
 | Interface | Use it when | Example |
 |-----------|-------------|---------|
-| CLI | You want to inspect or export a page's history | `refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson` |
-| Libraries | You already fetch revisions or own versioned text inputs | `buildRevisionEvents(revisions, { depth: "detailed" })` |
-| MCP | An agent needs to request histories and receive structured observations | `refract mcp` |
-| Python | You work in Python and want events as dataclasses, DataFrames, or LangChain documents | `pip install "git+https://github.com/refract-org/refract.git#subdirectory=clients/python"` |
-| Agent skill | Your coding agent should know which command answers which question | `cp -R skills/refract ~/.claude/skills/` |
+| CLI | You want to look through a page's history, or export it | `refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson` |
+| Libraries | You already fetch revisions, or have your own versioned text | `buildRevisionEvents(revisions, { depth: "detailed" })` |
+| MCP | You want an AI agent to look up page histories | `refract mcp` |
+| Python | You work in Python and want events as dataclasses, DataFrames, or LangChain documents | `pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"` |
+| Agent skill | You want your coding agent to pick the right command | `cp -R skills/refract ~/.claude/skills/` |
 | Viewer | You want to browse an exported file in a browser | [Hosted viewer](https://zz-plant.github.io/refract/viewer/); source in [`apps/ui`](./apps/ui) |
 
 [Library adapter and data integrations](./docs/integrations.md) · [MCP setup](./docs/mcp.md) · [Agent skill](./skills/refract/SKILL.md) · [Private wiki access](./docs/usage.md#other-mediawiki-instances)
@@ -156,13 +158,13 @@ A citation does not establish that a statement is supported, and changed wording
 ## Development and testing
 
 ```bash
-git clone https://github.com/refract-org/refract.git
+git clone https://github.com/zz-plant/refract.git
 cd refract
 bun install
-bun run build
-bun run test
-bun run lint
+bun run ci
 ```
+
+`bun run ci` runs every check GitHub runs on a pull request. While you work, `bun run check` does the same but runs only the tests your change can break, and `bun run fix` rewrites formatting, the API reference and the captured examples.
 
 The apps are workspaces with their own checks, run from their directories: `bun run lint`, `bun run test` and `bun run build` in `apps/docs` or `apps/ui`. The Python adapter uses Hatch and pytest in `clients/python`. CI runs them in `docs-site.yml`, `viewer.yml` and `python.yml`, separately from the engine gate.
 
@@ -192,7 +194,7 @@ integration without AGPL obligations. See [nextconsensus.com](https://nextconsen
 
 - [Contributing](./CONTRIBUTING.md) — how to get started
 - [Roadmap](./ROADMAP.md) — what is being worked on
-- [Discussions](https://github.com/refract-org/refract/discussions) — questions, ideas
+- [Discussions](https://github.com/zz-plant/refract/discussions) — questions, ideas
 - [Code of Conduct](./.github/CODE_OF_CONDUCT.md)
 - [Security](./.github/SECURITY.md)
 - [Changelog](./CHANGELOG.md)

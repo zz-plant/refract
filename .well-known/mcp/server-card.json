@@ -1,9 +1,9 @@
 {
   "name": "refract",
-  "version": "0.12.1",
+  "version": "0.14.0",
   "description": "git log for Wikipedia: typed events for changed sentences, citations, and structure on any page.",
-  "website": "https://github.com/refract-org/refract",
-  "documentation": "https://github.com/refract-org/refract#readme",
+  "website": "https://github.com/zz-plant/refract",
+  "documentation": "https://github.com/zz-plant/refract#readme",
   "transport": "stdio",
   "command": "npx @refract-org/cli mcp",
   "tools": [
@@ -12,7 +12,12 @@
       "description": "Analyze the full edit history of a Wikipedia page. Returns structured events including claim changes, citation changes, section moves, template changes, reverts, and semantic enrichment fields.",
       "input": {
         "page": "string (page title)",
-        "depth": "brief | detailed | forensic (optional)"
+        "depth": "brief | detailed | forensic (optional)",
+        "api": "string optional (MediaWiki API base URL, default English Wikipedia)",
+        "from": "string optional (start revision ID)",
+        "to": "string optional (end revision ID)",
+        "since": "string optional (ISO timestamp to start from)",
+        "config": "object optional (analyzer configuration overrides)"
       }
     },
     {
@@ -20,7 +25,8 @@
       "description": "Track a specific text claim across Wikipedia revisions. Returns claim lineage: when it first appeared, how it changed, when it was removed or reintroduced.",
       "input": {
         "page": "string",
-        "text": "string (exact claim text to track)"
+        "text": "string (exact claim text to track)",
+        "api": "string optional (MediaWiki API base URL)"
       }
     },
     {
@@ -45,7 +51,10 @@
       "description": "Model-assisted classification of an inference boundary. Replaces default heuristic with an LLM-based decision for one boundary.",
       "input": {
         "boundary": "revert | sentence_similarity | heuristic | template_signal | activity_spike",
-        "input": "object (fields vary by boundary)"
+        "input": "object (fields vary by boundary)",
+        "apiKey": "string optional (inference provider API key; without one, the connected client's model is asked)",
+        "endpoint": "string optional (URL of an OpenAI-compatible endpoint)",
+        "model": "string optional (model name, default gpt-4o-mini)"
       }
     },
     {
@@ -77,8 +86,8 @@
       "name": "review",
       "description": "Observe changes to pages since their last acknowledged review and return the saved review report. Never acknowledges; it returns the CLI command a person runs after inspecting the report.",
       "input": {
-        "stateDir": "string (absolute path; all state and reports are written here)",
         "pages": "string[] optional (page titles)",
+        "stateDir": "string (absolute path; all state and reports are written here)",
         "api": "string optional (MediaWiki API base URL)",
         "from": "number optional (initial baseline revision ID)",
         "limit": "number optional (default 200)",
@@ -93,7 +102,7 @@
     "tools"
   ],
   "license": "AGPL-3.0",
-  "repository": "https://github.com/refract-org/refract",
+  "repository": "https://github.com/zz-plant/refract",
   "keywords": [
     "wikipedia",
     "mediawiki",

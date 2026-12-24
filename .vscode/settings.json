@@ -36,6 +36,8 @@
     "bun run lint": true,
     "bun run typecheck": true,
     "bun run test": true,
+    "bun run check": true,
+    "bun run ci": true,
     "bun run clean": true,
     "bun --version": true,
     "node --version": true,

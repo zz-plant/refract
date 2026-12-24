@@ -11,6 +11,8 @@ export default function setup() {
 	const env = Object.fromEntries(
 		Object.entries(process.env).filter(([key]) => !VITEST_ENV.includes(key)),
 	);
+	// The page of this week's changes is built from saved, made-up data.
+	env.WEEKLY_CHANGES = resolve(root, "tests/fixtures/weekly-changes.json");
 	execFileSync(
 		resolve(root, "node_modules/.bin/astro"),
 		["build", "--silent"],

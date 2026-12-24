@@ -296,7 +296,7 @@ const DEFAULT_ANALYZER_CONFIG: AnalyzerConfig;
 Current event schema version. Bump when EventType gains or loses members.
 
 ```ts
-const EVENT_SCHEMA_VERSION = "0.5.0";
+const EVENT_SCHEMA_VERSION = "0.6.0";
 ```
 
 ### REVISABLE_DELEGATION_SCHEMA_VERSION
@@ -759,7 +759,7 @@ type EditMagnitude = "minor" | "moderate" | "major";
 ### EventType
 
 ```ts
-type EventType = "sentence_first_seen" | "sentence_removed" | "sentence_modified" | "sentence_reintroduced" | "citation_added" | "citation_removed" | "citation_replaced" | "template_added" | "template_removed" | "revert_detected" | "section_reorganized" | "lead_promotion" | "lead_demotion" | "page_moved" | "wikilink_added" | "wikilink_removed" | "category_added" | "category_removed" | "protection_changed" | "talk_page_correlated" | "talk_thread_opened" | "talk_thread_archived" | "talk_reply_added" | "template_parameter_changed" | "edit_cluster_detected" | "talk_activity_spike";
+type EventType = "sentence_first_seen" | "sentence_removed" | "sentence_modified" | "sentence_reintroduced" | "citation_added" | "citation_removed" | "citation_replaced" | "template_added" | "template_removed" | "revert_detected" | "section_reorganized" | "lead_promotion" | "lead_demotion" | "page_moved" | "wikilink_added" | "wikilink_removed" | "category_added" | "category_removed" | "protection_changed" | "revision_hidden" | "talk_page_correlated" | "talk_thread_opened" | "talk_thread_archived" | "talk_reply_added" | "template_parameter_changed" | "edit_cluster_detected" | "talk_activity_spike";
 ```
 
 ### EvidenceEvent
@@ -784,6 +784,7 @@ interface EvidenceEvent {
     directionSignal?: DirectionSignal;
     quantitativeFindings?: QuantitativeFinding[];
     actorCohort?: ActorCohortSummary;
+    attribution?: SourceAttribution;
     layer: EvidenceLayer;
     timestamp: string;
 }
@@ -854,6 +855,15 @@ interface HeuristicOutput {
     kind: string;
     rationale?: string;
 }
+```
+
+### HiddenField
+
+A part of a revision an administrator hid from public view: its text, its
+edit summary, or the name of the account that made it.
+
+```ts
+type HiddenField = "text" | "summary" | "editor";
 ```
 
 ### InferenceBoundary
@@ -989,6 +999,8 @@ interface ObservationReport {
     uniqueEditorCount: number;
     merkleRoot: string;
     analyzerVersion: string;
+    /** Where the claims' text came from and its license, when known. */
+    attribution?: SourceAttribution;
 }
 ```
 
@@ -1078,6 +1090,8 @@ interface Report {
     policySignals: PolicySignal[];
     caveats: string[];
     phase: string;
+    /** Where the page's text came from and its license, when known. */
+    attribution?: SourceAttribution;
 }
 ```
 
@@ -1122,6 +1136,8 @@ interface Revision {
     revId: number;
     parentId?: number;
     contentAvailable?: boolean;
+    /** The parts the wiki says are hidden, when any are. The parts themselves are blank or absent. */
+    hidden?: HiddenField[];
     pageId: number;
     pageTitle: string;
     timestamp: string;
@@ -1197,6 +1213,28 @@ interface SentenceSimilarityOutput {
     /** The word-overlap ratio the default rule measured. A model measures none, so a model result omits it. */
     matchRatio?: number;
     rationale?: string;
+}
+```
+
+### SourceAttribution
+
+Where text came from and the terms it is offered under: what a reuser needs to credit it. `license`
+and `licenseUrl` are set only where the license is known, so their absence means "not known", never
+"none". Outside every hash: an event's ID does not depend on it.
+
+```ts
+interface SourceAttribution {
+    /** The page's title on its wiki. */
+    pageTitle: string;
+    /** The page on its wiki. Absent when the source does not say which wiki it came from. */
+    url?: string;
+    /** The page's history, which lists its contributors. */
+    historyUrl?: string;
+    /** The license's short name, such as "CC BY-SA 4.0". */
+    license?: string;
+    licenseUrl?: string;
+    /** The credit as a sentence, to print beside the text. */
+    notice: string;
 }
 ```
 
@@ -1286,6 +1324,8 @@ interface VerificationBundle {
     manifest: ReplayManifest;
     events: EvidenceEvent[];
     proofs: MerkleProof[];
+    /** Where the events' text came from and its license, when known. Covered by neither hash nor signature. */
+    attribution?: SourceAttribution;
     /** Present when the bundle was signed; older readers ignore it. */
     signature?: BundleSignature;
 }

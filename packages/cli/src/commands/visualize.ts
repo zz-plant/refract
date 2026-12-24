@@ -1,5 +1,6 @@
 import type { EvidenceEvent, Revision } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
+import { attributionLines } from "../attribution.js";
 import { runAnalyze } from "./analyze.js";
 
 const CLAIM_EVENT_TYPES = new Set([
@@ -25,7 +26,7 @@ export async function runVisualize(
   apiUrl?: string,
   auth?: AuthConfig,
 ): Promise<void> {
-  const { events, revisions } = await runAnalyze(
+  const { events, revisions, attribution } = await runAnalyze(
     pageTitle,
     "detailed",
     undefined,
@@ -39,7 +40,7 @@ export async function runVisualize(
   );
 
   if (events.length === 0) {
-    console.log("No events to visualize.");
+    console.log("No changes to draw.");
     return;
   }
 
@@ -48,14 +49,22 @@ export async function runVisualize(
   const filteredEvents = showAll ? events : events.filter((e) => CLAIM_EVENT_TYPES.has(e.eventType));
 
   if (filteredEvents.length === 0) {
-    console.log(showAll ? "No events to visualize." : "No claim events to visualize. Use --all for full event stream.");
+    console.log(
+      showAll ? "No changes to draw." : "No sentence changes to draw. Add --all to draw every kind of change.",
+    );
     return;
   }
 
   if (format === "dot") {
+    for (const line of attributionLines(attribution)) console.log(`// ${line}`);
     printDot(sortedRevs, filteredEvents);
   } else {
-    printMermaid(sortedRevs, filteredEvents);
+    // Mermaid takes comments after the line that names the diagram, not before it.
+    printMermaid(
+      sortedRevs,
+      filteredEvents,
+      attributionLines(attribution).map((line) => `%% ${line}`),
+    );
   }
 }
 
@@ -66,8 +75,9 @@ function eventLabel(event: EvidenceEvent): string {
   return label;
 }
 
-function printMermaid(revisions: Revision[], events: EvidenceEvent[]): void {
+function printMermaid(revisions: Revision[], events: EvidenceEvent[], comments: readonly string[]): void {
   console.log("graph LR");
+  for (const comment of comments) console.log(comment);
   console.log();
 
   const labels: string[] = [];

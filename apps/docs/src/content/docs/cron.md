@@ -1,13 +1,13 @@
 ---
 title: "Scheduled monitoring with cron"
-description: "refract cron re-observes every page in a list once and reports, per page, how many events are new since the previous run. It is built to be started by a…"
+description: "refract cron checks every page on a list once and tells you how many changes are new since the last run. Start it from a scheduler: system cron, a CI…"
 ---
 
-`refract cron` re-observes every page in a list once and reports, per page, how many
-events are new since the previous run. It is built to be started by a scheduler —
-system cron, a CI workflow, a job runner — and to exit. It keeps its own state between
-runs, so the scheduler has to keep that state too (see [where state lives](#where-state-lives)).
-To record what a person has inspected instead, use [`refract review`](../../../../../docs/review.md);
+`refract cron` checks every page on a list once and tells you how many changes are new
+since the last run. Start it from a scheduler: system cron, a CI workflow, or a job
+runner. Each run compares against files saved by the one before, so those files have to
+be kept between runs (see [where state lives](#where-state-lives)). To keep track of what
+a person has read, use [`refract review`](../../../../../docs/review.md) instead, or
 [compare the monitoring commands](../../../../../docs/usage.md#which-command-keeps-checking-a-source).
 
 ## Basic usage
@@ -43,7 +43,7 @@ For each page:
    to compare against.
 5. Merges a claim-level report into `reports/<page>.json`.
 
-The first run for a page has nothing to compare with. It records a baseline and
+The first run for a page has nothing to compare with, so it saves a baseline and
 reports no new events.
 
 ## Lookback window
@@ -74,17 +74,19 @@ The output is a report for people, not a data format:
 ```
 Cron: 3 pages from pages.txt
 
-  Bitcoin: observing since 2026-09-23T06:00:00.000Z...
-    2 new events, 0 resolved
-  COVID-19: observing since 2026-09-23T06:00:00.000Z...
+  Bitcoin: checking edits since 2026-09-23T06:00:00.000Z...
+    2 new events, 0 no longer seen
+  COVID-19: checking edits since 2026-09-23T06:00:00.000Z...
     No changes
-  Climate change: observing since 2026-09-23T06:00:00.000Z...
+  Climate change: checking edits since 2026-09-23T06:00:00.000Z...
     No changes
 
 === Cron Summary ===
 Pages: 3
 Total new events: 2
 ```
+
+"No longer seen" is the count of resolved events.
 
 `refract cron` exits **1 when there are new events** — and also 1 when anything fails,
 so the exit code alone cannot tell a change from an error. Read the
@@ -97,9 +99,26 @@ event per line:
 refract analyze "Bitcoin" --since 2026-09-23T06:00:00Z --json > bitcoin-events.ndjson
 ```
 
+## Knowing that a run happened
+
+When a scheduled job stops running, nothing tells you. Set a receipt directory, and every
+run leaves a file there, written when it starts and again when it stops:
+
+```bash
+refract cron pages.txt --cache-dir /srv/refract/state --receipt /srv/refract/receipts/
+```
+
+Each receipt says when the run started and ended, how many pages it finished, why it
+stopped, and how many requests and retries it made. Its `status` separates the two
+meanings of exit 1: a run that found new events is `ok` with `outcome` naming the count,
+and a run that failed is `failed` with the error in `message`. A gap in the receipts is a
+run that never started; a receipt stuck at `running` is one that died. See
+[Watching a run](cli.md#watching-a-run) for every field, and `--progress text` for a line per
+step while it runs.
+
 ## Where state lives
 
-Everything `cron` remembers is in one directory: `--cache-dir <dir>`, or
+Everything `cron` saves between runs is in one directory: `--cache-dir <dir>`, or
 `~/.wikihistory` without it.
 
 | Path | Holds |
@@ -168,7 +187,7 @@ SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..." \
   refract cron pages.txt --notify-slack
 ```
 
-Posts a message listing each changed page with its new and resolved counts.
+Posts a message listing each changed page, with how many events are new and how many are no longer seen.
 
 ### Email
 

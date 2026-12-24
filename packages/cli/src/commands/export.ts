@@ -1,6 +1,15 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import type { AnalyzerConfig, EvidenceEvent, PolicySignal, Report, Revision } from "@refract-org/evidence-graph";
+import type { RevisionStreamCheckpoint, RevisionStreamOptions } from "@refract-org/analyzers";
+import { annotateEvents, createRevisionEventStepper } from "@refract-org/analyzers";
+import type {
+  AnalyzerConfig,
+  EvidenceEvent,
+  PolicySignal,
+  Report,
+  Revision,
+  SourceAttribution,
+} from "@refract-org/evidence-graph";
 import {
   createEventIdentity,
   createReplayManifest,
@@ -9,6 +18,7 @@ import {
   signVerificationBundle,
 } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
+import { withAttribution } from "../attribution.js";
 import { renderHtmlReport } from "../html-renderer.js";
 import { REFRACT_VERSION } from "../version.js";
 import { runAnalyze } from "./analyze.js";
@@ -20,6 +30,7 @@ interface EvidenceBundle {
   generatedAt: string;
   pageTitle: string;
   revisionRange: { from: number; to: number };
+  attribution?: SourceAttribution;
   inputRevisions: Revision[];
   outputEvents: EvidenceEvent[];
   bundleHash: string;
@@ -74,7 +85,7 @@ export async function runBatchExport(
         console.error(`${position} ${outcome.title}: failed: ${outcome.error}`);
         return;
       }
-      const { events, revisions } = outcome.result;
+      const { events, revisions, attribution } = outcome.result;
       const pageTitle = revisions[0]?.pageTitle ?? outcome.title;
       const pageId = revisions[0]?.pageId;
       for (const event of events) {
@@ -82,7 +93,7 @@ export async function runBatchExport(
           JSON.stringify({
             pageTitle,
             ...(pageId !== undefined ? { pageId } : {}),
-            ...event,
+            ...withAttribution(event, attribution),
             eventId: event.eventId ?? createEventIdentity(event),
           }),
         );
@@ -93,6 +104,40 @@ export async function runBatchExport(
   );
   console.error(`Exported ${total} events from ${titles.length - failed} of ${titles.length} pages.`);
   return { failed, events: total };
+}
+
+/**
+ * Stream revisions directly into annotated NDJSON lines in bounded memory,
+ * without buffering the full revision history or event list. Returns total
+ * revisions read, events written, and the final resumable checkpoint. Give
+ * `attribution` (from `sourceAttribution`) to put the credit on each line.
+ */
+export async function streamExportNdjson(
+  revisions: AsyncIterable<Revision> | Iterable<Revision>,
+  options: RevisionStreamOptions & { write?: (line: string) => void; attribution?: SourceAttribution } = {},
+): Promise<{ revisions: number; events: number; checkpoint: RevisionStreamCheckpoint | null }> {
+  const { write = (line: string) => console.log(line), attribution, ...streamOptions } = options;
+  const stepper = createRevisionEventStepper(streamOptions);
+  let revisionCount = 0;
+  let eventCount = 0;
+
+  for await (const rev of revisions) {
+    revisionCount++;
+    const pairEvents = stepper.step(rev);
+    if (pairEvents.length === 0) continue;
+    annotateEvents(pairEvents);
+    for (const event of pairEvents) {
+      write(
+        JSON.stringify({
+          ...withAttribution(event, attribution),
+          eventId: event.eventId ?? createEventIdentity(event),
+        }),
+      );
+      eventCount++;
+    }
+  }
+
+  return { revisions: revisionCount, events: eventCount, checkpoint: stepper.checkpoint() };
 }
 
 export async function runExport(
@@ -115,7 +160,7 @@ export async function runExport(
   // Read the key before analyzing, so a missing or wrong key fails fast.
   const signKey = signKeyPath ? readFileSync(signKeyPath, "utf-8") : undefined;
   if (proof) {
-    const { events, revisions } = await runAnalyze(
+    const { events, revisions, attribution } = await runAnalyze(
       pageTitle,
       "detailed",
       fromRev,
@@ -129,19 +174,22 @@ export async function runExport(
       config,
       { source },
     );
-    const unsigned = createVerificationBundle({
-      pageTitle,
-      analyzerVersions: { refract: REFRACT_VERSION },
-      revisions,
-      events,
-    });
+    const unsigned = {
+      ...createVerificationBundle({
+        pageTitle,
+        analyzerVersions: { refract: REFRACT_VERSION },
+        revisions,
+        events,
+      }),
+      ...(attribution ? { attribution } : {}),
+    };
     const proofBundle = signKey ? signVerificationBundle(unsigned, signKey) : unsigned;
     console.log(JSON.stringify(proofBundle, null, 2));
     return;
   }
 
   if (bundle) {
-    const { events, revisions } = await runAnalyze(
+    const { events, revisions, attribution } = await runAnalyze(
       pageTitle,
       "detailed",
       fromRev,
@@ -155,7 +203,7 @@ export async function runExport(
       config,
       { source },
     );
-    const bundleData = buildBundle(pageTitle, events, revisions);
+    const bundleData = buildBundle(pageTitle, events, revisions, attribution);
     console.log(JSON.stringify(bundleData, null, 2));
     return;
   }
@@ -185,7 +233,7 @@ export async function runExport(
     return;
   }
 
-  const { events, revisions } = await runAnalyze(
+  const { events, revisions, attribution } = await runAnalyze(
     pageTitle,
     "detailed",
     fromRev,
@@ -201,7 +249,7 @@ export async function runExport(
   );
 
   if (format === "html") {
-    process.stdout.write(renderHtmlReport(pageTitle, events, revisions));
+    process.stdout.write(renderHtmlReport(pageTitle, events, revisions, false, undefined, attribution));
     return;
   }
 
@@ -213,15 +261,15 @@ export async function runExport(
   }
 
   if (format === "json") {
-    const report = buildReport(pageTitle, events, revisions);
+    const report = { ...buildReport(pageTitle, events, revisions), ...(attribution ? { attribution } : {}) };
     console.log(JSON.stringify(report, null, 2));
   } else if (format === "csv") {
-    console.log(flatten ? toFlatCSV(events) : toCSV(events));
+    console.log(flatten ? toFlatCSV(events, attribution) : toCSV(events, attribution));
   } else if (format === "ndjson") {
     for (const event of events) {
       console.log(
         JSON.stringify({
-          ...event,
+          ...withAttribution(event, attribution),
           eventId: event.eventId ?? createEventIdentity(event),
         }),
       );
@@ -232,7 +280,7 @@ export async function runExport(
     const mod = pkg.default ?? pkg;
     const { ParquetWriter, ParquetSchema } = mod;
 
-    const rows = events.map(toFlatRow);
+    const rows = events.map((e) => toFlatRow(e, attribution));
     const fields = Object.keys(rows[0] ?? {});
     const schemaFields: Record<string, { type: string }> = {};
     for (const field of fields) {
@@ -254,11 +302,22 @@ export async function runExport(
     await writer.close();
     return;
   } else {
-    console.log(JSON.stringify(events, null, 2));
+    console.log(
+      JSON.stringify(
+        events.map((e) => withAttribution(e, attribution)),
+        null,
+        2,
+      ),
+    );
   }
 }
 
-function buildBundle(pageTitle: string, events: EvidenceEvent[], revisions: Revision[]): EvidenceBundle {
+function buildBundle(
+  pageTitle: string,
+  events: EvidenceEvent[],
+  revisions: Revision[],
+  attribution?: SourceAttribution,
+): EvidenceBundle {
   const from = revisions[0]?.revId ?? 0;
   const to = revisions[revisions.length - 1]?.revId ?? 0;
 
@@ -272,6 +331,7 @@ function buildBundle(pageTitle: string, events: EvidenceEvent[], revisions: Revi
     generatedAt: new Date().toISOString(),
     pageTitle,
     revisionRange: { from, to },
+    ...(attribution ? { attribution } : {}),
     inputRevisions: revisions,
     outputEvents: taggedEvents,
   };
@@ -395,8 +455,20 @@ function extractPolicySignals(events: EvidenceEvent[]): PolicySignal[] {
   return [...signalMap.values()];
 }
 
-function toCSV(events: EvidenceEvent[]): string {
-  const header = "timestamp,eventType,fromRevisionId,toRevisionId,section,before,after,facts";
+/** The credit's columns, last so that a reader that counts columns finds the others where they were. */
+function attributionCells(attribution: SourceAttribution | undefined): string[] {
+  return [
+    csvEscape(attribution?.pageTitle ?? ""),
+    csvEscape(attribution?.url ?? ""),
+    csvEscape(attribution?.license ?? ""),
+    csvEscape(attribution?.licenseUrl ?? ""),
+  ];
+}
+
+function toCSV(events: EvidenceEvent[], attribution?: SourceAttribution): string {
+  const header =
+    "timestamp,eventType,fromRevisionId,toRevisionId,section,before,after,facts,pageTitle,sourceUrl,license,licenseUrl";
+  const credit = attributionCells(attribution);
   const rows = events.map((e) => {
     const facts = e.deterministicFacts.map((f) => f.fact + (f.detail ? `:${f.detail}` : "")).join("; ");
     return [
@@ -408,12 +480,13 @@ function toCSV(events: EvidenceEvent[]): string {
       csvEscape(e.before.slice(0, 200)),
       csvEscape(e.after.slice(0, 200)),
       csvEscape(facts),
+      ...credit,
     ].join(",");
   });
   return [header, ...rows].join("\n");
 }
 
-function toFlatRow(e: EvidenceEvent): Record<string, string | number> {
+function toFlatRow(e: EvidenceEvent, attribution?: SourceAttribution): Record<string, string | number> {
   const fact = e.deterministicFacts[0];
   return {
     timestamp: e.timestamp,
@@ -430,10 +503,14 @@ function toFlatRow(e: EvidenceEvent): Record<string, string | number> {
     analyzer_version: fact?.provenance?.version ?? "",
     input_hashes: JSON.stringify(fact?.provenance?.inputHashes ?? []),
     parameters_json: JSON.stringify(fact?.provenance?.parameters ?? {}),
+    page_title: attribution?.pageTitle ?? "",
+    source_url: attribution?.url ?? "",
+    license: attribution?.license ?? "",
+    license_url: attribution?.licenseUrl ?? "",
   };
 }
 
-function toFlatCSV(events: EvidenceEvent[]): string {
+function toFlatCSV(events: EvidenceEvent[], attribution?: SourceAttribution): string {
   const header = [
     "timestamp",
     "event_type",
@@ -449,10 +526,14 @@ function toFlatCSV(events: EvidenceEvent[]): string {
     "analyzer_version",
     "input_hashes",
     "parameters_json",
+    "page_title",
+    "source_url",
+    "license",
+    "license_url",
   ].join(",");
 
   const rows = events.map((e) => {
-    const r = toFlatRow(e);
+    const r = toFlatRow(e, attribution);
     return [
       r.timestamp,
       r.event_type,
@@ -468,6 +549,10 @@ function toFlatCSV(events: EvidenceEvent[]): string {
       r.analyzer_version,
       csvEscape(String(r.input_hashes)),
       csvEscape(String(r.parameters_json)),
+      csvEscape(String(r.page_title)),
+      csvEscape(String(r.source_url)),
+      csvEscape(String(r.license)),
+      csvEscape(String(r.license_url)),
     ].join(",");
   });
 

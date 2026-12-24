@@ -60,7 +60,7 @@ the unscoped `refract` package, which is an unrelated project.
 
 ## Event types
 
-26 types across 8 categories. Every event can carry six deterministic enrichment
+27 types across 8 categories. Every event can carry six deterministic enrichment
 fields: `editMagnitude`, `contentChange`, `keyTerms`, `certaintyProfile`,
 `directionSignal`, and `quantitativeFindings`.
 
@@ -72,7 +72,7 @@ fields: `editMagnitude`, `contentChange`, `keyTerms`, `certaintyProfile`,
 | Sections | `section_reorganized`, `lead_promotion`, `lead_demotion` |
 | Reverts | `revert_detected`, `edit_cluster_detected` |
 | Links and categories | `wikilink_added`, `wikilink_removed`, `category_added`, `category_removed` |
-| Metadata | `page_moved`, `protection_changed` |
+| Metadata | `page_moved`, `protection_changed`, `revision_hidden` |
 | Talk | `talk_page_correlated`, `talk_thread_opened`, `talk_thread_archived`, `talk_reply_added`, `talk_activity_spike` |
 
 ## Using the packages

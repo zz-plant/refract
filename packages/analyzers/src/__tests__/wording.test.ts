@@ -6,6 +6,7 @@ import {
   type DefinitionOpening,
   definitionalSentence,
   definitionHead,
+  leadParagraphs,
   sameWording,
 } from "../wording.js";
 
@@ -144,12 +145,33 @@ describe("definitionalSentence", () => {
   });
 
   it("takes copulas for a language it has none for, and refuses one without them", () => {
-    expect(
-      definitionalSentence("L'anarchismo è una filosofia politica.", "Anarchismo", { lang: "it", copulas: ["è"] }),
-    ).toBe("L'anarchismo è una filosofia politica.");
-    expect(() => definitionalSentence("L'anarchismo è una filosofia.", "Anarchismo", { lang: "it" })).toThrow(
-      RangeError,
+    expect(definitionalSentence("Anarkism är en politisk filosofi.", "Anarkism", { lang: "sv", copulas: ["är"] })).toBe(
+      "Anarkism är en politisk filosofi.",
     );
+    expect(() => definitionalSentence("Anarkism är en filosofi.", "Anarkism", { lang: "sv" })).toThrow(RangeError);
+  });
+
+  it("carries copulas for Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Hebrew and Arabic", () => {
+    expect(definitionHead("L'anarchismo è una filosofia politica.", { lang: "it", title: "Anarchismo" })).toBe(
+      "una filosofia politica",
+    );
+    expect(definitionHead("O anarquismo é uma filosofia política.", { lang: "pt", title: "Anarquismo" })).toBe(
+      "uma filosofia política",
+    );
+    expect(definitionalSentence("'''Pluto''' is een dwergplaneet. Hij is klein.", "Pluto", { lang: "nl" })).toBe(
+      "Pluto is een dwergplaneet.",
+    );
+    expect(definitionHead("Anarchizm – ideologia polityczna.", { lang: "pl", title: "Anarchizm" })).toBe(
+      "ideologia polityczna",
+    );
+    expect(definitionHead("Анархизм — политическая философия.", { lang: "ru", title: "Анархизм" })).toBe(
+      "политическая философия",
+    );
+    expect(definitionHead("Анархізм — політична філософія.", { lang: "uk", title: "Анархізм" })).toBe(
+      "політична філософія",
+    );
+    expect(definitionHead("הציונות היא תנועה לאומית.", { lang: "he", title: "ציונות" })).toBe("תנועה לאומית");
+    expect(definitionHead("الصهيونية هي حركة سياسية.", { lang: "ar", title: "صهيونية" })).toBe("حركة سياسية");
   });
 });
 
@@ -393,5 +415,41 @@ describe("further openings, read only when asked for", () => {
     expect(definitionalSentence(lead, "Ecofeminism", only("verb"))).toBe(
       "Ecofeminism integrates feminism and political ecology.",
     );
+  });
+});
+
+describe("definitionalSentence on captions and wrapped lines", () => {
+  it("skips an italic caption line above the definition", () => {
+    // Pluto (issue #113): an old image caption came first and was read as the definition.
+    const wikitext =
+      "''This photo of Pluto, taken with the Hubble Space Telescope, is currently our best view of the planet.''\n\n'''Pluto''' is the ninth planet from the Sun.";
+    expect(definitionalSentence(wikitext, "Pluto")).toBe("Pluto is the ninth planet from the Sun.");
+  });
+
+  it("keeps a line with italics inside it", () => {
+    expect(definitionalSentence("''Moby-Dick'' is an 1851 novel, first published as ''The Whale''.", "Moby-Dick")).toBe(
+      "Moby-Dick is an 1851 novel, first published as The Whale.",
+    );
+  });
+
+  it("reads a sentence wrapped over several lines as one", () => {
+    // Anarchism, revision 871060 (2003), saved with Windows line ends and wrapped at about 40 characters.
+    const wikitext =
+      "[[de:Anarchismus]]\r\n'''Anarchism''' is a generic name given\r\nto theories and movements that call for\r\nthe abolition of [[government]] and other forms of [[authority]].\r\n\r\n=== Anarchism 101 ===\r\n\r\nThe [[anarchy]] sought by most anarchists\r\nis not the absence of [[order]].\r\n";
+    expect(definitionalSentence(wikitext, "Anarchism")).toBe(
+      "Anarchism is a generic name given to theories and movements that call for the abolition of government and other forms of authority.",
+    );
+  });
+});
+
+describe("leadParagraphs", () => {
+  it("joins a paragraph's lines and keeps list lines and blank-line breaks", () => {
+    expect(leadParagraphs("'''X''' is a thing\nthat wraps.\n\nA second\nparagraph.\n* a list item\n* another")).toEqual(
+      ["X is a thing that wraps.", "A second paragraph.", "* a list item", "* another"],
+    );
+  });
+
+  it("leaves out italic-only lines before joining", () => {
+    expect(leadParagraphs("''For the moon, see X.''\n'''X''' is a planet.")).toEqual(["X is a planet."]);
   });
 });

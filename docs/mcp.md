@@ -1,6 +1,6 @@
 # MCP — model context protocol
 
-`refract mcp` starts a JSON-RPC server over stdio that exposes the Refract engine to AI agents via the Model Context Protocol.
+Connect an AI agent to Refract with `refract mcp`, and it can look up how a page changed on Wikipedia or any other MediaWiki wiki.
 
 ## Usage
 
@@ -8,15 +8,14 @@
 refract mcp
 ```
 
-The server runs indefinitely on stdin/stdout. It accepts JSON-RPC 2.0 requests and returns structured responses.
+This starts a server on stdin/stdout that runs until you stop it. It takes JSON-RPC 2.0 requests and returns structured responses.
 
 ## Connecting an AI agent
 
-The server is the `mcp` command of the `@refract-org/cli` package. Name that
-package in the config: the unscoped npm package `refract` is an unrelated
-project, so `npx refract mcp` downloads and runs someone else's code.
-`@refract-org/mcp` is a library with no executable, so it cannot be the command
-either.
+Use `@refract-org/cli` in the config, since the server is that package's `mcp`
+command. The npm package called just `refract` is an unrelated project, so
+`npx refract mcp` downloads and runs someone else's code. `@refract-org/mcp` is
+a library you can't run on its own.
 
 ### Claude Desktop
 
@@ -48,6 +47,10 @@ With a source checkout instead of npm, point the command at the build:
 `"command": "node", "args": ["/path/to/refract/packages/cli/dist/src/cli.js", "mcp"]`.
 
 ## Available tools
+
+Answers that quote a page (`analyze`, `claim`, `export`, `snapshot`, `review` and
+`get_statement_history`) carry [`attribution`](../apps/docs/src/content/docs/schema.md#credit-attribution): the page, links to it and its history,
+and the license, if it's known. An agent that repeats the text should repeat that credit.
 
 ### `analyze`
 
@@ -157,9 +160,9 @@ past, `sections` (heading `level` and `name`), and `text` or `wikitext` as
 
 ### `review`
 
-Observe changes to pages since their last acknowledged review and save a
-review report — the [review workflow](./review.md) for an agent. The tool
-observes; it never acknowledges.
+Save a report of what changed on pages since their last acknowledged review. This
+is the [review workflow](./review.md) for an agent, up to the point where a person
+acknowledges the report.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
@@ -181,12 +184,11 @@ The response is the saved `refract-review/v1` report with three additions:
 - `acknowledgment`: whether the report can be acknowledged and, when it can,
   the `refract review --ack` command that does so.
 
-**Acknowledgment stays with a person.** Acknowledging moves the reviewed
-baseline past every revision in the report, including entries hidden by
-filters, and asserts that someone inspected them. No MCP tool does it. Give the
-person `reportPath` and the command; they run it after reading the report. An
-incomplete report, or one with a page that failed, has no command: call
-`review` again to resume.
+**Only a person can acknowledge a report.** Acknowledging it marks every revision
+in it as reviewed, including entries hidden by filters, so someone has to have read
+it first. No MCP tool does this. Give the person `reportPath` and the command to run
+once they've read the report. An incomplete report, or one with a page that failed,
+has no command. Call `review` again to pick up where it stopped.
 
 `stateDir` holds `state.json`, `reports/`, and a `.lock` while a call runs. The
 tool writes nothing outside it, and requires an absolute path because an MCP
@@ -198,11 +200,12 @@ the CLI acknowledgment, and a separate one for each independent review.
 - **Transport:** stdio (stdin for requests, stdout for responses)
 - **Format:** JSON-RPC 2.0
 - **Initialization:** Send `tools/list` to discover tools, `tools/call` to invoke
+- **Progress:** a `tools/call` whose `params._meta` holds a `progressToken` gets a `notifications/progress` for each step while it runs (a batch of revisions fetched, a retry and its wait, a long wait for a request slot, a page started or done), with the step in `message` and a `progress` count that rises by one each time. A call without a token gets none.
 
 ## Authentication
 
-MCP tools do not accept wiki credentials, so they reach only wikis that allow anonymous
-reads. For a private wiki, use the CLI with [`--api-key` or `--api-user`](./usage.md#other-mediawiki-instances).
+MCP tools don't take wiki credentials, so they only work on wikis anyone can read
+without signing in. For a private wiki, use the CLI with [`--api-key` or `--api-user`](./usage.md#other-mediawiki-instances).
 The `apiKey` parameter on `classify` is for the inference provider.
 
 ## Passage matching and latest state

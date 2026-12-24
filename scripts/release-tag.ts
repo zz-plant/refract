@@ -258,12 +258,12 @@ function annotate(level: "error" | "notice" | "warning", message: string): strin
 
 function main() {
   const argv = process.argv.slice(2);
-  const valueOf = (flag: string) => {
+  const valueAfter = (flag: string) => {
     const i = argv.indexOf(flag);
     return i >= 0 ? argv[i + 1] : undefined;
   };
   const push = argv.includes("--push");
-  const opts = { remote: valueOf("--remote") ?? "origin", runUrl: valueOf("--run-url") };
+  const opts = { remote: valueAfter("--remote") ?? "origin", runUrl: valueAfter("--run-url") };
   const cwd = process.cwd();
 
   let result: Plan;

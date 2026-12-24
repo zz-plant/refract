@@ -24,20 +24,20 @@ export function detectEditClusters(revisions: Revision[], options?: AnalyzerConf
 
   if (revisions.length < minSize) return events;
 
-  const sorted = [...revisions].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+  const withTs = revisions.map((rev) => ({ rev, ts: new Date(rev.timestamp).getTime() }));
+  withTs.sort((a, b) => a.ts - b.ts);
+  const sorted = withTs.map((x) => x.rev);
 
   const clustered = new Set<number>();
 
-  for (let i = 0; i < sorted.length; i++) {
+  for (let i = 0; i < withTs.length; i++) {
     if (clustered.has(i)) continue;
 
-    const windowStart = new Date(sorted[i].timestamp).getTime();
-    const windowEnd = windowStart + windowMs;
+    const windowEnd = withTs[i].ts + windowMs;
     const cluster: number[] = [];
 
-    for (let j = i; j < sorted.length; j++) {
-      const t = new Date(sorted[j].timestamp).getTime();
-      if (t <= windowEnd) {
+    for (let j = i; j < withTs.length; j++) {
+      if (withTs[j].ts <= windowEnd) {
         cluster.push(j);
       } else {
         break;

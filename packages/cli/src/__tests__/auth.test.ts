@@ -38,7 +38,7 @@ describe("cliUserAgent", () => {
   it("sends Refract's own name and contact, at this version, when nobody is named", () => {
     for (const none of [undefined, "", "   "]) {
       expect(cliUserAgent(none)).toBe(
-        `Refract/${REFRACT_VERSION} (https://github.com/refract-org/refract; refract@nextconsensus.com)`,
+        `Refract/${REFRACT_VERSION} (https://github.com/zz-plant/refract; refract@nextconsensus.com)`,
       );
     }
   });

@@ -10,7 +10,7 @@ and how to query them. After 5 minutes, move on to the [full event taxonomy](eve
 
 ### `sentence_first_seen` / `sentence_removed`
 
-Content lifecycle. A sentence appeared or disappeared.
+A sentence appeared or disappeared.
 
 ```bash
 refract export "Pluto" --from 71593043 --to 71601937 --format ndjson > events.jsonl
@@ -27,7 +27,7 @@ ORDER BY timestamp;
 
 ### `citation_added` / `citation_removed` / `citation_replaced`
 
-Source changes. Added, removed, or swapped. `citation_replaced` means the claim
+A source was added, removed, or swapped. `citation_replaced` means the claim
 text stayed but the supporting source changed — the strongest revisionism signal.
 
 ```sql
@@ -39,7 +39,7 @@ ORDER BY timestamp;
 
 ### `revert_detected`
 
-An edit was undone. Refract checks edit comments against revert patterns. Multiple
+An edit was undone, going by its edit summary or because the text went back to an earlier version. Multiple
 reverts on the same section signal edit-warring.
 
 ```sql
@@ -51,8 +51,8 @@ ORDER BY timestamp;
 
 ### `template_added` / `template_removed`
 
-Policy templates. `NPOV`, `citation needed`, `dispute` — these are editorial signals
-that someone flagged the content as problematic.
+Someone added or removed a warning template, such as `NPOV`, `citation needed`, or
+`dispute`. Editors use these to flag a problem with the content.
 
 ```sql
 SELECT timestamp, eventType, after
@@ -63,7 +63,7 @@ ORDER BY timestamp;
 
 ### `section_reorganized`
 
-Section structure changed — sections were added, removed, or reordered. Often
+Sections were added, removed, or reordered. Often
 accompanies major content rewrites.
 
 ```sql
@@ -107,6 +107,6 @@ LIMIT 10;
 
 ## Next
 
-- [Full event taxonomy](events.md) — all 26 event types
+- [Full event taxonomy](events.md) — all 27 event types
 - [Analytics with DuckDB](analytics.md) — pre-built SQL views
 - [Wikipedia history tutorial](tutorials/wikipedia-history.md) — first full walkthrough

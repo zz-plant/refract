@@ -1,3 +1,4 @@
+import { sourceAttribution } from "@refract-org/ingestion";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runClaim, runClaimHistory } from "../commands/claim.js";
 
@@ -107,7 +108,11 @@ describe("claim history reads the latest revisions", () => {
         to: 3,
       });
 
-      expect(JSON.parse(output)).toEqual({ ...result, claimId: expect.stringMatching(/^[0-9a-f]{16}$/) });
+      expect(JSON.parse(output)).toEqual({
+        ...result,
+        claimId: expect.stringMatching(/^[0-9a-f]{16}$/),
+        attribution: sourceAttribution("Bridge", API),
+      });
       expect(output).toBe(JSON.stringify(JSON.parse(output), null, 2));
       expect(JSON.parse(output)).toMatchObject({
         statement: CLAIM,
@@ -134,18 +139,18 @@ describe("claim history reads the latest revisions", () => {
       expect(await run(false)).toContain(`Claim ID:    ${claimId}`);
     });
 
-    it("leaves the text output as it was without the flag", async () => {
+    it("prints text without the flag", async () => {
       const output = await run(false);
       expect(output.split("\n").slice(0, 9)).toEqual([
-        'Tracking passage in "Bridge"...',
-        `Claim text: "${CLAIM}"`,
+        'Looking through "Bridge" for:',
+        `  "${CLAIM}"`,
         "",
         "[2030-02-01T00:00:00Z] EXACT MATCH (rev 2)",
         `  Matched text: "${CLAIM}"`,
         "[2030-03-01T00:00:00Z] PARTIAL MATCH (rev 3)",
         '  Matched text: "The bridge opened to road traffic in 2031."',
         "",
-        "=== Passage History Summary ===",
+        "=== Summary ===",
       ]);
       expect(output).toContain("Status:      unknown");
       expect(() => JSON.parse(output)).toThrow();
@@ -167,7 +172,7 @@ describe("claim history reads the latest revisions", () => {
   it("rejects a range that runs backward", async () => {
     await expect(
       runClaimHistory("Bridge", CLAIM, false, API, undefined, undefined, undefined, { from: 4, to: 3 }),
-    ).rejects.toThrow("start revision must be before");
+    ).rejects.toThrow("start revision can't be later");
   });
 
   it("marks word overlap as uncertain and retains inspectable candidate text", async () => {
@@ -187,7 +192,7 @@ describe("claim history reads the latest revisions", () => {
     expect(result.latestMatch).toBe("partial");
     expect(result.revisions[0].match).toBe("partial");
     expect(result.revisions[0].text).toBe(candidate);
-    expect(result.caveats.join(" ")).toContain("word overlap");
+    expect(result.caveats?.join(" ")).toContain("word overlap");
     expect(result.historySummary).not.toContain("Present continuously");
   });
 

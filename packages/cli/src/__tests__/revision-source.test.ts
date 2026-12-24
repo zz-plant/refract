@@ -176,7 +176,7 @@ describe("analysis from a dump", () => {
 });
 
 describe("analysis from a document's history", () => {
-  const analyze = (source: Parameters<typeof runAnalyze>[11]["source"], page: string) =>
+  const analyze = (source: NonNullable<Parameters<typeof runAnalyze>[11]>["source"], page: string) =>
     runAnalyze(
       page,
       "detailed",

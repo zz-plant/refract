@@ -3,7 +3,7 @@ title: "Event schema reference"
 description: "ModelInterpretation and modelInterpretation on EvidenceEvent are never set by Refract's deterministic pipeline — they exist for downstream consumers to…"
 ---
 
-## `EventType` — all 26 event types
+## `EventType` — all 27 event types
 
 ```typescript
 export type EventType =
@@ -37,6 +37,7 @@ export type EventType =
 
   // Access control
   | "protection_changed"
+  | "revision_hidden"
 
   // Content conflict
   | "revert_detected"
@@ -76,12 +77,38 @@ export interface EvidenceEvent {
   directionSignal?: DirectionSignal;
   quantitativeFindings?: QuantitativeFinding[];
   actorCohort?: ActorCohortSummary;              // run-scoped pseudonymous actor metadata
+  attribution?: SourceAttribution;               // where the text came from, and its license when known
   layer: EvidenceLayer;                          // provenance layer
   timestamp: string;                             // ISO 8601
 }
 ```
 
 The CLI and `annotateEvents` set `schemaVersion` and the six enrichment fields on every event (supporting both English and Arabic certainty/hedging markers and key-term extraction). When revisions include editor identifiers, `annotateEvents` also attaches `actorCohort` with run-scoped pseudonyms (`Actor_1`, `Actor_2`, ...). The CLI also sets `eventId`. `claimId` is not set on the events `refract analyze` and `refract export` emit.
+
+## Credit: `attribution`
+
+Events quote the page they describe, and a wiki's text comes with terms. On Wikipedia that is
+CC BY-SA 4.0, which asks whoever reuses the text to credit it, link to it and name the license.
+`refract analyze --json`, `refract export` and `refract cron` put what you need for that in
+`attribution`:
+
+```typescript
+export interface SourceAttribution {
+  pageTitle: string;
+  url?: string;         // the page on its wiki
+  historyUrl?: string;  // its history, which lists its contributors
+  license?: string;     // "CC BY-SA 4.0"
+  licenseUrl?: string;
+  notice: string;       // the credit as a sentence, to print beside the text
+}
+```
+
+`license` is set only for Wikipedia, Wiktionary, Wikibooks, Wikiquote, Wikiversity and
+Wikivoyage. For any other wiki, and for an XML dump read without `--api`, it is absent. There
+may still be a license, so the `notice` says to check.
+Files read with `--git` or `--snapshots` are your own, so they get no `attribution`.
+
+`attribution` is outside `eventId`, so an event has the same ID with and without it.
 
 ## Supporting types
 
@@ -213,6 +240,10 @@ When consuming Refract events across different package versions, the `schemaVers
 
 | refract CLI | `@refract-org/evidence-graph` | `EVENT_SCHEMA_VERSION` | Key changes |
 |------------|------------------------------|-----------------------|-------------|
+| unreleased | unreleased | `"0.6.0"` | New `EventType` member `revision_hidden`; optional `attribution` on events and reports, which credits the page the text came from. `eventId`s of existing events do not change |
+| 0.12.0–0.14.0 | 0.5.9 | `"0.5.0"` | No `EventType` changes; verification bundles build their Merkle tree once, with the same proofs |
+| 0.11.1 | 0.5.8 | `"0.5.0"` | No `EventType` changes; editor names are redacted in summaries from other Wikipedias, which changes the text and `eventId` of some events there |
+| 0.10.0–0.11.0 | 0.5.7 | `"0.5.0"` | No `EventType` changes; optional `actorClass` and `accountAge` say what kind of account made a change, never who; `eventId`s do not change |
 | 0.8.0–0.9.1 | 0.5.6 | `"0.5.0"` | No `EventType` changes; editor names are removed from summary text, citation events count shortened footnotes, and from 0.9.0 `protection_changed` carries the level and a reason category as facts |
 | 0.7.0 | 0.5.5 | `"0.5.0"` | No `EventType` changes; citation events say which passage a reference supports |
 | 0.6.1–0.6.2 | 0.5.4 | `"0.5.0"` | No `EventType` changes; `analyze` and `export` emit the cluster, spike and thread events; citation events name their section |
@@ -223,7 +254,7 @@ When consuming Refract events across different package versions, the `schemaVers
 | 0.3.x | 0.2.x | `"0.2.0"` | 25 event types, initial public release |
 
 **Negotiation rules:**
-- Consumers SHOULD accept events with the same minor schema version (0.5.x today)
+- Consumers SHOULD accept events with the same minor schema version (0.6.x from the next release)
 - Consumers MAY accept events across minor versions if they handle unknown `EventType` members gracefully (skip unrecognized types, log, preserve)
 - Consumers MUST NOT silently drop events with unrecognized event types — log them and preserve the raw data
 - When `schemaVersion` is missing, assume the most recent compatible schema for the consuming package version

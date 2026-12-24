@@ -8,6 +8,7 @@ const DEFAULT_CACHE_DIR = join(homedir(), ".wikihistory");
 let _instance: {
   getRevisions: (page: string, opts: { limit: number; direction: string }) => Revision[];
   insertRevisions: (revs: Revision[]) => void;
+  deleteRevisions: (revIds: readonly number[]) => void;
   getLatestTimestamp: (page: string) => string | undefined;
   close: () => void;
 } | null = null;
@@ -23,6 +24,7 @@ export function configureCache(cacheDir?: string): void {
 async function getPersistence(): Promise<{
   getRevisions: (page: string, opts: { limit: number; direction: string }) => Revision[];
   insertRevisions: (revs: Revision[]) => void;
+  deleteRevisions: (revIds: readonly number[]) => void;
   getLatestTimestamp: (page: string) => string | undefined;
   close: () => void;
 }> {
@@ -62,6 +64,14 @@ export async function saveRevisions(revisions: Revision[], cacheDir?: string): P
   } catch (err) {
     console.error("Cache write failed:", (err as Error).message);
   }
+}
+
+/** Drop revisions the wiki no longer shows. Throws when it cannot: leaving them would keep their text. */
+export async function forgetRevisions(revIds: readonly number[], cacheDir?: string): Promise<void> {
+  if (revIds.length === 0) return;
+  configureCache(cacheDir);
+  const db = await getPersistence();
+  db.deleteRevisions(revIds);
 }
 
 export async function loadLatestCachedTimestamp(pageTitle: string, cacheDir?: string): Promise<string | undefined> {

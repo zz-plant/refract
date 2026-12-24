@@ -6,14 +6,14 @@ description: "Score the sentences in your retrieval corpus by their Wikipedia ed
 ## Goal
 
 Score the sentences in your retrieval corpus by their Wikipedia edit history, and use the scores to filter or weight retrieval results.
-The history covers removals, rewordings and reverts. RAG systems treat every
-sentence as equally stable. Refract makes instability visible.
+The history covers removals, rewordings and reverts, so you can tell a settled sentence
+from one that keeps changing.
 
 ## Why provenance matters for RAG
 
 A RAG pipeline retrieves text and presents it as fact. If the retrieved text comes from
-a Wikipedia sentence that was removed and restored five times in a day, the pipeline
-is surfacing contested content without knowing it.
+a Wikipedia sentence that was removed and restored five times in a day, your readers see
+contested content with no warning.
 
 Refract's events record when each sentence appeared, was reworded, was removed, or
 came back. Your RAG system can:

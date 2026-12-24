@@ -185,11 +185,11 @@ contested.to_json("contested-events.jsonl", orient="records", lines=True)
 
 ## Using the Python SDK (`refract-py`)
 
-The [refract-py](https://github.com/refract-org/refract/tree/main/clients/python) package provides typed
+The [refract-py](https://github.com/zz-plant/refract/tree/main/clients/python) package provides typed
 dataclasses and pandas integration for Python workflows:
 
 ```bash
-pip install "git+https://github.com/refract-org/refract.git#subdirectory=clients/python"  # not on PyPI
+pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"  # not on PyPI
 ```
 
 ### Load events with typed dataclasses
@@ -251,5 +251,5 @@ docs = loader.load()
 ```
 
 The Python SDK wraps the `@refract-org/cli` npm package — install both for full
-functionality: `pip install "git+https://github.com/refract-org/refract.git#subdirectory=clients/python"` plus the Refract CLI. A
+functionality: `pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"` plus the Refract CLI. A
 non-zero exit from the CLI raises `RefractError` with its stderr.

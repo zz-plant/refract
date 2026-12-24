@@ -1,34 +1,36 @@
 ---
 title: "Quick start"
-description: "Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.12.1."
+description: "Compare two revisions of a Wikipedia page, look through what changed, and save the results for your own tools. This walkthrough uses CLI version 0.14.0."
 ---
 
-Compare two source revisions, inspect the observations, and save events for your tools. This walkthrough uses CLI version 0.12.1.
+Compare two revisions of a Wikipedia page, look through what changed, and save the results for your own tools. This walkthrough uses CLI version 0.14.0.
 
 ## Install
 
-Use Node.js 20+ and npm:
+You'll need Node.js 20+ and npm:
 
 ```bash
-npm install -g @refract-org/cli@0.12.1
+npm install -g @refract-org/cli@0.14.0
 refract --version
 ```
 
-Fetching Wikipedia histories requires an internet connection. You can also run a command with `npx @refract-org/cli@0.12.1` without a global installation; npx downloads the package when needed. See [installation](install.md) for other options.
+You'll also need an internet connection to fetch pages from Wikipedia. If you'd rather not install anything globally, `npx @refract-org/cli@0.14.0` runs the same commands and downloads the package when it needs to. See [installation](install.md) for other options.
 
-## Compare a known span
+## Compare two revisions
 
 ```bash
 refract analyze "Bitcoin" --from 369361755 --to 369393212 --depth detailed --json
 ```
 
-These two revisions are from 2010-06-21. Look for `citation_removed`: inspect `before`, `after`, `fromRevisionId`, and `toRevisionId`, then compare the [source revisions](https://en.wikipedia.org/w/index.php?title=Bitcoin&diff=369393212&oldid=369361755). The observation records a removed reference; it does not explain the editor's reason.
+Both revisions are from 21 June 2010. Look for `citation_removed` in the output. Its `before` and `after` fields show the reference that was taken out, and `fromRevisionId` and `toRevisionId` say which edit it was. You can compare that with [the same edit on Wikipedia](https://en.wikipedia.org/w/index.php?title=Bitcoin&diff=369393212&oldid=369361755). You'll see that the reference was removed, though not why.
 
-`--json` prints one event per line as NDJSON. In an interactive terminal, analysis without it opens the local explorer when there are events. `--depth brief` fetches the latest 20 revisions by default; detailed and forensic analysis can fetch the full history unless you provide bounds. Depth sets how much text each event carries (see [depth levels](depth.md)), while `--from`, `--to`, and `--since` scope the history.
+`--json` prints one event per line, as NDJSON. Without it, the results open in your browser if you're at an interactive terminal and there's something to show.
 
-## Browse the observations
+Give a range with `--from`, `--to`, or `--since` when you can. Without one, `--depth brief` reads the latest 20 revisions, but `detailed` and `forensic` can fetch the page's whole history. Depth also sets how much text comes with each event (see [depth levels](depth.md)).
 
-The CLI includes a local explorer via `refract explore "Bitcoin"`. Add `--from`, `--to`, and `--depth` to reuse the bounds above. To inspect this exact export with the published version, use the file viewer in the next step.
+## Browse the changes
+
+`refract explore "Bitcoin"` opens a timeline in your browser. Add `--from`, `--to`, and `--depth` to see the same range as above. To look at the exact file you export in the next step, use the [browser viewer](visualizer.md).
 
 ## Save events
 
@@ -36,26 +38,26 @@ The CLI includes a local explorer via `refract explore "Bitcoin"`. Add `--from`,
 refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson > bitcoin-events.ndjson
 ```
 
-Open this file in your data tools or the [browser viewer](visualizer.md). The viewer accepts event lines, rather than evidence bundles or saved review reports.
+Open this file in your data tools or the [browser viewer](visualizer.md). The viewer reads this one-event-per-line format, so evidence bundles and saved review reports won't open in it.
 
-## Inspect an earlier record
+## Look up an earlier version
 
 ```bash
 refract snapshot "Bitcoin" --at "2010-06-21"
 ```
 
-The command finds the latest revision made by the end of that date (UTC) and prints its metadata and a text preview. Here that is revision 369431905, from 21:05 that evening. If a later edit reverted that revision within 48 hours, the snapshot steps back to the one before it and prints `Skipped rev N`; `--keep-reverted` shows it anyway. The preview is truncated at 2,000 characters; use the revision ID to inspect the complete source.
+This finds the page as it stood at the end of that date (UTC) and prints its details with a preview of the text. Here that's revision 369431905, from 21:05 that evening. If someone reverted that revision within 48 hours, you get the one before it instead, along with a line saying `Skipped rev N`. Add `--keep-reverted` to see the reverted one anyway. The preview stops at 2,000 characters, so use the revision ID to read the whole page.
 
-## Track a passage in a window
+## Track a passage
 
 ```bash
 refract claim "Bitcoin" --text "blockchain" --limit 50
 ```
 
-This searches the latest 50 fetched revisions. A first match is relative to that window. Matching rules and partial or unavailable text can limit what the result establishes. See [history selection and output](../../../../../docs/usage.md) for current source-build behavior.
+This searches the latest 50 revisions, so the first match is the first one among those 50. A passage can also be missed if it was reworded a lot or if a revision's text isn't available. See [history selection and output](../../../../../docs/usage.md) for the details.
 
-## Continue
+## Next steps
 
 - [Review changes to wiki pages you rely on](../../../../../docs/review.md)
 - [CLI reference](cli.md) — flags and output formats
-- [Data integrations](integrations.md) — use observations in your own process
+- [Data integrations](integrations.md) — use the results in your own tools

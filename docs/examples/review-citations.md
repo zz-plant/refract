@@ -1,21 +1,21 @@
-# Source change review
+# Page changes to review
 
-Report: a639a58cf36187ac110c9bd6f5a8c8fd0f3c3e16be328039b781883304c68a57
-Analyzer: 0.12.1; scope: article revisions only.
+Report: f2554bf8a8a7b873485f91d08dacad22fd1ac3e060d784b50788647519bcc942
+Made with Refract 0.14.0. Covers edits to the article, not its talk page.
 
 ## Rivergate Library (fictional)
 
-Status: pending. Reviewed revision: none; fetched: 5; source head: 5.
+Status: pending. Last reviewed revision: none. Read up to: 5. Latest: 5.
 
 Coverage: complete; 5 revisions (1 → 5).
 
-Fictional sample: dates, revision IDs, and URLs are illustrative. Inspect inputRevisions in the saved JSON report.
+This is a made-up sample, so its dates, revision numbers, and links aren't real. The full text of each revision is under inputRevisions in the saved JSON report.
 
-1 shown; 9 hidden by filters. Acknowledgment covers all revisions and events in the unfiltered saved report.
+1 change shown, 9 hidden by your filters.
 
 ### citation_removed — (lead)
 
-2025-01-03T12:00:00Z · fictional revisions 2 → 3
+2025-01-03T12:00:00Z · sample revisions 2 → 3
 
 Before:
 
@@ -29,4 +29,6 @@ After:
 (empty)
 ```
 
-After inspecting the saved report: refract review --state-dir './review-state' --ack a639a58cf36187ac110c9bd6f5a8c8fd0f3c3e16be328039b781883304c68a57
+Once you've read the full report, mark it reviewed: refract review --state-dir './review-state' --ack f2554bf8a8a7b873485f91d08dacad22fd1ac3e060d784b50788647519bcc942
+
+That covers everything in the report, including the 9 hidden by your filters.

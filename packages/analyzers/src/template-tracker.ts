@@ -257,3 +257,99 @@ function normalizeParams(params: Record<string, string>): Record<string, string 
   }
   return normalized;
 }
+
+/** One occurrence of a template in wikitext, preserving repeated instances of the same template name. */
+export interface TemplateInstance extends Template {
+  /** Zero-based occurrence index among templates with the same normalized name. */
+  occurrence: number;
+  /** Deterministic instance key (`<normalizedName>#<occurrence>`). */
+  instanceKey: string;
+}
+
+/**
+ * Extract every top-level template occurrence in wikitext, including repeated templates
+ * of the same name (unlike `templateTracker.extractTemplates`, which keeps only the first).
+ */
+export function extractAllTemplates(wikitext: string): TemplateInstance[] {
+  if (!wikitext.includes("{{")) return [];
+  const instances: TemplateInstance[] = [];
+  const counts = new Map<string, number>();
+  let i = 0;
+  let depth = 0;
+  let start = -1;
+
+  while (i < wikitext.length) {
+    if (wikitext[i] === "{" && wikitext[i + 1] === "{") {
+      if (depth === 0) start = i;
+      depth++;
+      i += 2;
+      continue;
+    }
+    if (wikitext[i] === "}" && wikitext[i + 1] === "}") {
+      depth--;
+      if (depth === 0 && start >= 0) {
+        const inner = wikitext.slice(start + 2, i).trim();
+        const firstBar = inner.indexOf("|");
+        const firstName =
+          firstBar >= 0
+            ? inner.slice(0, firstBar).trim()
+            : (() => {
+                const nl = inner.indexOf("\n");
+                return nl >= 0 ? inner.slice(0, nl).trim() : inner.trim();
+              })();
+        const normalized = firstName.toLowerCase().replace(/\s+/g, " ");
+        const occurrence = counts.get(normalized) ?? 0;
+        counts.set(normalized, occurrence + 1);
+        const params = firstBar >= 0 ? parseParams(inner.slice(firstBar + 1)) : undefined;
+        instances.push({
+          name: firstName,
+          type: classifyTemplate(normalized),
+          params,
+          occurrence,
+          instanceKey: `${normalized}#${occurrence}`,
+        });
+      }
+      i += 2;
+      continue;
+    }
+    i++;
+  }
+
+  return instances;
+}
+
+/**
+ * Diff parameters across all matched template instances (including 2nd..Nth repeated templates)
+ * keyed by `instanceKey`.
+ */
+export function diffAllTemplateParams(
+  before: readonly TemplateInstance[],
+  after: readonly TemplateInstance[],
+): Array<ParamChange & { instanceKey: string }> {
+  const changes: Array<ParamChange & { instanceKey: string }> = [];
+  const beforeMap = new Map<string, TemplateInstance>();
+  for (const t of before) beforeMap.set(t.instanceKey, t);
+
+  for (const afterTmpl of after) {
+    const beforeTmpl = beforeMap.get(afterTmpl.instanceKey);
+    if (!beforeTmpl?.params || !afterTmpl.params) continue;
+    const beforeParams = normalizeParams(beforeTmpl.params);
+    const afterParams = normalizeParams(afterTmpl.params);
+    const allKeys = new Set([...Object.keys(beforeParams), ...Object.keys(afterParams)]);
+    for (const key of allKeys) {
+      const oldVal = beforeParams[key];
+      const newVal = afterParams[key];
+      if (oldVal !== newVal) {
+        changes.push({
+          instanceKey: afterTmpl.instanceKey,
+          templateName: afterTmpl.name,
+          paramName: key,
+          ...(oldVal !== undefined ? { oldValue: oldVal } : {}),
+          ...(newVal !== undefined ? { newValue: newVal } : {}),
+        });
+      }
+    }
+  }
+
+  return changes;
+}

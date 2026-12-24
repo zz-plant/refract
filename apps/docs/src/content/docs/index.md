@@ -2,7 +2,7 @@
 title: "A git log for Wikipedia"
 template: splash
 hero:
-  tagline: "<p>Refract shows how a page's sentences, citations, and structure changed, revision by revision, with the source revisions behind each observation. It works on Wikipedia and any other MediaWiki wiki, and on a document's history in Git or a folder of its dated copies.</p><p>It runs locally under deterministic rules, with no API key or model. Your review process decides what the changes mean.</p>"
+  tagline: "<p>See how a Wikipedia page's sentences, citations, and structure changed, edit by edit, with the revision behind every change. It also works on other MediaWiki wikis, and on documents you keep in Git or as dated copies.</p><p>It runs on your own computer, with no API key or AI model.</p>"
   image:
     html: '<figure class="hero-log"><figcaption>Pluto, first sentence, 24 August 2006 (UTC)</figcaption><ol><li><time>13:39</time><a href="https://en.wikipedia.org/w/index.php?oldid=71593043">Pluto <strong>is</strong> the ninth…</a></li><li><time>13:41</time><a href="https://en.wikipedia.org/w/index.php?diff=71593296&amp;oldid=71593165">Pluto <strong>was until recently considered</strong> the ninth…</a></li><li><time>14:09</time><a href="https://en.wikipedia.org/w/index.php?diff=71597482&amp;oldid=71597389">Pluto <strong>is widely considered</strong> the ninth…</a></li><li><time>14:37</time><a href="https://en.wikipedia.org/w/index.php?diff=71601937&amp;oldid=71601076">Pluto <strong>was considered</strong> the ninth…</a></li></ol><p class="hero-log-note">4 of 43 revisions in one hour. <a href="#start-with-one-change">Full table</a> · Text by Wikipedia contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a></p></figure>'
   actions:
@@ -16,7 +16,7 @@ hero:
 
 ## Start with one change
 
-On 24 August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet. Wikipedia's Pluto article went through 43 revisions in under an hour that afternoon. Here is what Refract reports for its first sentence:
+On 24 August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet. Wikipedia's Pluto article went through 43 revisions in under an hour that afternoon. Here's how the first sentence changed along the way:
 
 | UTC | First sentence | Source |
 |-----|----------------|--------|
@@ -29,85 +29,85 @@ On 24 August 2006, the International Astronomical Union reclassified Pluto as a 
 | 14:20 | Pluto **at one time was considered** the ninth… | [diff](https://en.wikipedia.org/w/index.php?diff=71599252&oldid=71599033) |
 | 14:37 | Pluto **was considered** the ninth and smallest of the planets of the Solar system… | [diff](https://en.wikipedia.org/w/index.php?diff=71601937&oldid=71601076) |
 
-Rows are excerpts and skip the edits between them. [Open the captured events in the viewer](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson) · [Walkthrough](https://github.com/refract-org/refract/blob/main/docs/example-output.md). Article text by Wikipedia contributors, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
+These are excerpts, with some of the edits in between left out. [Open the full set in the viewer](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson) · [Walkthrough](https://github.com/zz-plant/refract/blob/main/docs/example-output.md). Article text by Wikipedia contributors, [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
 
-Follow that sentence yourself (Node.js 20+ and network access). This prints it from each of the 43 revisions:
+To see that sentence in all 43 revisions, run this (you'll need Node.js 20+ and an internet connection):
 
 ```bash
-npx @refract-org/cli@0.12.1 claim "Pluto" --text "ninth and smallest" --from 71593043 --to 71601937
+npx @refract-org/cli@0.14.0 claim "Pluto" --text "ninth and smallest" --from 71593043 --to 71601937
 ```
 
-## What you receive
+## What you get
 
 <div class="features-grid not-content">
   <div class="feature-card">
     <h3>Changed text</h3>
-    <p>Sentence observations include the wording before and after the transition.</p>
+    <p>When a sentence is reworded, you see the old wording and the new.</p>
   </div>
   <div class="feature-card">
     <h3>Source changes</h3>
-    <p>Citation events identify references added, removed, or replaced.</p>
+    <p>See which references were added, removed, or swapped for another.</p>
   </div>
   <div class="feature-card">
-    <h3>Revision context</h3>
-    <p>Events carry revision identifiers, sections, timestamps, and analyzer provenance.</p>
+    <h3>Where and when</h3>
+    <p>Every change comes with its date, its revision IDs, and usually the section it was in.</p>
   </div>
   <div class="feature-card">
-    <h3>Repeatable observations</h3>
-    <p>The same captured inputs, analyzer versions, and configuration produce the same observations.</p>
+    <h3>Repeatable results</h3>
+    <p>Run the same version on the same revisions with the same settings, and you get the same changes.</p>
   </div>
   <div class="feature-card">
     <h3>Files for your tools</h3>
-    <p>Export NDJSON for a notebook, SQL query, browser viewer, or downstream review process.</p>
+    <p>Export to NDJSON and open it in a notebook, a SQL query, or the browser viewer.</p>
   </div>
   <div class="feature-card">
-    <h3>Inspectable history</h3>
-    <p>Follow the analyzed revision span back to each source revision, and verify a record's hashes.</p>
+    <h3>A trail you can check</h3>
+    <p>Trace any change back to the revision it came from, and check that an export's hashes still match.</p>
   </div>
 </div>
 
-## Choose a workflow
+## Three ways to use it
 
 <div class="usecase-grid not-content">
   <div class="usecase-card">
     <h3>Review changes to wiki pages you rely on</h3>
-    <p>See what changed on each page since your last review. Refract remembers the last revision you acknowledged, and checking for new edits never marks them reviewed: you do that yourself, after reading the report.</p>
+    <p>See what changed on each page since your last review. New edits stay on the list until you've read the report and marked it reviewed.</p>
     <div class="usecase-steps"><a href="review/">Review guide</a></div>
   </div>
   <div class="usecase-card">
-    <h3>Inspect an earlier record</h3>
-    <p>Find a revision at or before a date, or compare a bounded span of revisions.</p>
+    <h3>Look up an earlier version</h3>
+    <p>Find out what a page said on a given date, or see every change between two revisions.</p>
     <div class="usecase-steps"><a href="quickstart/">Quick start</a> · <a href="cli/#refract-snapshot">Snapshot command</a></div>
   </div>
   <div class="usecase-card">
     <h3>Use changes as data</h3>
-    <p>Select events such as removed citations and inspect their source context in your own tools.</p>
+    <p>Pull out just the changes you care about, such as removed citations, and work with them in your own tools.</p>
     <div class="usecase-steps"><a href="integrations/">Data integrations</a> · <a href="mcp/">MCP access</a></div>
   </div>
 </div>
 
-## Scope
+## Good to know
 
 <div class="split-columns not-content">
   <div class="column-card focus">
-    <h4>Available revision histories</h4>
-    <p>The CLI fetches Wikipedia and compatible MediaWiki histories. Library consumers can supply versioned text through the shared revision model.</p>
+    <h4>What you can run it on</h4>
+    <p>Wikipedia, any other MediaWiki wiki, a file's history in Git, or a folder of dated copies. If you use the library, you can pass in any text you have versions of.</p>
   </div>
   <div class="column-card out-of-scope">
-    <h4>Observation limits</h4>
-    <p>An arbitrary web URL does not supply a revision history. First observed means first in the analyzed range. Wording changes alone do not establish a dispute or whether a statement is supported. Hash verification checks record consistency; it does not establish complete coverage or authenticate a source. Export metadata can vary between runs that produce the same observations.</p>
+    <h4>How to read the results</h4>
+    <p>“First seen” means first in the revisions you analyzed, so a shorter range can miss an earlier appearance. New wording doesn't prove there was a dispute, and a citation doesn't prove that the source backs up the sentence. Matching hashes show that an export is consistent with itself. They don't show that it's complete, or who made it. Details such as the export time can differ between two runs that find the same changes.</p>
   </div>
 </div>
 
-## One repository, optional interfaces
+## Ways to run it
 
-| Interface | Use it for |
+| Tool | Use it to |
 |-----------|------------|
-| [CLI and libraries](sdk.md) | Fetch, compare, review, and export source histories; use the built-in explorer |
-| [Browser viewer](visualizer.md) | Browse events with no install: [open it on the Pluto events](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson), or drop in an exported NDJSON file, which stays in your browser |
-| [Python adapter](python-sdk.md) | Call the CLI from notebooks and read events as dataclasses or DataFrames |
+| [CLI and libraries](sdk.md) | Fetch, compare, review, and export page histories, or browse them in the built-in explorer |
+| [Browser viewer](visualizer.md) | Browse changes with nothing to install: [open it on the Pluto events](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson), or drop in an exported NDJSON file, which stays in your browser |
+| [Python adapter](python-sdk.md) | Work from a notebook, with changes as dataclasses or DataFrames |
 
-All three live in [the Refract repository](https://github.com/refract-org/refract). Event contracts and reproducible examples are maintained with the engine. The public [review](../../../../../docs/review.md) and [history-range](../../../../../docs/usage.md) pages are built directly from those core guides.
+All three live in [the Refract repository](https://github.com/zz-plant/refract). Two guides worth reading next: [reviewing pages you rely on](../../../../../docs/review.md) and [choosing a history range](../../../../../docs/usage.md).
 
 ## License
 

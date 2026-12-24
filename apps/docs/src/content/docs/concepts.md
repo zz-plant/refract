@@ -1,20 +1,20 @@
 ---
 title: "Concepts"
-description: "Refract is a deterministic observation engine for revision histories. It ingests them from MediaWiki instances and produces an event stream showing how…"
+description: "Refract compares the revisions of a wiki page and turns each difference into an event: a sentence added, a citation removed, a section reorganized."
 ---
 
-Refract is a deterministic observation engine for revision histories. It ingests them
-from MediaWiki instances and produces an event stream showing how claims
-enter, change, stabilize, and exit the public record — where they came from, what supported
-them, what challenged them, and when context altered their meaning.
+Refract compares the revisions of a wiki page and turns each difference into an event: a
+sentence added, a citation removed, a section reorganized. Put together, the events show
+how a claim came into an article, what sources it had, and how it changed or disappeared.
 
-Every run against the same revision range produces identical output: byte-for-byte reproducible.
+The technical name for this is a deterministic observation engine. If you run it again on
+the same revision range, the output is identical, byte for byte.
 
 ## How determinism works
 
-Refract never calls an LLM, never samples randomly, and never depends on external state. Given revision text from a MediaWiki API, each analyzer applies a pure function: `(wikitext) → events`. The same wikitext always produces the same events. This holds across machines, OS versions, and time.
+The analyzers don't call an LLM, use randomness, or depend on anything beyond the revisions they're given. Each one is a pure function: `(wikitext) → events`. The same wikitext always gives the same events, whatever machine or operating system you run it on, and however much later.
 
-Deterministic identity (`eventId`) extends this guarantee: events with identical content produce identical hashes, so deduplication and cross-reference are reliable even when the same observation is run independently.
+Each event's `eventId` is a hash of its contents, so if two people run the same analysis separately, their matching events have matching IDs. You can use that to remove duplicates or compare results.
 
 ## Architecture
 
@@ -53,7 +53,7 @@ See [depth reference](depth.md).
 
 ## Output model
 
-The pipeline produces timed `EvidenceEvent` objects with 26 event types, all mechanical:
+The pipeline produces timed `EvidenceEvent` objects with 27 event types, all mechanical:
 
 - **Sentence events**: `sentence_first_seen`, `sentence_removed`, `sentence_modified`, `sentence_reintroduced`
 - **Citation events**: `citation_added`, `citation_removed`, `citation_replaced`
@@ -64,6 +64,7 @@ The pipeline produces timed `EvidenceEvent` objects with 26 event types, all mec
 - **Page events**: `lead_promotion`, `lead_demotion`, `page_moved`
 - **Link/category events**: `wikilink_added`, `wikilink_removed`, `category_added`, `category_removed`
 - **Protection events**: `protection_changed`
+- **Hidden revision events**: `revision_hidden`
 - **Talk page events**: `talk_page_correlated`, `talk_thread_opened`, `talk_thread_archived`, `talk_reply_added`
 
 `refract analyze` and `refract export` take the talk events from the ten talk-page edits that precede the last analyzed revision, so a long range sees only the most recent discussion.
@@ -80,7 +81,7 @@ See [schema.md](schema.md) for the full reference.
 
 ## Configurable heuristics / BYO-inference boundaries
 
-Every analyzer threshold encodes an interpretive judgment — what counts as a revert, how close edits must be to form a cluster, what sentence similarity means "modified" vs "removed and added." These thresholds accept optional overrides via `AnalyzerConfig`. The `FactProvenance` type has a `parameters` field for recording them; facts on events from `refract analyze` and `refract export` carry `fact` and `detail` only.
+Every analyzer threshold is a judgment call: what counts as a revert, how close together edits must be to form a cluster, how similar two sentences must be to count as "modified" rather than "removed and added." These thresholds accept optional overrides via `AnalyzerConfig`. The `FactProvenance` type has a `parameters` field for recording them; facts on events from `refract analyze` and `refract export` carry `fact` and `detail` only.
 
 Each threshold is a **BYO-inference boundary** — a typed function signature where a model can replace the default heuristic:
 
@@ -94,7 +95,7 @@ Each threshold is a **BYO-inference boundary** — a typed function signature wh
 
 The defaults work offline with no configuration required. Consumers supply a model at any boundary through the library, and can record the path taken — `similaritySource: "model"` or `"default"` — in `FactProvenance.parameters`.
 
-This is the architectural spine: Refract stays purely mechanical, but the boundaries where judgment enters are explicit, typed, and versioned. Foundation model improvements automatically benefit consumers without Refract changing.
+The engine itself stays rule-based, and every point where judgment comes in is explicit, typed, and versioned. When models get better, you can swap in a new one without waiting for a Refract release.
 
 ## Two-knowledge split
 
@@ -105,12 +106,12 @@ Refract separates mechanical observation from ground truth verification:
 
 Model-assisted interpretation happens downstream — in NextConsensus, in consumer applications, or anywhere else that builds on Refract's event stream. The diagram above shows this boundary: everything inside the dashed box is Refract. Everything labeled "Downstream" is external.
 
-## What Refract does not do
+## What's left out
 
-- No model calls in the deterministic pipeline — all analyzers are byte-reproducible without LLMs
-- No truth claims — Refract reports what changed, not whether the change is accurate
-- No prediction, sentiment analysis, or editor scoring
-- No claims about compliance, policy violations, or decision relevance
+- Model calls: the deterministic pipeline makes none, so every analyzer is byte-reproducible
+- Truth: a change is listed whether or not it's accurate
+- Prediction, sentiment analysis, and editor scoring
+- Compliance, policy violations, and whether a change matters to a decision
 
 Model-assisted classification is available at explicit BYO-inference boundaries (via `refract classify` or boundary config). When a model is used, the event records it — the deterministic pipeline itself never calls one.
 

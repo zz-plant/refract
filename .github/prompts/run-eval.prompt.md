@@ -1,20 +1,16 @@
 ---
 agent: agent
-description: Run an evaluation harness on a Wikipedia page
+description: Check Refract's events against the benchmark pages
 tools: ['run/terminal']
 ---
-Run the evaluation harness from `packages/eval/` against a Wikipedia page.
+Run the evaluation and report what it found. It reads real pages, so it needs access to Wikipedia.
 
-Ask for:
-- Wikipedia page title (e.g. "Earth", "Climate change")
-- Number of revisions to sample (default 10)
-- Whether to include L2 interpretation (default false — L1 only)
+```
+bun run build
+bun packages/cli/dist/src/cli.js eval                          # every benchmark page
+bun packages/cli/dist/src/cli.js eval --page "Page title"      # one of them
+bun packages/cli/dist/src/cli.js eval --ground-truth builtin   # labeled examples instead
+```
 
-Run the eval and report:
-- Total revisions processed
-- Sections extracted per revision
-- Citation count changes across revisions
-- Revert count detected
-- Any errors or timeouts
-
-If L2 is included, report confidence scores per interpretation.
+Report the cases that passed, the ones that missed an expected event, and any that could not be read.
+Read `packages/eval/AGENTS.md` before you change a case or a label.

@@ -1,6 +1,6 @@
 # Refract Docs
 
-Public documentation for [Refract](https://github.com/refract-org/refract), a temporal observability layer for knowledge. Its deterministic engine reconstructs changes from available revision histories.
+Public documentation for [Refract](https://github.com/zz-plant/refract), a git log for Wikipedia.
 
 ---
 
@@ -9,7 +9,7 @@ Public documentation for [Refract](https://github.com/refract-org/refract), a te
 ## Quick start
 
 ```bash
-npx @refract-org/cli@0.12.1 analyze "Bitcoin" --from 369361755 --to 369393212 --depth detailed --json
+npx @refract-org/cli@0.14.0 analyze "Bitcoin" --from 369361755 --to 369393212 --depth detailed --json
 ```
 
 See [quickstart](https://zz-plant.github.io/refract/quickstart/) for a full walkthrough.

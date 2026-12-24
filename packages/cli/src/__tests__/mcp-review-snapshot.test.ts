@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FAKE_API, installFakeMediaWiki } from "../../../../tests/support/fake-mediawiki.js";
 import { CLIENT_OPENING, driveStdioServer } from "../../../../tests/support/mcp-stdio.js";
 import { handleToolCall, runMcpServer } from "../commands/mcp.js";
@@ -124,6 +124,30 @@ describe("review tool", () => {
     const result = await call("review", { sample: true, from: 1, stateDir });
     expect(result.pages[0].source.kind).toBe("fictional_sample");
     expect(result.pages[0].status).toBe("pending");
+  });
+});
+
+describe("revision IDs given to a tool", () => {
+  const stateDir = join(tmpdir(), "refract-mcp-never-written");
+
+  it.each([
+    ["analyze", { page: "Earth", from: "2026-10-01" }, "analyze: from must be a revision ID"],
+    ["analyze", { page: "Earth", to: "12abc" }, "analyze: to must be a revision ID"],
+    ["review", { pages: ["Earth"], stateDir, from: "2026-10-01" }, "review: from must be a revision ID"],
+    ["get_statement_history", { page: "Earth", statement: "a planet", from: "2026-10-01" }, "from must be a positive"],
+  ])("%s refuses %j before it reads the wiki", async (name, args, message) => {
+    const fetched = vi.spyOn(globalThis, "fetch");
+    await expect(handleToolCall(name, { ...args, api: FAKE_API })).rejects.toThrow(message);
+    expect(fetched).not.toHaveBeenCalled();
+    fetched.mockRestore();
+  });
+
+  it("reads the same range from a string and from a number", async () => {
+    const read = async (from: unknown, to: unknown) =>
+      (await handleToolCall("analyze", { page: "Earth", from, to, api: FAKE_API })).content[0].text;
+    const text = await read("1000", "1001");
+    expect(text).toContain("Revisions fetched: 2");
+    expect(await read(1000, 1001)).toBe(text);
   });
 });
 

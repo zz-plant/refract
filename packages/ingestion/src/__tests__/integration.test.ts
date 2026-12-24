@@ -174,7 +174,7 @@ describe("Integration: analyzers over revision content", () => {
     });
     expect(revisions.length).toBeGreaterThan(0);
 
-    const { sectionDiffer } = await import("../../../analyzers/dist/src/index.js");
+    const { sectionDiffer } = await import("../../../analyzers/src/index.js");
     const sections = sectionDiffer.extractSections(revisions[0].content);
     expect(sections.length).toBeGreaterThan(0);
 
@@ -190,7 +190,7 @@ describe("Integration: analyzers over revision content", () => {
   });
 
   it("revert detector identifies reverts in edit comments", { timeout: 5000 }, async () => {
-    const { revertDetector } = await import("../../../analyzers/dist/src/index.js");
+    const { revertDetector } = await import("../../../analyzers/src/index.js");
 
     expect(revertDetector.isRevert("Reverted to previous version")).toBe(true);
     expect(revertDetector.isRevert("Undid revision 12345 by User (talk)")).toBe(true);

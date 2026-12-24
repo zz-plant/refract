@@ -51,30 +51,35 @@ export function parseTalkThreads(wikitext: string, options?: TalkParserOptions):
   const maxHeaderLevel = options?.maxHeaderLevel ?? DEFAULT_MAX_HEADER_LEVEL;
   const resolvedPatterns = options?.resolvedPatterns ?? [DEFAULT_RESOLVED_PATTERN];
   const threads: TalkThread[] = [];
-  const headerRegex = new RegExp(`^(={1,${maxHeaderLevel}})\\s*([^=]+?)\\s*\\1\\s*$`, "m");
+  const headerRegex = new RegExp(`^(={1,${maxHeaderLevel}})([^=]+)\\1$`);
   const lines = wikitext.split("\n");
   let currentThread: TalkThread | null = null;
+  let currentParticipants = new Set<string>();
 
-  for (const line of lines) {
-    const headerMatch = headerRegex.exec(line);
-    if (headerMatch) {
-      if (currentThread) {
-        threads.push(currentThread);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.charCodeAt(0) === 61) {
+      const headerMatch = headerRegex.exec(line.trimEnd());
+      if (headerMatch) {
+        if (currentThread) {
+          threads.push(currentThread);
+        }
+        currentThread = {
+          heading: headerMatch[2].trim(),
+          startedAt: undefined,
+          replies: [],
+          participants: [],
+          isResolved: false,
+        };
+        currentParticipants = new Set<string>();
+        continue;
       }
-      currentThread = {
-        heading: headerMatch[2].trim(),
-        startedAt: undefined,
-        replies: [],
-        participants: [],
-        isResolved: false,
-      };
-      continue;
     }
 
     if (!currentThread) continue;
 
     if (line.trim()) {
-      if (resolvedPatterns.some((p) => p.test(line))) {
+      if (!currentThread.isResolved && resolvedPatterns.some((p) => p.test(line))) {
         currentThread.isResolved = true;
       }
 
@@ -84,7 +89,8 @@ export function parseTalkThreads(wikitext: string, options?: TalkParserOptions):
       const text = line.replace(/^[:*#]+\s*/, "").trim();
 
       currentThread.replies.push({ depth, text, author, timestamp });
-      if (author && !currentThread.participants.includes(author)) {
+      if (author && !currentParticipants.has(author)) {
+        currentParticipants.add(author);
         currentThread.participants.push(author);
       }
       if (timestamp && !currentThread.startedAt) {

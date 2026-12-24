@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { locateChange } from "../locate-change.js";
+import { locateChange, locateFirstChange } from "../locate-change.js";
 import { definitionHead, sameWording } from "../wording.js";
 
 const OLD = "Pluto is the ninth planet from the Sun.";
@@ -80,5 +80,47 @@ describe("locateChange", () => {
   it("rejects a k that is not a positive integer", async () => {
     const { ids, fetchLeads } = history(5, () => NEW);
     await expect(locateChange(ids, hasNewWording, fetchLeads, { k: 0 })).rejects.toThrow(RangeError);
+  });
+});
+
+describe("locateFirstChange", () => {
+  it("finds the first appearance when the wording came and went, where locateChange finds a later one", async () => {
+    // The wording appeared at 104, was taken out at 106 and came back at 150.
+    const { ids, fetchLeads } = history(200, (i) => (i < 3 ? OLD : i < 5 ? NEW : i < 49 ? OLD : NEW));
+    expect((await locateChange(ids, hasNewWording, fetchLeads))?.revisionId).toBe(150);
+    const found = await locateFirstChange(ids, hasNewWording, fetchLeads);
+    expect(found).toMatchObject({ revisionId: 104, index: 3, value: NEW, previousRevisionId: 103 });
+  });
+
+  it("agrees with locateChange when the change happens once, at one more request per search", async () => {
+    const { ids, fetchLeads, calls } = history(300, (i) => (i < 211 ? OLD : NEW));
+    const once = await locateChange(ids, hasNewWording, fetchLeads);
+    const before = calls.length;
+    const first = await locateFirstChange(ids, hasNewWording, fetchLeads);
+    expect(first).toMatchObject({ revisionId: once?.revisionId, index: once?.index, value: NEW });
+    expect(first?.requests).toBe(calls.length - before);
+    expect(first?.requests).toBe((once?.requests ?? 0) + 1);
+  });
+
+  it("checks a value seen by an earlier search without reading it again", async () => {
+    // A one-revision flicker at 120 that neither the spaced nor the doubling checks reach.
+    const { ids, fetchLeads, calls } = history(400, (i) => (i === 19 || i >= 300 ? NEW : OLD));
+    expect((await locateFirstChange(ids, hasNewWording, fetchLeads))?.revisionId).toBe(401);
+    calls.length = 0;
+    const seen = new Map<number, string | null>([[120, NEW]]);
+    const found = await locateFirstChange(ids, hasNewWording, fetchLeads, { seen });
+    expect(found?.revisionId).toBe(120);
+    expect(calls.flat()).not.toContain(120);
+  });
+
+  it("returns undefined when no candidate is new", async () => {
+    const { ids, fetchLeads } = history(50, () => OLD);
+    expect(await locateFirstChange(ids, hasNewWording, fetchLeads)).toBeUndefined();
+  });
+
+  it("returns undefined for an empty bracket, without a request", async () => {
+    const { fetchLeads, calls } = history(0, () => OLD);
+    expect(await locateFirstChange([], hasNewWording, fetchLeads)).toBeUndefined();
+    expect(calls).toEqual([]);
   });
 });

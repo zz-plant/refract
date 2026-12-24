@@ -40,7 +40,8 @@ describe("notify", () => {
     expect(callUrl).toBe("https://hooks.slack.com/test");
     expect(callBody.blocks).toBeDefined();
     expect(JSON.stringify(callBody.blocks)).toContain("Earth");
-    expect(JSON.stringify(callBody.blocks)).toContain("3 new");
+    expect(JSON.stringify(callBody.blocks)).toContain("3 new events, 1 no longer seen");
+    expect(JSON.stringify(callBody.blocks)).toContain("1 page changed since the last check.");
   });
 
   it("sends webhook notification with JSON payload", async () => {

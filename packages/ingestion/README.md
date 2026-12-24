@@ -33,10 +33,13 @@ All implement `RevisionSource`, so each composes with the analyzers the way the 
 - `setDefaultUserAgent`, `defaultUserAgent`, `DEFAULT_USER_AGENT` — the `User-Agent` clients send when given none; set your deployment's name and contact once
 - `isWikimediaUrl`, `WIKIMEDIA_REQUESTS_PER_MINUTE`, `setWikimediaRequestsPerMinute` — which wikis share Wikimedia's rate limit, the allowance kept to there, and how to raise it for an account allowed more
 - `ClientCredentialsGrant`, `setDefaultClientCredentials`, `tokenUrlFor`, `tokenBelongsOn`, `WIKIMEDIA_TOKEN_URL` — OAuth 2 client-credentials sign-in: `auth: { clientCredentials: { clientId, clientSecret } }` on `MediaWikiClient` fetches and renews a short-lived token, sent only to the wiki that issued it
+- `sourceAttribution(pageTitle, apiUrl?)`: the credit a page's text needs when it is reused: title, links to the page and its history, and the license for the Wikimedia projects that use one throughout; for any other wiki the license is left out
+- `MediaWikiClient.fetchVisibilityLogs(pageTitle)`: the page's public log of revisions hidden and shown again, without who did it. Revisions carry `hidden` (`text`, `summary`, `editor`) when the wiki marks parts of them hidden
+- `setDefaultMaxlag(seconds)`: a `maxlag` for every client that does not set its own; refusals are waited out for up to five minutes, then requests go without it. Unset by default
 
 ```ts
 import { GitRevisionSource, MediaWikiClient, RateLimiter } from "@refract-org/ingestion";
 import type { RevisionFetcher, RevisionOptions } from "@refract-org/ingestion";
 ```
 
-[Refract](https://github.com/refract-org/refract) · [Docs](https://zz-plant.github.io/refract/) · [npm](https://www.npmjs.com/package/@refract-org/ingestion)
+[Refract](https://github.com/zz-plant/refract) · [Docs](https://zz-plant.github.io/refract/) · [npm](https://www.npmjs.com/package/@refract-org/ingestion)

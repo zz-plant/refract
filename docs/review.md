@@ -2,16 +2,15 @@
 
 **What changed since I last reviewed these pages, and where can I inspect it?**
 
-`refract review` saves the revisions it fetched and produces a review report.
-Checking for updates keeps changes pending. After inspecting a saved report,
-you acknowledge its ID to move the reviewed baseline to its captured endpoint.
-Edits that arrive afterward remain for the next review.
+`refract review` gives you a report of every change since your last review.
+Changes stay pending until you've read the report and acknowledged it by its ID,
+which marks everything in it as reviewed. Anything edited after that shows up in
+the next report.
 
-The workflow fits a researcher or developer who already knows which MediaWiki
-pages their work depends on. It observes changes to article text, citations,
-and structure. You decide which changes matter. The review command's scope is
-article revisions; it does not include talk-page or page-move log observations.
-Use `analyze` when you need those additional observations.
+This works best if you already know which wiki pages your work depends on. The
+report covers changes to an article's text, citations, and structure, and you
+decide which ones matter. It leaves out talk pages and page moves, so use
+`analyze` if you need those.
 
 ## Try the complete flow offline
 
@@ -23,12 +22,11 @@ jq -r '.pages[] | .entries[] | [.eventType, .before, .after] | @tsv' review.json
 refract review --sample --state-dir ./review-state --event-type citation_removed
 ```
 
-The bundled library history is **fictional**. Its dates, IDs, and URLs are
-illustrative. The terminal report shows changed text; the JSON report also
-retains all input revisions. Sample revision links are illustrative and are
-not rendered as live source links.
+The library in this sample is **fictional**, and so are its dates, IDs, and URLs,
+so the revision links aren't clickable. The terminal report shows the changed text.
+The JSON report also includes the full text of every revision it compared.
 
-Inspect the unfiltered report before acknowledging it:
+Read the unfiltered report, then acknowledge it:
 
 ```bash
 review_report_id=$(jq -r '.reportId' review.json)
@@ -36,15 +34,15 @@ refract review --state-dir ./review-state --ack "$review_report_id"
 refract review --sample --state-dir ./review-state
 ```
 
-The final command reports `no_changes`. No wiki requests are made by `--sample`
-or `--ack`. [Read the captured review](./examples/review.md),
+The last command reports `no_changes`. Neither `--sample` nor `--ack` contacts a
+wiki. [Read the captured review](./examples/review.md),
 [inspect its JSON and input revisions](./examples/review.json), or compare the
 [citation-only view](./examples/review-citations.md).
 
 ## Start a live watchlist
 
-Create a plain-text file containing one page title per line. Blank lines,
-comments beginning with `#`, and duplicate titles are ignored:
+Make a plain-text file with one page title per line. Blank lines, lines starting
+with `#`, and repeated titles are ignored:
 
 ```text
 # Sources I depend on
@@ -56,9 +54,9 @@ Earth
 refract review --pages-file pages.txt --state-dir ./source-review --format json > baseline.json
 ```
 
-On the first run, each page has status `baseline_required`. This records its
-current revision for inspection. It makes no observation about earlier history.
-Inspect the linked source revisions, then establish that baseline:
+On the first run, every page has the status `baseline_required`. That's your
+starting point: the page as it is now, with nothing about its earlier history.
+Look over the linked revisions, then accept them as your baseline:
 
 ```bash
 baseline_report_id=$(jq -r '.reportId' baseline.json)
@@ -72,21 +70,22 @@ refract review --pages-file pages.txt --state-dir ./source-review > changes.md
 refract review --pages-file pages.txt --state-dir ./source-review --format json > changes.json
 ```
 
-Read the report, then acknowledge its ID using the same `--state-dir`. A repeat
-run retains pending changes until acknowledgment; it does not append duplicate
-entries to the report. For a single page whose last reviewed revision you know,
-use `review "Bitcoin" --from REVISION_ID` on its first run. `--from` chooses a
-comparison baseline; it does not mark those revisions reviewed. It cannot
-replace a baseline that has already been acknowledged.
+Read the report, then acknowledge its ID with the same `--state-dir`. You can run
+the command as often as you like before that. Pending changes stay in the report,
+and nothing is listed twice.
 
-Use `--api` and the existing authentication options for another MediaWiki
-instance. Source keys include the API endpoint and page title, so matching
-revision IDs on different wikis do not share a review cursor.
+If you already know the last revision you read of a page, use
+`review "Bitcoin" --from REVISION_ID` on its first run. That sets where the
+comparison starts, and you still acknowledge the report afterward. `--from` can't
+replace a baseline you've already acknowledged.
+
+For another MediaWiki wiki, add `--api` and any sign-in options it needs. Each
+wiki's pages are tracked separately, even when their revision IDs match.
 
 ## Inspect changes with context
 
-Every entry includes the source, section, date, mechanical event type, full
-before/after text, and links to both source revisions and their diff.
+Every entry has the page, section, date, type of change, and full text before and
+after, with links to both revisions and their diff.
 
 ```bash
 refract review --pages-file pages.txt --event-type citation_removed,sentence_modified
@@ -94,80 +93,86 @@ refract review "Bitcoin" --section "History"
 refract review "Bitcoin" --text "proof-of-work"
 ```
 
-Filters affect the displayed view. The report shows how many entries are hidden.
-**Acknowledgment covers the whole captured revision range**, including entries
-hidden by filters. Review the unfiltered report before acknowledging it.
-JSON keeps the full report in `pages` and the filtered entries in `view.pages`.
+Filters only change what you see, and the report says how many entries are hidden.
+**Acknowledging a report covers everything in it**, including the hidden entries,
+so read the unfiltered version first. In JSON, the full report is in `pages` and
+the filtered entries are in `view.pages`.
 
-For an application, consume the report directly:
+To use the report in your own application, read the JSON directly:
 
 ```bash
 jq -c '.pages[] | .entries[] | select(.eventType == "citation_removed") | {entryId, source, timestamp, before, revisionLinks}' changes.json
 ```
 
-`eventId` retains the analyzer's observation identity. `entryId` combines that
-identity with the source key; use it for deduplication across multiple wikis.
-`reportId` hashes the saved report, including its inputs, scope, and analyzer
-version. This detects changes to that local artifact; it does not authenticate
-the external source.
+`eventId` identifies the change itself. `entryId` combines it with the wiki and
+page, so use that one to remove duplicates across several wikis. `reportId` is a
+hash of the saved report, including its inputs, scope, and analyzer version. It
+shows whether your copy of the report has been altered, but it can't vouch for the
+wiki's content.
 
 ## Understand coverage and recovery
 
 | Report field or status | Meaning |
 |------------------------|---------|
-| `reviewedRevisionId` | Endpoint of the last acknowledged report |
-| `baselineRevisionId` | First input used for this comparison |
-| `fetchedRevisionId` | Last revision captured so far |
-| `latestRevisionId` | Source head observed at the start of this run |
-| `pending` | Complete comparison with emitted events awaiting review |
-| `no_changes` | No events emitted for the captured comparison, or no newer revision; coverage explains which |
-| `incomplete` | Missing endpoints, missing parents, withheld text, unknown continuity, or a limited fetch |
-| `error` | A source could not be fetched; its prior checkpoint is retained |
+| `reviewedRevisionId` | The last revision in the report you last acknowledged |
+| `baselineRevisionId` | The revision this comparison starts from |
+| `fetchedRevisionId` | The last revision fetched so far |
+| `latestRevisionId` | The page's newest revision when this run started |
+| `pending` | Everything was compared, and there are changes to review |
+| `no_changes` | Nothing to report, or no newer revision. The coverage note says which |
+| `incomplete` | Something is missing or unclear: the first or last revision, one in between, some text, the order of the revisions, or the rest of a limited fetch |
+| `error` | The page couldn't be fetched. Your earlier progress is kept |
 
-The report lists requested and observed ranges, missing parent revision IDs,
-unavailable text, and truncation. Refract avoids text comparisons across known
-gaps or unavailable text. An incomplete report cannot be acknowledged.
+The report lists the range you asked for and the range it got, along with any
+missing revisions, unavailable text, and cut-off fetches. Text isn't compared
+across a known gap. An incomplete report cannot be acknowledged.
 
-By default, a run fetches up to 200 new revisions per page. For longer pending
-histories, repeat the command to resume from the saved fetched cursor. The
-boundary revision is retained so its next transition is included. You can also
-raise `--limit`. Missing or withheld source revisions may require restoring
-source access; increasing the limit does not fill those gaps.
+If an administrator has hidden an edit's text, you can still finish the review.
+The report has a [`revision_hidden`](./events.md#hidden-revisions) entry with the
+date and reason, where the wiki's public log gives them. The readable revisions on
+either side are compared with each other, so an entry's diff link can run from the
+revision before the hidden one to the revision after. If the starting revision is
+the hidden one, the coverage note says that changes between it and the next readable
+revision can't be shown. If the hidden edit is the latest one read, the page stays
+`incomplete` until a readable edit follows it.
 
-A complete saved report stays available even if a later fetch fails. `--ack`
-reads that artifact, never refetches, and advances only to its recorded end.
-It is idempotent for that endpoint and refuses stale reports that would replace
-a newer acknowledged baseline. A watchlist report containing an incomplete
-page cannot be acknowledged as a whole; rerun after resolving that page, or
-review a complete page separately.
+Each run fetches up to 200 new revisions per page. If there are more, run the
+command again to carry on from where it stopped, or raise `--limit`. A higher
+limit won't fill gaps left by revisions that are missing or withheld. For those,
+you may need to get access to the source back.
 
-Exit status is `0` for a complete observation or acknowledgment, `2` for an
-incomplete or failed page, and `1` for invalid options or state errors. Pending
-changes alone do not cause a nonzero exit status.
+A complete report stays available even if a later fetch fails. `--ack` works from
+the saved report without fetching anything, and marks pages as reviewed only up to
+where that report ends. Acknowledging the same report twice does no harm, and an
+old report can't replace a newer baseline. If one page on your watchlist is
+incomplete, the whole report can't be acknowledged. Sort out that page and run it
+again, or review the complete pages separately.
 
-State defaults to `~/.refract/review`. Each state directory contains a cursor
-file and saved reports with their source text. Choose a separate directory for
-each independent review process. A lock prevents overlapping writers. After an
-interrupted process, remove the indicated `.lock` directory only when no review
-process is running, then rerun; the saved checkpoints remain available.
+The exit status is `0` for a complete report or acknowledgment, `2` for an
+incomplete or failed page, and `1` for invalid options or state errors. Having
+changes to review doesn't make it nonzero.
 
-## Check fit with a real review process
+Your progress is saved in `~/.refract/review` unless you choose another directory
+with `--state-dir`. It holds a progress file and the saved reports with their
+source text. Use a separate directory for each review you run independently. A lock
+keeps two runs from writing at once. If a run is interrupted, first make sure no
+other review is running, then remove the `.lock` directory named in the message and
+run it again. Your saved progress is still there.
 
-The offline example and tests demonstrate behavior. They do not establish demand
-or savings. Before relying on this workflow, try it with a small set of pages
-you already revisit:
+## See if it works for you
 
-1. Record what you need to notice and your prior review method.
-2. Review an unfiltered report. Check whether its text and links let you inspect
-   a relevant change without reconstructing the revision range yourself.
-3. Acknowledge it, return after more edits, and check that the next report starts
+Before you rely on this, try it with a few pages you already check regularly:
+
+1. Write down what you need to catch, and how you check for it now.
+2. Read an unfiltered report. Can you follow a change that matters from its text and
+   links, without piecing together the page history yourself?
+3. Acknowledge it, come back after more edits, and check that the next report starts
    where you left off.
-4. Record review time, relevant changes found, distracting entries, missing
-   coverage, and any custom integration code required.
+4. Note how long it took, what you caught, what was noise, what was missing, and any
+   code you had to write.
 
-Use those observations to decide whether the workflow fits your work and which
-filters or integrations would help. Refract supplies observations; your review
-criteria remain yours.
+That should tell you whether it saves you anything, and which filters are worth
+setting up.
 
-Regenerate the captured sample with `bun scripts/capture-review.ts`. Check it
-without rewriting files using `bun scripts/capture-review.ts --check`.
+To regenerate the captured sample, run `bun scripts/capture-review.ts`. Add
+`--check` to compare it without rewriting any files.

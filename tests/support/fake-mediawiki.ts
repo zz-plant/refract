@@ -76,6 +76,12 @@ export interface FakeHistoryRevision {
   anon?: boolean;
   /** Served as the revision's `temp` flag: a temporary account's edit. */
   temp?: boolean;
+  /**
+   * Parts an administrator has hidden. Served as the API does: the part left out, with
+   * `texthidden` in the slot when text is asked for, `sha1hidden` when only its hash is,
+   * `commenthidden` and `userhidden`.
+   */
+  hidden?: Array<"text" | "summary" | "editor">;
 }
 
 /** What `list=users` says about an account, as `usprop=registration|groups` returns it. */
@@ -87,12 +93,17 @@ export interface FakeUser {
 export interface FakeMediaWikiOptions {
   history?: FakeHistoryRevision[];
   /** Entries for `list=logevents&letype=move`, keyed by the title queried. */
-  moveLog?: Record<string, Array<{ logid: number; title: string; timestamp: string; target: string; comment?: string }>>;
+  moveLog?: Record<
+    string,
+    Array<{ logid: number; title: string; timestamp: string; target: string; comment?: string }>
+  >;
   /** Entries for `list=logevents&letype=protect`, keyed by the title queried, served as given. */
   protectionLog?: Record<
     string,
     Array<{ logid: number; timestamp: string; action: string; comment: string; params?: Record<string, unknown> }>
   >;
+  /** Entries for `list=logevents&leaction=delete/revision`, keyed by the title queried, served as given. */
+  visibilityLog?: Record<string, Array<Record<string, unknown>>>;
   /** Pages a bare `titles=` query finds; any other valid title is missing. */
   pages?: Array<{ pageid: number; ns: number; title: string }>;
   /** Redirects a `titles=…&redirects=1` query follows, from title to title. */
@@ -114,17 +125,22 @@ function sha1Of(text: string): string {
 }
 
 function historyEntry(rev: FakeHistoryRevision, index: number, history: FakeHistoryRevision[], withContent: boolean) {
+  const hides = (part: "text" | "summary" | "editor") => rev.hidden?.includes(part) ?? false;
   return {
     revid: rev.revid,
     parentid: index === 0 ? 0 : history[index - 1].revid,
-    user: rev.user ?? `Editor${index}`,
+    ...(hides("editor") ? { userhidden: true } : { user: rev.user ?? `Editor${index}` }),
     timestamp: rev.timestamp,
-    comment: rev.comment ?? "",
+    ...(hides("summary") ? { commenthidden: true } : { comment: rev.comment ?? "" }),
     size: rev.content.length,
     minor: false,
     ...(rev.anon ? { anon: true, userid: 0 } : {}),
     ...(rev.temp ? { temp: true } : {}),
-    ...(withContent ? { slots: { main: { content: rev.content } } } : { sha1: sha1Of(rev.content) }),
+    ...(withContent
+      ? { slots: { main: hides("text") ? { texthidden: true } : { content: rev.content } } }
+      : hides("text")
+        ? { sha1hidden: true }
+        : { sha1: sha1Of(rev.content) }),
   };
 }
 
@@ -163,7 +179,7 @@ function respondFromHistory(params: URLSearchParams, history: FakeHistoryRevisio
     const wanted = new Set(revids.split("|").map(Number));
     const section = params.get("rvsection");
     return page(
-      history.flatMap((rev, index) => {
+      history.flatMap((rev, index): unknown[] => {
         if (!wanted.has(rev.revid)) return [];
         const entry = historyEntry(rev, index, history, true);
         if (section === null) return [entry];
@@ -267,6 +283,10 @@ function respond(url: URL, options: FakeMediaWikiOptions): Response {
     return json({ query: { logevents: entries.map((e) => ({ title, type: "protect", ...e })) } });
   }
 
+  if (list === "logevents" && params.get("leaction") === "delete/revision" && options.visibilityLog) {
+    return json({ query: { logevents: options.visibilityLog[params.get("letitle") ?? ""] ?? [] } });
+  }
+
   if (list === "logevents") {
     // Without a log passed in, both the move log and the protection log are
     // empty. Most tests built on this file assert on shape and on diff
@@ -286,7 +306,9 @@ function respond(url: URL, options: FakeMediaWikiOptions): Response {
         users: names.map((name) => {
           if (name.includes(":") || /^\d{1,3}(\.\d{1,3}){3}$/.test(name)) return { name, invalid: true };
           const user = options.users?.[name];
-          return user ? { name, userid: 1, registration: user.registration ?? null, groups: user.groups ?? ["*", "user"] } : { name, missing: true };
+          return user
+            ? { name, userid: 1, registration: user.registration ?? null, groups: user.groups ?? ["*", "user"] }
+            : { name, missing: true };
         }),
       },
     });

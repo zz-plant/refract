@@ -2,13 +2,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { annotateEvents, correlateTalkRevisions, diffObservations } from "@refract-org/analyzers";
-import type { AnalyzerConfig, EvidenceEvent, Revision } from "@refract-org/evidence-graph";
-import type { AuthConfig, RevisionOptions } from "@refract-org/ingestion";
-import { MediaWikiClient } from "@refract-org/ingestion";
+import type { AnalyzerConfig, EvidenceEvent, Revision, SourceAttribution } from "@refract-org/evidence-graph";
+import type { AuthConfig, RevisionOptions, VisibilityLogEvent } from "@refract-org/ingestion";
+import { emitRunEvent, MediaWikiApiError, MediaWikiClient } from "@refract-org/ingestion";
+import { withAttribution } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { describeCoverage, formatCoverage } from "../coverage.js";
+import { plural } from "../plural.js";
 import { spinner } from "../render.js";
-import { loadCachedRevisions, saveRevisions } from "./cache.js";
+import { forgetRevisions, loadCachedRevisions, saveRevisions } from "./cache.js";
+import { recheckStored } from "./recheck-stored.js";
 import { type RevisionSourceSpec, readRevisionsFromSource } from "./revision-source.js";
 
 export interface FetchResult {
@@ -33,17 +36,17 @@ export async function fetchRevisionsWithCache(
 ): Promise<FetchResult> {
   for (const id of [fromRevId, toRevId]) {
     if (id !== undefined && (!Number.isSafeInteger(id) || id < 1))
-      throw new Error("Revision bounds must be positive integer IDs.");
+      throw new Error("Start and end revisions must be revision IDs, such as 71593043.");
   }
   if (fromRevId !== undefined && toRevId !== undefined && fromRevId > toRevId)
-    throw new Error("The start revision must be before the end revision.");
+    throw new Error("The start revision can't be later than the end revision.");
   if (fromTimestamp && !Number.isFinite(new Date(fromTimestamp).getTime()))
-    throw new Error("Use a valid ISO timestamp for --since.");
+    throw new Error("--since takes a date or time in ISO 8601, such as 2024-01-15 or 2024-01-15T12:00:00Z.");
   if (briefRevisionLimit !== undefined && (!Number.isSafeInteger(briefRevisionLimit) || briefRevisionLimit < 1))
-    throw new Error("--brief-limit must be a positive integer.");
+    throw new Error("--brief-limit must be a whole number, 1 or more.");
   const client = new MediaWikiClient(apiUrl ? { apiUrl, auth } : auth ? { auth } : undefined);
   const progress = spinner();
-  progress.start(`Analyzing "${pageTitle}" at depth: ${depth}...`);
+  progress.start(`Reading "${pageTitle}" (${depth})...`);
 
   let revisions: Revision[] = [];
 
@@ -63,7 +66,20 @@ export async function fetchRevisionsWithCache(
       const cached = (await loadCachedRevisions(pageTitle, 500, cacheDir))
         .filter((r) => r.revId >= fromRevId && r.revId <= toRevId)
         .sort((a, b) => a.revId - b.revId);
-      if (describeCoverage(cached, request).status === "complete") revisions = cached;
+      if (describeCoverage(cached, request).status === "complete") {
+        // The text is reused only as far as the wiki still shows it: a revision can be hidden after it was cached.
+        const recheck = await recheckStored(client, pageTitle, cached);
+        if (recheck.changed) {
+          await saveRevisions(recheck.revisions, cacheDir);
+          await forgetRevisions(recheck.goneRevisionIds, cacheDir);
+        }
+        if (recheck.current) revisions = recheck.revisions;
+      }
+      emitRunEvent(
+        revisions.length > 0
+          ? { type: "cache_hit", page: pageTitle, revisions: revisions.length }
+          : { type: "cache_miss", page: pageTitle },
+      );
     }
     if (source) {
       revisions = await readRevisionsFromSource(
@@ -90,7 +106,9 @@ export async function fetchRevisionsWithCache(
       try {
         revisions = await client.annotateAccountClasses(revisions);
       } catch (err) {
-        console.error(`Account classes unavailable: ${err instanceof Error ? err.message : String(err)}`);
+        console.error(
+          `Couldn't look up account types, so the events go without them: ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     }
     progress.land();
@@ -105,6 +123,24 @@ export async function fetchRevisionsWithCache(
   console.error(formatCoverage(coverage));
   return { client, revisions: sorted, coverage };
 }
+
+/**
+ * The page's public log of hidden revisions. A wiki that does not offer the log leaves its hidings
+ * without a date or reason, which their events say, rather than ending the run.
+ */
+export async function fetchVisibilityLog(
+  client: Pick<MediaWikiClient, "fetchVisibilityLogs">,
+  pageTitle: string,
+): Promise<VisibilityLogEvent[]> {
+  try {
+    return await client.fetchVisibilityLogs(pageTitle);
+  } catch (err) {
+    if (!(err instanceof MediaWikiApiError)) throw err;
+    console.error(`Couldn't read the log of hidden revisions: ${err.message}`);
+    return [];
+  }
+}
+
 /** Correlate talk page revisions with article revisions. */
 export function correlateTalkPages(
   sortedRevs: Revision[],
@@ -115,7 +151,7 @@ export function correlateTalkPages(
 
   const talkEvents = correlateTalkRevisions(sortedRevs, talkRevs, options);
   if (talkEvents.length > 0) {
-    console.error(`Correlated ${talkEvents.length} talk page discussions.`);
+    console.error(`Found talk page edits near ${plural(talkEvents.length, "article edit")}.`);
   }
   return talkEvents;
 }
@@ -148,25 +184,35 @@ export function finalizeEvents(
   fromTimestamp: string | undefined,
   cacheDir: string | undefined,
   recordObservation = true,
+  attribution?: SourceAttribution,
 ): EvidenceEvent[] {
   if (fromTimestamp && recordObservation) {
     const obsDir = cacheDir ?? join(homedir(), ".wikihistory", "observations");
     if (!existsSync(obsDir)) mkdirSync(obsDir, { recursive: true });
     const obsFile = join(obsDir, `${pageTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.json`);
 
-    const priorEvents = readPriorJson<EvidenceEvent[]>(obsFile, "analyze: failed to read prior observation file") ?? [];
+    const priorEvents =
+      readPriorJson<EvidenceEvent[]>(obsFile, "analyze: couldn't read the last run's results in") ?? [];
 
     const obsDiff = diffObservations(priorEvents, events);
     if (priorEvents.length > 0) {
-      console.error(`\n── Re-observation delta ──`);
-      console.error(`  New events:      ${obsDiff.new.length}`);
-      console.error(`  Resolved events: ${obsDiff.resolved.length}`);
-      console.error(`  Unchanged:       ${obsDiff.unchanged.length}`);
+      console.error(`\n── Since the last run ──`);
+      console.error(`  New events:     ${obsDiff.new.length}`);
+      console.error(`  No longer seen: ${obsDiff.resolved.length}`);
+      console.error(`  Unchanged:      ${obsDiff.unchanged.length}`);
     } else {
-      console.error(`First observation — no delta available.`);
+      console.error(`First run for this page, so there's nothing to compare it with yet.`);
     }
 
-    writeFileSync(obsFile, JSON.stringify(events, null, 2), "utf-8");
+    writeFileSync(
+      obsFile,
+      JSON.stringify(
+        events.map((e) => withAttribution(e, attribution)),
+        null,
+        2,
+      ),
+      "utf-8",
+    );
   }
 
   return annotateEvents(events, sortedRevs);

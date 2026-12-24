@@ -187,7 +187,7 @@ describe("fieldHistory", () => {
   });
 
   it("rejects an empty parameter name", () => {
-    expect(() => fieldHistory("Example war", [], { param: " " })).toThrow(/parameter/);
+    expect(() => fieldHistory("Example war", [], { param: " " })).toThrow(/name of the field/);
   });
 });
 
@@ -235,7 +235,7 @@ describe("runFieldHistory", () => {
     const result = await runFieldHistory("Example war", { param: "result" }, "https://wiki.example/w/api.php");
     expect(result.changes.map((c) => c.text)).toEqual(["Ongoing", "Side B victory"]);
     expect(result.latestRevisionId).toBe(2);
-    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    const url = new URL(String(fetchMock.mock.calls[0]?.at(0)));
     expect(url.searchParams.get("rvdir")).toBe("older");
   });
 });

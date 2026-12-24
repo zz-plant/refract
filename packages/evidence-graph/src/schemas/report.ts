@@ -1,7 +1,7 @@
 // Report — the assembled output of the provenance engine
 
 import type { ClaimState } from "./claim.js";
-import type { EvidenceLayer } from "./evidence.js";
+import type { EvidenceLayer, SourceAttribution } from "./evidence.js";
 
 export type ReportLayerLabel = EvidenceLayer;
 
@@ -29,6 +29,8 @@ export interface Report {
   policySignals: PolicySignal[];
   caveats: string[];
   phase: string;
+  /** Where the page's text came from and its license, when known. */
+  attribution?: SourceAttribution;
 }
 
 export interface PageTimeline {
@@ -82,4 +84,6 @@ export interface ObservationReport {
   uniqueEditorCount: number;
   merkleRoot: string;
   analyzerVersion: string;
+  /** Where the claims' text came from and its license, when known. */
+  attribution?: SourceAttribution;
 }

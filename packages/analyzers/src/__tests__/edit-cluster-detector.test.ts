@@ -5,11 +5,14 @@ import { detectEditClusters } from "../edit-cluster-detector.js";
 function makeRev(revId: number, timestamp: string, user?: string): Revision {
   return {
     revId,
-    title: "Test Page",
+    pageId: 1,
+    pageTitle: "Test Page",
     timestamp,
     user: user ?? "Editor",
     comment: "",
     content: "",
+    size: 0,
+    minor: false,
   };
 }
 

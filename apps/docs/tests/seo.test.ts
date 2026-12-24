@@ -10,7 +10,7 @@ import {
 	socialCardSvg,
 	wrapText,
 } from "../social-card.mjs";
-import { DIST_DIR, pageSlugs, renderedPathForSlug } from "./site";
+import { DATA_PAGES, DIST_DIR, pageSlugs, renderedPathForSlug } from "./site";
 
 const SITE_URL = "https://zz-plant.github.io/refract/";
 const SITE_DESCRIPTION =
@@ -105,7 +105,7 @@ describe("technical SEO", () => {
 	beforeAll(async () => {
 		// A page's title is the visible text of its H1, which Starlight prints
 		// from the frontmatter title (or from a core guide's own H1).
-		for (const slug of await pageSlugs()) {
+		for (const slug of [...(await pageSlugs()), ...DATA_PAGES]) {
 			const html = await readFile(renderedPathForSlug(slug), "utf-8");
 			const h1 = html.match(/<h1 [^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "";
 			pages.push({ slug, title: textOf(h1), html });

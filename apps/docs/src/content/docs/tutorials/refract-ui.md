@@ -29,7 +29,7 @@ refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson > bitco
 The viewer reads one event per line. `refract analyze` writes the same lines when
 given `--json`; without it the command prints a report the viewer cannot load.
 
-The bounds select a two-revision span. Which of the 26 event types appear depends
+The bounds select a two-revision span. Which of the 27 event types appear depends
 on what changed in the span you export.
 
 ### 2. Open Refract UI
@@ -97,8 +97,7 @@ Say you load an export that covers an edit war:
 3. Click a `sentence_modified` event in the timeline. The diff panel shows the words
    that changed.
 
-Without the visualizer, you would spot these patterns by reading raw JSON. With it, the
-relationships between event types become visible at a glance.
+You could find the same patterns in the raw JSON, but it's much quicker to see them here.
 
 ## Troubleshooting
 
@@ -118,4 +117,4 @@ relationships between event types become visible at a glance.
 - [Complete end-to-end workflow](../complete-workflow.md) — analyze, export, query, visualize
 - [Track Wikipedia changes](wikipedia-history.md) — build a claim timeline
 - [Analytics with DuckDB](../analytics.md) — query the raw data
-- [Refract UI source](https://github.com/refract-org/refract/tree/main/apps/ui) — develop the viewer
+- [Refract UI source](https://github.com/zz-plant/refract/tree/main/apps/ui) — develop the viewer

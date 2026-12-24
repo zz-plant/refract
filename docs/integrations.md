@@ -1,8 +1,8 @@
 # Use observations in your application
 
-Start with the artifact you need: a local file, a library result, or an agent
-tool response. The [review-feed recipe](./recipes.md#build-a-review-feed) shows
-an end-to-end NDJSON workflow with captured output.
+You can use Refract from your application through exported files, the library, or an
+agent. For a complete example with exported files, see the
+[review-feed recipe](./recipes.md#build-a-review-feed).
 
 ## Use a single library adapter
 
@@ -12,8 +12,8 @@ Install the packages your adapter needs:
 bun add @refract-org/evidence-graph @refract-org/ingestion @refract-org/analyzers
 ```
 
-Keep Refract imports in one file so consumers have one place to change during an
-upgrade:
+Keep all your Refract imports in one file, so there's only one place to change when
+you upgrade:
 
 ```typescript
 // refract-adapter.ts
@@ -25,7 +25,7 @@ export { annotateEvents, buildRevisionEvents, MediaWikiClient };
 export type { EvidenceEvent, Revision };
 ```
 
-Your application supplies the revision inputs and receives observations:
+Pass in your revisions, and you get back a list of changes:
 
 ```typescript
 import { annotateEvents, buildRevisionEvents } from "./refract-adapter.js";
@@ -37,15 +37,16 @@ export function observationsFor(revisions: Revision[]) {
 }
 ```
 
-`buildRevisionEvents` compares supplied revisions; it does not fetch data.
-`annotateEvents` adds the event schema version and deterministic enrichment
-fields. The CLI separately fetches talk-page and page-log metadata. Library
-consumers must supply or process that metadata when they need those observations.
+`buildRevisionEvents` only compares the revisions you pass in and doesn't fetch
+anything. `annotateEvents` adds the event schema version and the enrichment fields.
+Talk-page and page-log events need extra data that the CLI fetches for itself, so if
+you want those from the library, you'll have to supply it.
 
-See the [saved Bitcoin revision pairs](./examples/bitcoin-revisions.json) for
-complete input objects and the [capture script](../scripts/capture-wiki-examples.ts)
-for an executable example. Analyze its pairs separately so the gap between them
-does not become an invented transition.
+For complete input objects, see the
+[saved Bitcoin revision pairs](./examples/bitcoin-revisions.json), and for a script
+you can run, the [capture script](../scripts/capture-wiki-examples.ts). Analyze each
+pair on its own. Otherwise the gap between them would show up as an edit that never
+happened.
 
 ## Query an exported event file
 
@@ -87,40 +88,37 @@ with their revision range and extraction settings. When your application finds
 a relevant change, link the reader to the input revisions and show the changed
 text or removed reference.
 
-Your application supplies claim linking, review criteria, and any ranking or
-notification rules. A changed sentence or removed reference is an observation;
-it does not by itself establish that a retrieved passage should be rejected.
+Linking claims, deciding what needs review, and any ranking or notifications are up to
+your application. A changed sentence or a removed reference isn't enough on its own to
+reject a passage.
 
 ## Scheduled observation
 
-`refract cron` performs a re-observation run over a page list and lookback
-window. Use your scheduler to run it repeatedly. Delivery to a queue, storage
-system, or review service belongs in your integration. Observation is bounded
-by polling and source availability; this is not a continuous stream of every
-external action.
+`refract cron` checks a list of pages once. Run it from your own scheduler as often as
+you need, and send the results on to a queue, storage, or review service yourself. You
+only see what had changed at each check, so it isn't a continuous feed of every edit.
 
 ## Agent tools
 
-Use the [MCP setup](./mcp.md) to let an agent request page histories. Ask it to
-report the revision range, observed text, and source revision IDs alongside its
-explanation. Keep the tool observations and the agent's interpretation distinct.
+With the [MCP setup](./mcp.md), an agent can look up page histories. Ask it to give the
+revision range, the text it found, and the revision IDs along with its explanation, so
+you can tell what came from the page and what's the agent's own reading.
 
 ## Reproduction
 
-Preserve revision inputs, supporting metadata, analyzer versions, and
-configuration when you need to reconstruct a result. A verification bundle
-checks its internal hash and proof consistency; it does not fetch the source or
-rerun the analyzers. [Verification scope](../ARCHITECTURE.md#replay-and-verification)
+If you may need to rebuild a result later, keep the revisions, supporting metadata,
+analyzer versions, and configuration. A verification bundle lets you check that its
+hashes and proofs are consistent, without fetching the source or rerunning the
+analyzers. [Verification scope](../ARCHITECTURE.md#replay-and-verification)
 describes what the checks establish.
 
 ## Consume saved source reviews
 
-Use `review --pages-file pages.txt --format json` when your application needs a
-persistent review baseline. The report includes source identity, full changed
-text, revision links, coverage, inputs, and analyzer version. Deduplicate entries
-by `entryId`; native `eventId` remains the analyzer's observation hash. Filters
-produce a separate view while the saved report retains every entry.
+Use `review --pages-file pages.txt --format json` when your application needs to keep
+track of what's been reviewed. The report includes the wiki and page, the full changed
+text, revision links, coverage, inputs, and analyzer version. Use `entryId` to remove
+duplicates. Filters only change the view, and the saved report keeps every entry.
 
-Fetching leaves revisions pending. Acknowledgment by saved `reportId` advances
-only the inspected endpoint, so later edits remain for the next review. See the
+Fetching new revisions leaves them pending. Acknowledging a report by its `reportId`
+marks only what's in that report as reviewed, so later edits wait for the next one. See the
 [review contract and examples](./review.md#inspect-changes-with-context).

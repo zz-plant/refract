@@ -10,7 +10,7 @@ export async function runVerify(bundlePath: string, htmlOutPath?: string, public
     try {
       trustedKey = readFileSync(publicKeyPath, "utf-8");
     } catch (err) {
-      console.error(red(`Failed to read public key at "${publicKeyPath}": ${err}`));
+      console.error(red(`Couldn't read the public key at "${publicKeyPath}": ${err}`));
       process.exit(1);
     }
   }
@@ -19,7 +19,7 @@ export async function runVerify(bundlePath: string, htmlOutPath?: string, public
   try {
     rawJson = readFileSync(bundlePath, "utf-8");
   } catch (err) {
-    console.error(red(`Failed to read verification bundle file at "${bundlePath}": ${err}`));
+    console.error(red(`Couldn't read the verification bundle at "${bundlePath}": ${err}`));
     process.exit(1);
   }
 
@@ -27,7 +27,7 @@ export async function runVerify(bundlePath: string, htmlOutPath?: string, public
   try {
     bundle = JSON.parse(rawJson) as VerificationBundle;
   } catch (err) {
-    console.error(red(`Failed to parse verification bundle JSON: ${err}`));
+    console.error(red(`The verification bundle isn't valid JSON: ${err}`));
     process.exit(1);
   }
 
@@ -76,9 +76,9 @@ export async function runVerify(bundlePath: string, htmlOutPath?: string, public
     const html = renderVerificationHtmlReceipt(bundle, result);
     try {
       writeFileSync(htmlOutPath, html, "utf-8");
-      console.log(green(`\nSaved verification HTML receipt to: ${htmlOutPath}`));
+      console.log(green(`\nSaved the HTML receipt to ${htmlOutPath}`));
     } catch (err) {
-      console.error(red(`Failed to write HTML receipt to "${htmlOutPath}": ${err}`));
+      console.error(red(`Couldn't write the HTML receipt to "${htmlOutPath}": ${err}`));
     }
   }
 

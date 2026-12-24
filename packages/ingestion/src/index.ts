@@ -102,6 +102,14 @@ export interface ProtectionLogEvent {
    */
   level?: ProtectionLevel;
   /**
+   * When the protection in `level` was due to end: an ISO time, or null for
+   * none ("infinite"). Absent when the entry gives no expiry, as most entries
+   * before 2008 don't, or sets no level. An earlier entry's expiry can be cut
+   * short by a later entry; see `protectionPeriods` in
+   * `@refract-org/analyzers`.
+   */
+  expiry?: string | null;
+  /**
    * What kind of reason the administrator wrote, from the policy the comment
    * links or else its wording. A category of the comment, not a finding about
    * the page. See `ProtectionReasonCategory`.
@@ -127,6 +135,7 @@ export interface RevisionOptions {
 }
 
 export { accountAgeAt, classifyListedUser, isIpAddress, type ListedUser } from "./account-class.js";
+export { sourceAttribution } from "./attribution.js";
 export {
   type ClientCredentials,
   ClientCredentialsGrant,
@@ -139,33 +148,49 @@ export { type DocumentFormat, documentFormatOf, normalizeDocument } from "./docu
 export { GitRevisionSource, type GitRevisionSourceOptions } from "./git-source.js";
 export {
   computeFullHistoryTelemetry,
-  type ExternalLinkUsage,
   type FullHistoryTelemetry,
-  findRevertedStates,
-  type LanguageLink,
-  type LongitudinalCoverage,
-  type LongitudinalHistoryOptions,
-  type LongitudinalHistoryResult,
-  MediaWikiApiError,
-  MediaWikiClient,
   type MonthlyVelocityBucket,
-  type ResolvedTitle,
-  type RevertedStateOptions,
-  type RevisionAtResult,
-  type RevisionMetadata,
-  retryAfterMs,
-  type SelectLongitudinalOptions,
-  type SiteInfo,
-  selectLongitudinalRevisions,
   type YearlyPressure,
   type YearlyPressureInput,
   yearlyPressure,
-} from "./mediawiki-client.js";
+} from "./history-telemetry.js";
+export {
+  type LongitudinalCoverage,
+  type LongitudinalHistoryOptions,
+  type LongitudinalHistoryResult,
+  type SelectLongitudinalOptions,
+  selectLongitudinalRevisions,
+} from "./longitudinal-selection.js";
+export { MediaWikiClient } from "./mediawiki-client.js";
+export type {
+  ExternalLinkUsage,
+  LanguageLink,
+  ResolvedTitle,
+  RevisionAtResult,
+  SiteInfo,
+} from "./mediawiki-responses.js";
+export { MediaWikiApiError, retryAfterMs } from "./mediawiki-retry.js";
 export type { ProtectionLevel, ProtectionReasonCategory } from "./protection-log.js";
+export { protectionExpiry, protectionLevel, protectionReasonCategory } from "./protection-log.js";
 export { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
+export { findRevertedStates, type RevertedStateOptions } from "./reverted-states.js";
+export type { RevisionMetadata } from "./revision-metadata.js";
+export {
+  emitRunEvent,
+  hasRunEventListeners,
+  onRunEvent,
+  type RunEvent,
+  type RunEventBody,
+  type RunEventListener,
+} from "./run-events.js";
 export { SnapshotDirectorySource, type SnapshotItem, snapshotTimestamp } from "./snapshot-source.js";
 export type { StreamClientOptions, StreamEvent } from "./stream-client.js";
 export { WikimediaStreamClient } from "./stream-client.js";
+export {
+  type RawVisibilityLogEntry,
+  type VisibilityLogEvent,
+  visibilityLogEvent,
+} from "./visibility-log.js";
 export { WaybackRevisionSource, type WaybackSourceOptions } from "./wayback-source.js";
 export type {
   PageToEntityMap,
@@ -189,8 +214,11 @@ export {
 } from "./wikidata-mapper.js";
 export {
   DEFAULT_USER_AGENT,
+  defaultMaxlag,
   defaultUserAgent,
   isWikimediaUrl,
+  MAXLAG_PATIENCE_MS,
+  setDefaultMaxlag,
   setDefaultUserAgent,
   setWikimediaRequestsPerMinute,
   WIKIMEDIA_MAX_CONCURRENT,

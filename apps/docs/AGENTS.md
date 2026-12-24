@@ -50,6 +50,7 @@ src/content/docs/             # One Markdown page per URL (title + description f
   tutorials/                  # Tutorials
 src/content.config.ts         # docs collection, plus the core guides from ../../docs
 src/pages/[guide].astro       # /review/ and /usage/, from docs/review.md and docs/usage.md
+src/pages/this-week.astro     # /this-week/, a week's changes on ten Wikipedia pages, from .data/weekly-changes.json
 src/pages/*.ts                # social-card.png, core-onboarding.svg, pluto-events.ndjson, sitemap.xml, llms.txt, llms-full.txt
 src/llms.ts                   # Every page's title and Markdown, links made absolute
 src/route-data.ts             # JSON-LD, og:type, escaped titles
@@ -58,12 +59,31 @@ public/                       # Diagrams, screenshots, icons, notebook (served a
 tests/                        # Vitest; tests/build.ts builds the site once first
 ```
 
+## This week on ten Wikipedia pages
+
+`docs-deploy.yml` runs daily. Before the build, `scripts/weekly-changes.ts` at the
+repository root reads the ten benchmark pages from Wikipedia and writes
+`apps/docs/.data/weekly-changes.json`, which is gitignored: never commit it, since
+text Wikipedia hides later would stay in the history. The top of that script says
+what the page quotes and what it leaves out. To see the page with real data:
+
+```bash
+bun run build                      # at the repository root
+bun scripts/weekly-changes.ts      # needs access to en.wikipedia.org
+cd apps/docs && bun run dev
+```
+
+Without that file the page says it has nothing to show. The tests build it from
+`tests/fixtures/weekly-changes.json`, whose pages are made up.
+
 ## Documentation principles
 
-- **Tagline**: "Refract answers: 'What changed?'"
-- **Boundary statement**: "Refract does not decide what is true. Refract makes visible how public knowledge changes."
+- **Tagline**: "What changed?"
+- **Boundary statement**: "Refract shows how public knowledge changes. Whether a change is true, fair, or important is for people to work out."
 - **Open source framing**: "What changed?" for what Refract does. "Not included: Domain-specific decision judgment." for what Refract excludes.
-- **Tone**: technical, neutral, precise. No marketing language.
+- **Tone**: a person who knows the tool explaining it to someone smart. Plain words, natural sentences, exact facts. No marketing language.
+- **Reader first**: say what the reader can do or will see. Keep internal detail for the reference pages.
+- **Software verbs**: prefer plain ones (saves, shows, skips, checks) to human ones (remembers, knows, decides, refuses, asks).
 - **CLI examples**: always use `refract` as the command name (`wikihistory` works as a backward-compat alias).
 
 ## Copy conventions

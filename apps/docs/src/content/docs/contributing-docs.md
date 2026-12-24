@@ -1,10 +1,10 @@
 ---
 title: "Contributing to Refract documentation"
-description: "Documentation changes are contributions. This page covers conventions, structure, and process for improving Refract docs."
+description: "Fixes to the docs are welcome, however small. This page covers how the pages are written, where they live, and how to send a change."
 ---
 
-Documentation changes are contributions. This page covers conventions, structure,
-and process for improving Refract docs.
+Fixes to the docs are welcome, however small. This page covers how the pages are
+written, where they live, and how to send a change.
 
 ## What to contribute
 
@@ -62,8 +62,10 @@ description: "Refract's event output is newline-delimited JSON (NDJSON)…"
 ```
 
 ### Tone
-- Technical, neutral, precise. No marketing language.
-- One idea per paragraph. One sentence per idea when possible.
+- Write the way you'd explain it to a smart colleague: plain words, natural sentences, exact facts. No marketing language.
+- Start with what the reader can do or will see. Keep internal detail for the reference pages.
+- For software, use plain verbs (saves, shows, skips, checks) and go easy on human ones (remembers, knows, decides, refuses).
+- One idea per paragraph.
 - Use `Refract` (capital R) as the project name.
 - Reference packages as `@refract-org/<name>`.
 - Reference the CLI as `refract` (`wikihistory` is mentioned once as an alias).
@@ -143,4 +145,4 @@ bun run preview      # Serve dist/ as GitHub Pages will
 
 - PRs to `main` run lint, tests and the build (see `.github/workflows/docs-site.yml`)
 - Merged PRs deploy to GitHub Pages automatically (see `.github/workflows/docs-deploy.yml`)
-- Documentation PRs follow the same [code of conduct](https://github.com/refract-org/refract/blob/main/.github/CODE_OF_CONDUCT.md) as code PRs
+- Documentation PRs follow the same [code of conduct](https://github.com/zz-plant/refract/blob/main/.github/CODE_OF_CONDUCT.md) as code PRs

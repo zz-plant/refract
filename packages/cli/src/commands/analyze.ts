@@ -1,13 +1,16 @@
 import { readFileSync } from "node:fs";
-import type { RevisionEventDepth } from "@refract-org/analyzers";
+import type { RevisionEventDepth, TalkThread } from "@refract-org/analyzers";
 import {
+  annotateEvents,
   buildPageMoveEvents,
   buildRevisionEvents,
-  buildTalkThreadEvents,
+  buildRevisionHiddenEvents,
   detectEditClusters,
   detectTalkActivitySpikes,
+  diffTalkThreads,
   mergePageMoves,
   pageMovesFromEditSummaries,
+  parseTalkThreads,
   windowPageMoves,
 } from "@refract-org/analyzers";
 import type {
@@ -18,6 +21,7 @@ import type {
   EvidenceEvent,
   ObservationReport,
   Revision,
+  SourceAttribution,
 } from "@refract-org/evidence-graph";
 import {
   createClaimIdentity,
@@ -26,10 +30,12 @@ import {
   DEFAULT_ANALYZER_CONFIG,
 } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
+import { attributionFor } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { contiguousRevisionGroups } from "../coverage.js";
+import { plural } from "../plural.js";
 import { REFRACT_VERSION } from "../version.js";
-import { correlateTalkPages, fetchRevisionsWithCache, finalizeEvents } from "./analyze-helpers.js";
+import { correlateTalkPages, fetchRevisionsWithCache, fetchVisibilityLog, finalizeEvents } from "./analyze-helpers.js";
 import { DEFAULT_BATCH_CONCURRENCY } from "./batch.js";
 import type { RevisionSourceSpec } from "./revision-source.js";
 
@@ -183,7 +189,13 @@ export async function runAnalyze(
   auth?: AuthConfig,
   config?: AnalyzerConfig,
   { recordObservation = true, source }: { recordObservation?: boolean; source?: RevisionSourceSpec } = {},
-): Promise<{ events: EvidenceEvent[]; revisions: Revision[]; coverage?: HistoryCoverage }> {
+): Promise<{
+  events: EvidenceEvent[];
+  revisions: Revision[];
+  coverage?: HistoryCoverage;
+  /** The credit for the page's text; absent for a batch and for a source that is not a wiki. */
+  attribution?: SourceAttribution;
+}> {
   if (pagesFile) {
     return runBatch(
       pagesFile,
@@ -217,7 +229,13 @@ export async function runAnalyze(
     config?.briefRevisionLimit,
     source,
   );
-  if (sortedRevs.length < 2) return { events: [], revisions: sortedRevs, coverage };
+  const attribution = attributionFor(sortedRevs[0]?.pageTitle ?? pageTitle, apiUrl, source);
+  const hidings = buildRevisionHiddenEvents(sortedRevs, source ? [] : await fetchVisibilityLog(client, pageTitle), {
+    loggedSince: fromTimestamp,
+  });
+  if (sortedRevs.length < 2) {
+    return { events: annotateEvents(hidings, sortedRevs), revisions: sortedRevs, coverage, attribution };
+  }
 
   const events: EvidenceEvent[] = [];
 
@@ -275,21 +293,47 @@ export async function runAnalyze(
   // Threads opened, answered or archived by the fetched talk edits made since
   // the first analyzed revision. Earlier talk edits belong to another span.
   const spanStart = new Date(sortedRevs[0].timestamp).getTime();
+  const parsedTalkCache = new Map<number, TalkThread[]>();
+  const getTalkThreads = (rev: Revision): TalkThread[] => {
+    let parsed = parsedTalkCache.get(rev.revId);
+    if (!parsed) {
+      parsed = parseTalkThreads(rev.content, config?.talkParser);
+      parsedTalkCache.set(rev.revId, parsed);
+    }
+    return parsed;
+  };
   for (let i = 1; i < talkRevs.length; i++) {
     const earlier = talkRevs[i - 1];
     const later = talkRevs[i];
     if (new Date(later.timestamp).getTime() < spanStart) continue;
     if (earlier.contentAvailable === false || later.contentAvailable === false) continue;
-    events.push(
-      ...buildTalkThreadEvents(
-        earlier.content,
-        later.content,
-        earlier.revId,
-        later.revId,
-        later.timestamp,
-        config?.talkParser,
-      ),
-    );
+    const changes = diffTalkThreads(getTalkThreads(earlier), getTalkThreads(later));
+    for (const change of changes) {
+      if (change.type === "unchanged") continue;
+      const eventType =
+        change.type === "opened"
+          ? "talk_thread_opened"
+          : change.type === "archived"
+            ? "talk_thread_archived"
+            : "talk_reply_added";
+      events.push({
+        eventType: eventType as EvidenceEvent["eventType"],
+        fromRevisionId: earlier.revId,
+        toRevisionId: later.revId,
+        section: change.thread.heading || "(unknown)",
+        before: "",
+        after: change.thread.heading,
+        deterministicFacts: [
+          {
+            fact: `talk_thread_${change.type}`,
+            detail: `heading="${change.thread.heading}" participants=${change.thread.participants.length} replies=${change.thread.replies.length} resolved=${change.thread.isResolved}`,
+          },
+        ],
+        layer: "observed",
+        timestamp: later.timestamp,
+      });
+    }
+    if (earlier.revId !== later.revId) parsedTalkCache.delete(earlier.revId);
   }
 
   // Days of unusual talk-page activity among the talk edits fetched above,
@@ -300,9 +344,10 @@ export async function runAnalyze(
   );
 
   events.push(...correlateTalkPages(sortedRevs, talkRevs, config?.talkCorrelation));
-  finalizeEvents(pageTitle, events, sortedRevs, fromTimestamp, cacheDir, recordObservation);
+  events.push(...hidings);
+  finalizeEvents(pageTitle, events, sortedRevs, fromTimestamp, cacheDir, recordObservation, attribution);
 
-  return { events, revisions: sortedRevs, coverage };
+  return { events, revisions: sortedRevs, coverage, attribution };
 }
 
 async function runBatch(
@@ -324,7 +369,7 @@ async function runBatch(
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith("#"));
 
-  console.error(`Batch mode: ${titles.length} pages from ${pagesFile}\n`);
+  console.error(`Reading ${plural(titles.length, "page")} from ${pagesFile}\n`);
 
   const batchConcurrency = config?.batchConcurrency ?? DEFAULT_BATCH_CONCURRENCY;
   const pageResults: BatchPageResult[] = [];
@@ -367,8 +412,8 @@ async function runBatch(
     generatedAt: new Date().toISOString(),
   };
 
-  console.error(`\n=== Batch Results ===`);
-  console.error(`Pages processed: ${result.batchSize}`);
+  console.error(`\n=== All pages ===`);
+  console.error(`Pages: ${result.batchSize}`);
   console.error(`Total events: ${result.totalEvents}\n`);
   for (const p of result.pages) {
     console.error(`  ${p.pageTitle}: ${p.eventCount} events`);
@@ -382,6 +427,7 @@ export function buildObservationReport(
   pageId: number,
   events: EvidenceEvent[],
   revisions: Revision[],
+  attribution?: SourceAttribution,
 ): ObservationReport {
   const claimEventTypes = new Set([
     "sentence_first_seen",
@@ -490,5 +536,6 @@ export function buildObservationReport(
     uniqueEditorCount: [...new Set(revisions.map((r) => r.user).filter(Boolean))].length,
     merkleRoot: manifest.merkleRoot,
     analyzerVersion: REFRACT_VERSION,
+    ...(attribution ? { attribution } : {}),
   };
 }

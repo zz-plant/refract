@@ -96,12 +96,12 @@ describe("docs claim audit e2e", () => {
 		}
 	});
 
-	it("backs the 26 event-type claim with the event taxonomy", async () => {
+	it("backs the 27 event-type claim with the event taxonomy", async () => {
 		const eventsMarkdown = await readFile(join(DOCS_DIR, "events.md"), "utf-8");
 		const eventTypes = extractEventTypes(eventsMarkdown);
 
-		expect(new Set(eventTypes).size).toBe(26);
-		expect(eventTypes).toHaveLength(26);
+		expect(new Set(eventTypes).size).toBe(27);
+		expect(eventTypes).toHaveLength(27);
 	});
 
 	it("keeps primary naming claims consistent across docs", async () => {

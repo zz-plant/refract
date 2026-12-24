@@ -13,8 +13,40 @@ import { DEFAULT_USER_AGENT } from "../packages/ingestion/src/wikimedia.js";
 
 /** The editions covered: the largest by articles and editors, and every one Refract's docs name. */
 export const EDITIONS = [
-  "en", "de", "fr", "es", "it", "pt", "ru", "ja", "zh", "pl", "nl", "sv", "uk", "fa", "he", "tr", "ko", "id", "vi", "cs",
-  "ar", "no", "fi", "hu", "ro", "ca", "da", "el", "bg", "sr", "th", "hi", "bn", "ms",
+  "en",
+  "de",
+  "fr",
+  "es",
+  "it",
+  "pt",
+  "ru",
+  "ja",
+  "zh",
+  "pl",
+  "nl",
+  "sv",
+  "uk",
+  "fa",
+  "he",
+  "tr",
+  "ko",
+  "id",
+  "vi",
+  "cs",
+  "ar",
+  "no",
+  "fi",
+  "hu",
+  "ro",
+  "ca",
+  "da",
+  "el",
+  "bg",
+  "sr",
+  "th",
+  "hi",
+  "bn",
+  "ms",
 ];
 
 /** Italian's alias "Edit" names Special:Contributions there; elsewhere Special:Edit names a page, not an editor. */
@@ -84,6 +116,8 @@ writeFileSync(
 
 ${list("USER_NAMESPACE_NAMES", "Names of the user and user talk namespaces, in any of the editions.", tidy(user))}
 ${list("SPECIAL_NAMESPACE_NAMES", "Names of the Special namespace, in any of the editions.", tidy(special))}
-${list("CONTRIBUTIONS_ALIASES", "Names of Special:Contributions, in any of the editions (Italian's 'Edit' left out).",tidy(contributions))}`,
+${list("CONTRIBUTIONS_ALIASES", "Names of Special:Contributions, in any of the editions (Italian's 'Edit' left out).", tidy(contributions))}`,
 );
-console.log(`Wrote ${OUT}: ${user.size} user namespace names, ${special.size} Special names, ${contributions.size} Contributions aliases.`);
+console.log(
+  `Wrote ${OUT}: ${user.size} user namespace names, ${special.size} Special names, ${contributions.size} Contributions aliases.`,
+);

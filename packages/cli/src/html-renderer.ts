@@ -1,6 +1,7 @@
 import type {
   EvidenceEvent,
   Revision,
+  SourceAttribution,
   VerificationBundle,
   VerificationBundleResult,
 } from "@refract-org/evidence-graph";
@@ -20,6 +21,7 @@ const EVENT_COLORS: Record<string, string> = {
   template_removed: "#795548",
   revert_detected: "#d32f2f",
   section_reorganized: "#9e9e9e",
+  revision_hidden: "#455a64",
   edit_cluster_detected: "#673ab7",
   talk_activity_spike: "#e91e63",
 };
@@ -111,12 +113,26 @@ function renderSummary(events: EvidenceEvent[], eventCounts: Record<string, numb
   `;
 }
 
+/** The credit under the report, linking the page, its history and its license where they are known. */
+function renderCredit(attribution: SourceAttribution | undefined): string {
+  if (!attribution) return "";
+  const links = [
+    [attribution.url, "Page"],
+    [attribution.historyUrl, "Contributors"],
+    [attribution.licenseUrl, attribution.license ?? "License"],
+  ].flatMap(([href, label]) =>
+    href && /^https?:\/\//i.test(href) ? [`<a href="${escapeHtml(href)}">${escapeHtml(label ?? "")}</a>`] : [],
+  );
+  return `<footer style="padding: 12px 24px; overflow-wrap: anywhere">${escapeHtml(attribution.notice)} ${links.join(" · ")}</footer>`;
+}
+
 export function renderHtmlReport(
   pageTitle: string,
   events: EvidenceEvent[],
   revisions: Revision[],
   showJsonDownload?: boolean,
   coverage?: HistoryCoverage,
+  attribution?: SourceAttribution,
 ): string {
   const sortedRevs = [...revisions].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
   const eventCounts = countBy(events, (e) => e.eventType);
@@ -131,7 +147,7 @@ export function renderHtmlReport(
     ? ""
     : `
 function downloadJSON() {
-  const blob = new Blob([JSON.stringify(allEvents, null, 2)], {type: 'application/json'});
+  const blob = new Blob([JSON.stringify(attribution ? allEvents.map(e => ({...e, attribution})) : allEvents, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = '${escapeHtml(pageTitle)}-events.json';
@@ -263,6 +279,7 @@ ${coverage ? `<p style="padding: 12px 24px; margin: 0; overflow-wrap: anywhere">
 </div>
 <script>
 const eventColors = ${eventColorsJson};
+const attribution = ${JSON.stringify(attribution ?? null).replace(/</g, "\\u003c")};
 const allEvents = ${JSON.stringify(
     events.map((e) => ({
       eventType: e.eventType,
@@ -387,6 +404,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 ${inlineDownloadScript}
 renderPage();
 </script>
+${renderCredit(attribution)}
 </body>
 </html>`;
 }

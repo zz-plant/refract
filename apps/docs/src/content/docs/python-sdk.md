@@ -1,14 +1,14 @@
 ---
 title: "Python SDK"
-description: "The official Python SDK for Refract — wraps the CLI via subprocess and provides typed dataclasses, pandas integration, and notebook support."
+description: "Use Refract from Python. The SDK runs the CLI for you and gives you the changes as typed dataclasses or pandas DataFrames, ready for a notebook."
 ---
 
-The official Python SDK for Refract — wraps the CLI via subprocess and provides typed dataclasses, pandas integration, and notebook support.
+Use Refract from Python. The SDK runs the CLI for you and gives you the changes as typed dataclasses or pandas DataFrames, ready for a notebook.
 
 ## Install
 
 ```bash
-pip install "git+https://github.com/refract-org/refract.git#subdirectory=clients/python"  # not on PyPI
+pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"  # not on PyPI
 ```
 
 Requires the Refract CLI (the SDK calls it via subprocess):
@@ -220,4 +220,4 @@ This SDK wraps the Refract CLI. It does not add model logic, interpretation, or 
 
 ## Source
 
-[Source: `clients/python`](https://github.com/refract-org/refract/tree/main/clients/python)
+[Source: `clients/python`](https://github.com/zz-plant/refract/tree/main/clients/python)

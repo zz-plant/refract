@@ -19,7 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from refract import Refract, _parse_event  # noqa: E402
+from refract import Refract, RefractError, _parse_event  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 EXAMPLES = REPO / "docs" / "examples"
@@ -120,3 +120,13 @@ def test_export_passes_only_flags_the_built_cli_has(monkeypatch):
     help_text = _cli_help("export")
     for flag in flags:
         assert f"{flag} " in help_text or f"{flag}\n" in help_text, flag
+
+
+@pytest.mark.skipif(not CLI.exists(), reason="CLI not built")
+@pytest.mark.parametrize("method", ["analyze", "export"])
+def test_a_date_is_refused_as_a_revision_id(method):
+    client = Refract(binary=str(CLI))
+    # The address is never reached: the CLI refuses the value before any request.
+    kwargs = {"from": "2026-10-01", "api": "http://127.0.0.1:9/w/api.php"}
+    with pytest.raises(RefractError, match="(?s)Use a revision ID.*looks like a date"):
+        getattr(client, method)("Earth", **kwargs)

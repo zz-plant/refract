@@ -28,3 +28,25 @@ it("migrates an existing SQLite cache and retains parent and withheld-text metad
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("retains which parts are hidden, and deletes revisions with their text", () => {
+  const dir = mkdtempSync(join(tmpdir(), "refract-cache-hidden-"));
+  try {
+    const script = `
+      import {Persistence} from "./packages/persistence/dist/src/index.js";
+      const db = new Persistence({dbPath:process.argv[1]});
+      const rev = (revId, extra) => ({revId,pageId:1,pageTitle:'Page',timestamp:'2025-01-0'+revId+'T00:00:00Z',comment:'c',content:'Text',size:4,minor:false,...extra});
+      db.insertRevisions([rev(1),rev(2),rev(3)]);
+      db.insertRevisions([rev(2,{comment:'',content:'',contentAvailable:false,hidden:['text','summary']})]);
+      db.deleteRevisions([3, 99]);
+      console.log(JSON.stringify(db.getRevisions('Page',{direction:'newer'})));
+      db.close();
+    `;
+    const revisions = JSON.parse(execFileSync("bun", ["--eval", script, join(dir, "cache.db")], { encoding: "utf8" }));
+    expect(revisions.map((r: { revId: number }) => r.revId)).toEqual([1, 2]);
+    expect("hidden" in revisions[0]).toBe(false);
+    expect(revisions[1]).toMatchObject({ hidden: ["text", "summary"], content: "", comment: "" });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

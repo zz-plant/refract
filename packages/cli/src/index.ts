@@ -5,10 +5,12 @@ import {
   type ClientCredentials,
   DEFAULT_USER_AGENT,
   setDefaultClientCredentials,
+  setDefaultMaxlag,
   setDefaultUserAgent,
   setWikimediaRequestsPerMinute,
 } from "@refract-org/ingestion";
 import { Argument, Command, Option } from "commander";
+import { attributionLines, withAttribution } from "./attribution.js";
 import { buildConfig, buildObservationReport, runAnalyze } from "./commands/analyze.js";
 import { readPagesFile } from "./commands/batch.js";
 import { runClaim, runClaimBatch } from "./commands/claim.js";
@@ -32,8 +34,10 @@ import { runVerify } from "./commands/verify.js";
 import { runVisualize } from "./commands/visualize.js";
 import { runWatch } from "./commands/watch.js";
 import { INFERENCE_BOUNDARIES, OpenAICompatibleProvider } from "./inference-provider.js";
+import { plural } from "./plural.js";
 import { bold, cyan, dim, formatEvent, gray, green, heading, red, success } from "./render.js";
 import { parseRevisionId } from "./revision-option.js";
+import { progressFormatFrom, type RunObservation, startRunObservation } from "./run-observer.js";
 import { REFRACT_VERSION } from "./version.js";
 
 function withGlobal(cmd: Command, includeCacheDir = true): Command {
@@ -114,7 +118,63 @@ export function requestsPerMinuteFrom(given: string | undefined): number | undef
   return perMinute;
 }
 
+/** The maxlag the CLI sends unless told otherwise: the value Wikimedia suggests for unattended tools. */
+export const CLI_MAXLAG_SECONDS = 5;
+
+/** The maxlag in seconds from --maxlag or REFRACT_MAXLAG, the CLI's default without one, or undefined for "off". */
+export function maxlagFrom(given: string | undefined): number | undefined {
+  if (given === undefined || given.trim() === "") return CLI_MAXLAG_SECONDS;
+  if (given.trim().toLowerCase() === "off") return undefined;
+  const seconds = Number(given);
+  if (!Number.isFinite(seconds) || seconds < 1) {
+    throw new Error(`--maxlag takes a number of seconds of 1 or more, or off, not "${given}".`);
+  }
+  return seconds;
+}
+
 const DOCS_URL = "https://zz-plant.github.io/refract/";
+
+/** The arguments the current `cli()` call was given, for the run receipt. */
+let runArgs: readonly string[] = [];
+/** The run being observed, when --progress, --progress-file or --receipt asked for it. */
+let observation: RunObservation | undefined;
+let observationHandlersInstalled = false;
+
+/** The value given by a flag or else an environment variable, with an empty string read as unset. */
+function flagOrEnv(flag: string | undefined, env: string | undefined): string | undefined {
+  const value = flag ?? env;
+  return value === undefined || value.trim() === "" ? undefined : value;
+}
+
+/**
+ * Ends the observed run however the process ends: a signal is recorded as an interruption, then
+ * the process exits as it would have (130 for SIGINT, 143 for SIGTERM), and the `exit` handler
+ * writes the final receipt. Installed only once a run is observed, so Ctrl-C is untouched
+ * otherwise.
+ */
+function installObservationHandlers(): void {
+  if (observationHandlersInstalled) return;
+  observationHandlersInstalled = true;
+  process.on("exit", (code) => observation?.finish(code));
+  for (const [signal, code] of [
+    ["SIGINT", 130],
+    ["SIGTERM", 143],
+  ] as const) {
+    process.on(signal, () => {
+      observation?.interrupt(signal);
+      process.exit(code);
+    });
+  }
+}
+
+function startObservation(command: Command, opts: { progress?: string; progressFile?: string; receipt?: string }) {
+  const progress = progressFormatFrom(flagOrEnv(opts.progress, process.env.REFRACT_PROGRESS));
+  const progressFile = flagOrEnv(opts.progressFile, process.env.REFRACT_PROGRESS_FILE);
+  const receipt = flagOrEnv(opts.receipt, process.env.REFRACT_RECEIPT);
+  if (!progress && !progressFile && !receipt) return;
+  observation = startRunObservation({ command: command.name(), argv: runArgs, progress, progressFile, receipt });
+  installObservationHandlers();
+}
 
 export const program = new Command();
 
@@ -130,13 +190,32 @@ program
     "--requests-per-minute <n>",
     "requests a minute to Wikimedia's wikis, for an account allowed more than the default 180 (or REFRACT_REQUESTS_PER_MINUTE)",
   )
+  .option(
+    "--maxlag <seconds>",
+    "pause while the wiki's databases are more than this far behind, or off (default 5; or REFRACT_MAXLAG)",
+  )
+  .option("--progress <format>", "print each step on stderr as it happens: text or ndjson (or REFRACT_PROGRESS)")
+  .option("--progress-file <path>", "append each step to this file as NDJSON (or REFRACT_PROGRESS_FILE)")
+  .option(
+    "--receipt <path>",
+    "write a run receipt: start, end, how far it got, why it stopped, API calls; a directory gets one file per run (or REFRACT_RECEIPT)",
+  )
   .hook("preAction", (_program, command) => {
-    const opts = command.optsWithGlobals() as { userAgent?: string; requestsPerMinute?: string };
+    const opts = command.optsWithGlobals() as {
+      userAgent?: string;
+      requestsPerMinute?: string;
+      maxlag?: string;
+      progress?: string;
+      progressFile?: string;
+      receipt?: string;
+    };
     setDefaultUserAgent(cliUserAgent(opts.userAgent ?? process.env.REFRACT_USER_AGENT));
     setDefaultClientCredentials(clientCredentialsFromEnv());
     setWikimediaRequestsPerMinute(
       requestsPerMinuteFrom(opts.requestsPerMinute ?? process.env.REFRACT_REQUESTS_PER_MINUTE),
     );
+    setDefaultMaxlag(maxlagFrom(opts.maxlag ?? process.env.REFRACT_MAXLAG));
+    startObservation(command, opts);
   })
   .addHelpCommand("help [command]", "show help for a specific command")
   .addHelpText(
@@ -179,7 +258,7 @@ function printNextSteps(page: string, inExplorer: boolean): void {
 // ── init ──
 program
   .command("init")
-  .description("onboarding — inspect a bundled fictional history offline")
+  .description("see a short example offline, using a made-up page")
   .option("-j, --json", "print the sample events as NDJSON")
   .action(async (opts) => {
     await runInit({ json: !!opts.json });
@@ -188,17 +267,17 @@ program
 // ── analyze ──
 const analyzeCmd = program
   .command("analyze [page]")
-  .description("analyze full edit history of a page")
+  .description("list what changed in a page's edit history")
   .option("-d, --depth <depth>", "analysis depth: brief, detailed, forensic", "detailed")
   .option("--from <revId>", "start revision ID", parseRevisionId)
   .option("--to <revId>", "end revision ID", parseRevisionId)
-  .option("--since <timestamp>", "re-observe from ISO timestamp")
+  .option("--since <timestamp>", "read only from this time on (ISO 8601)")
   .option("-c, --cache", "cache revisions in SQLite (~/.wikihistory/refract.db); needs Bun and a source checkout")
-  .option("--pages-file <path>", "batch file of page titles (one per line)")
+  .option("--pages-file <path>", "analyze each page in this file (one title per line)")
   .option("--brief-limit <n>", "max revisions in brief mode (default: 20)", parseInt)
   .option("--batch-concurrency <n>", "max pages to analyze in parallel (default: 3)", parseInt)
-  .option("-r, --report", "output ObservationReport JSON instead of raw events")
-  .option("-j, --json", "force JSON output to stdout (disable interactive web UI)");
+  .option("-r, --report", "print a JSON report on the page (ObservationReport) instead of its events")
+  .option("-j, --json", "print the events as JSON, one per line, instead of opening the browser view");
 withGlobal(analyzeCmd);
 withAnalyzerConfig(analyzeCmd);
 withRevisionSource(analyzeCmd);
@@ -213,8 +292,8 @@ analyzeCmd.action(async (page, opts) => {
     const result = await runAnalyze(
       "",
       opts.depth as string,
-      opts.from ? Number(opts.from) : undefined,
-      opts.to ? Number(opts.to) : undefined,
+      opts.from,
+      opts.to,
       opts.since as string | undefined,
       !!opts.cache,
       opts.api as string | undefined,
@@ -224,12 +303,12 @@ analyzeCmd.action(async (page, opts) => {
       config,
       { source },
     );
-    console.log(`\n${success(`Batch complete. ${result.events.length} events total.`)}`);
+    console.log(`\n${success(`Done. ${result.events.length} events in all.`)}`);
     return;
   }
 
   if (!page) {
-    console.error(red("Error: page title required (or use --pages-file for batch mode)"));
+    console.error(red("Error: give a page title, or --pages-file to analyze several pages"));
     console.error(gray("  refract analyze <page> [options]"));
     process.exit(1);
   }
@@ -237,8 +316,8 @@ analyzeCmd.action(async (page, opts) => {
   const analysis = await runAnalyze(
     page,
     opts.depth as string,
-    opts.from ? Number(opts.from) : undefined,
-    opts.to ? Number(opts.to) : undefined,
+    opts.from,
+    opts.to,
     opts.since as string | undefined,
     !!opts.cache,
     opts.api as string | undefined,
@@ -249,18 +328,18 @@ analyzeCmd.action(async (page, opts) => {
     { source },
   );
 
-  const { events, revisions, coverage } = analysis;
+  const { events, revisions, coverage, attribution } = analysis;
 
   if (opts.report) {
     const pageId = revisions[0]?.pageId ?? 0;
-    const report = buildObservationReport(page, pageId, events, revisions);
+    const report = buildObservationReport(page, pageId, events, revisions, attribution);
     console.log(JSON.stringify({ ...report, coverage }, null, 2));
     return;
   }
 
   if (opts.json) {
     for (const event of events) {
-      console.log(JSON.stringify(event));
+      console.log(JSON.stringify(withAttribution(event, attribution)));
     }
     return;
   }
@@ -287,7 +366,7 @@ analyzeCmd.action(async (page, opts) => {
   console.log(heading("Analysis Results"));
   console.log(`  ${bold("Page:")}    ${page}`);
   console.log(`  ${bold("Events:")}  ${cyan(String(events.length))}`);
-  if (opts.since) console.log(`  ${gray(`Re-observation since: ${opts.since}`)}`);
+  if (opts.since) console.log(`  ${gray(`Since:   ${opts.since}`)}`);
   console.log();
 
   for (const event of events) {
@@ -298,11 +377,14 @@ analyzeCmd.action(async (page, opts) => {
     console.log(
       gray(
         revisions.length < 2
-          ? "  Insufficient revisions to compare text."
-          : "  No events emitted for the captured range.",
+          ? "  There's nothing to compare: Refract needs at least two revisions."
+          : "  Refract found no changes to report in these revisions.",
       ),
     );
   }
+
+  const credit = attributionLines(attribution);
+  if (events.length > 0 && credit.length > 0) console.log(gray(`\n${credit.join("\n")}`));
 
   if (events.length > 0) printNextSteps(page, false);
 });
@@ -310,25 +392,25 @@ analyzeCmd.action(async (page, opts) => {
 // ── review ──
 const reviewCmd = program
   .command("review [page]")
-  .option("--sample", "review the bundled fictional history offline")
-  .description("inspect source changes since the last acknowledged review")
-  .option("--pages-file <path>", "watchlist: one page title per line")
-  .option("--state-dir <path>", "review state and saved reports (default ~/.refract/review)")
-  .option("--from <id>", "initial comparison baseline; does not mark it reviewed", parseRevisionId)
-  .option("--limit <n>", "new revisions per page per run (default 200); repeat to resume", Number)
-  .option("--ack <report-id>", "acknowledge an inspected saved report without fetching")
+  .option("--sample", "try it offline on a made-up page")
+  .description("see what changed on your pages since you last reviewed them")
+  .option("--pages-file <path>", "review each page in this file (one title per line)")
+  .option("--state-dir <path>", "where to keep your progress and saved reports (default ~/.refract/review)")
+  .option("--from <id>", "revision to start comparing from; this doesn't mark it reviewed", parseRevisionId)
+  .option("--limit <n>", "new revisions to read per page per run (default 200); run again for the rest", Number)
+  .option("--ack <report-id>", "mark a saved report reviewed once you've read it (works offline)")
   .option("--format <format>", "markdown or json", "markdown")
-  .option("--event-type <types>", "comma-separated mechanical event types")
+  .option("--event-type <types>", "show only these event types, separated by commas")
   .option("--section <name>", "show only events in this section")
-  .option("--text <text>", "show events containing this text");
+  .option("--text <text>", "show only events containing this text");
 withGlobal(reviewCmd, false);
 reviewCmd.action(async (page, opts) => {
   if (opts.ack) {
     if (page || opts.pagesFile || opts.from || opts.eventType || opts.text || opts.section || opts.sample) {
-      throw new Error("Use --ack with --state-dir only; acknowledgment uses the saved unfiltered report.");
+      throw new Error("--ack marks a whole saved report reviewed. Use it with --state-dir only.");
     }
     await acknowledgeReview(opts.ack, opts.stateDir);
-    console.log(`Acknowledged report ${opts.ack}. Only its captured revision endpoints were marked reviewed.`);
+    console.log(`Marked report ${opts.ack} reviewed. Edits made after it will show up in your next review.`);
     return;
   }
   if (!["markdown", "json"].includes(opts.format)) throw new Error("--format must be markdown or json.");
@@ -421,7 +503,7 @@ function batchTitles(command: string, page: string | undefined, opts: Record<str
     process.exit(1);
   }
   if (opts.from !== undefined || opts.to !== undefined) {
-    console.error(red("Error: --from and --to name one page's revisions; they cannot be used with --pages-file"));
+    console.error(red("Error: --from and --to only work with a single page, so they can't be used with --pages-file"));
     process.exit(1);
   }
   const titles = readPagesFile(pagesFile);
@@ -435,7 +517,7 @@ function batchTitles(command: string, page: string | undefined, opts: Record<str
 /** Exit 2 when some pages of a batch failed, as `review` does for a page it could not read. */
 function exitOnFailedPages(failed: number): void {
   if (failed > 0) {
-    console.error(red(`${failed} page(s) failed.`));
+    console.error(red(`${plural(failed, "page")} failed.`));
     process.exitCode = 2;
   }
 }
@@ -443,29 +525,31 @@ function exitOnFailedPages(failed: number): void {
 // ── claim ──
 const claimCmd = program
   .command("claim [page]")
-  .description("track a specific claim across revisions")
-  .option("-t, --text <text>", "claim text to track (required)")
+  .description("follow a sentence or phrase through a page's revisions")
+  .option("-t, --text <text>", "the sentence or phrase to look for (required)")
   .option("--limit <n>", "max revisions to fetch (default: 50, or the whole range with --from and --to)", parseInt)
   .option("--from <revId>", "start revision ID", parseRevisionId)
   .option("--to <revId>", "end revision ID", parseRevisionId)
-  .option("--pages-file <path>", "track the passage on each page in this file (one title per line)")
+  .option("--pages-file <path>", "look for the text on each page in this file (one title per line)")
   .option("--batch-concurrency <n>", "max pages read at once with --pages-file (default: 3)", parseInt)
   .option("-j, --json", "print the result as JSON instead of text")
   .option("--sample <n>", "read n revisions spread across the history instead of consecutive ones", parseInt)
-  .option("--locate", "narrow each change between non-adjacent revisions to the edit that made it")
+  .option("--locate", "where revisions were skipped, find the exact edit that made each change")
   .option("-c, --cache", "cache revisions in SQLite; needs Bun and a source checkout");
 withGlobal(claimCmd);
 withRevisionSource(claimCmd);
 claimCmd.action(async (page, opts) => {
   const claimText = opts.text as string | undefined;
   if (!claimText) {
-    console.error(red("Error: --text is required"));
+    console.error(red("Error: --text is required: give the sentence or phrase to look for"));
     process.exit(1);
   }
   const source = sourceOrExit(opts);
   const titles = batchTitles("claim", page, opts);
   if (titles && (opts.locate || opts.sample !== undefined)) {
-    console.error(red("Error: --sample and --locate read one page's history; they cannot be used with --pages-file"));
+    console.error(
+      red("Error: --sample and --locate only work with a single page, so they can't be used with --pages-file"),
+    );
     process.exit(1);
   }
   if (titles) {
@@ -498,13 +582,13 @@ claimCmd.action(async (page, opts) => {
 // ── field ──
 const fieldCmd = program
   .command("field [page]")
-  .description("track a template parameter, such as an infobox field, across revisions")
-  .option("-p, --param <name>", "parameter to track (required), e.g. result")
+  .description("follow an infobox field, or any template parameter, through a page's revisions")
+  .option("-p, --param <name>", "parameter to follow (required), e.g. result")
   .option("--template <name>", "read the parameter only from this template, e.g. 'Infobox military conflict'")
   .option("--limit <n>", "max revisions to fetch (default: 50, or the whole range with --from and --to)", parseInt)
   .option("--from <revId>", "start revision ID", parseRevisionId)
   .option("--to <revId>", "end revision ID", parseRevisionId)
-  .option("--pages-file <path>", "track the field on each page in this file (one title per line)")
+  .option("--pages-file <path>", "follow the field on each page in this file (one title per line)")
   .option("--batch-concurrency <n>", "max pages read at once with --pages-file (default: 3)", parseInt)
   .option("-j, --json", "print the result as JSON instead of text");
 withGlobal(fieldCmd, false);
@@ -512,7 +596,7 @@ withRevisionSource(fieldCmd);
 fieldCmd.action(async (page, opts) => {
   const param = opts.param as string | undefined;
   if (!param?.trim()) {
-    console.error(red("Error: --param is required"));
+    console.error(red("Error: --param is required: give the field to follow, such as result"));
     process.exit(1);
   }
   const source = sourceOrExit(opts);
@@ -569,10 +653,10 @@ linksearchCmd.action(async (domain, opts) => {
 // ── snapshot ──
 const snapshotCmd = program
   .command("snapshot <page>")
-  .description("reconstruct page state at a point in time")
+  .description("show what a page said on a date")
   .option(
     "--at <date>",
-    "target date, read to its end in UTC, or timestamp (ISO 8601, e.g. 2024-01-15)",
+    "date (to the end of that day, UTC) or exact time (ISO 8601, e.g. 2024-01-15)",
     new Date().toISOString().slice(0, 10),
   )
   .addOption(
@@ -609,7 +693,7 @@ snapshotCmd.action(async (page, opts) => {
 // ── drift ──
 const driftCmd = program
   .command("drift <page>")
-  .description("observe constitutional-drift signals over a page's revision history")
+  .description("show signs that a page's rules or editing are shifting (constitutional drift)")
   .option("--from-revision <revId>", "start revision ID", parseRevisionId)
   .option("--to-revision <revId>", "end revision ID", parseRevisionId)
   .option("--revision-limit <n>", "max revisions to fetch (default: 500)", parseInt)
@@ -629,15 +713,15 @@ driftCmd.action(async (page, opts) => {
 // ── export ──
 const exportCmd = program
   .command("export [page]")
-  .description("export analysis as structured data")
+  .description("print a page's changes as JSON, CSV, HTML or Parquet")
   .option("-f, --format <format>", "output format: json, csv, ndjson, html, parquet", "json")
-  .option("--bundle", "export as evidence bundle with a SHA-256 hash of its contents")
-  .option("--manifest", "export as replay manifest listing all hashes")
-  .option("--proof", "export as self-contained verification bundle with Merkle proofs")
+  .option("--bundle", "print an evidence bundle with a SHA-256 hash of its contents")
+  .option("--manifest", "print a replay manifest that lists every hash")
+  .option("--proof", "print a bundle with Merkle proofs that refract verify can check")
   .option("--sign-key <path>", "sign the --proof bundle's manifest hash with this Ed25519 private key (PEM)")
   .option("--from <revId>", "start revision ID", parseRevisionId)
   .option("--to <revId>", "end revision ID", parseRevisionId)
-  .option("--since <timestamp>", "re-observe from ISO timestamp")
+  .option("--since <timestamp>", "read only from this time on (ISO 8601)")
   .option("--flatten", "flatten nested fields into flat columns (for csv format)")
   .option("--pages-file <path>", "export each page in this file (one title per line) as NDJSON with pageTitle added")
   .option("--batch-concurrency <n>", "max pages analyzed at once with --pages-file (default: 3)", parseInt);
@@ -700,8 +784,8 @@ verifyCmd.action(async (bundlePath, opts) => {
 const delegationCmd = program
   .command("delegation <page>")
   .description("write STD-07 discrepancy records for another system to read")
-  .requiredOption("--subject <id>", "what the receiving system calls the thing this is about")
-  .requiredOption("--expected <clause>", "the assumption these changes would violate")
+  .requiredOption("--subject <id>", "the receiving system's own ID for what these records are about")
+  .requiredOption("--expected <clause>", "the assumption these changes would break")
   .requiredOption("--when <rule>", `which events count: ${Object.keys(WHEN_RULES).join(", ")}`)
   .option("-s, --section <name>", "only events in this section")
   .option("-o, --out <file>", "write to a file instead of stdout");
@@ -732,9 +816,9 @@ delegationCmd.action(async (page, opts) => {
 // ── watch ──
 const watchCmd = program
   .command("watch <page>")
-  .description("live polling daemon for new edits")
+  .description("keep checking a page and print new edits as they come in")
   .option("-s, --section <name>", "watch a specific section only")
-  .option("-i, --interval <ms>", "poll interval in ms (default: 60000)", parseInt);
+  .option("-i, --interval <ms>", "how often to check, in ms (default: 60000)", parseInt);
 withGlobal(watchCmd);
 watchCmd.action(async (page, opts) => {
   await runWatch(
@@ -749,7 +833,7 @@ watchCmd.action(async (page, opts) => {
 // ── stream ──
 const streamCmd = program
   .command("stream [page]")
-  .description("live stream of Wikipedia edits via EventStreams")
+  .description("print Wikipedia edits as they happen (from EventStreams)")
   .option("--wiki <wiki>", "wiki to stream (e.g., enwiki, dewiki)", "enwiki");
 withGlobal(streamCmd);
 streamCmd.action(async (page, opts) => {
@@ -759,11 +843,11 @@ streamCmd.action(async (page, opts) => {
 // ── cron ──
 const cronCmd = program
   .command("cron <pages-file>")
-  .description("one-shot re-observation for cron (exits 1 if new events detected)")
-  .option("-i, --interval <hours>", "lookback window in hours (default: from last observation)", parseInt)
-  .option("--notify-slack", "send Slack notification on changes (requires SLACK_WEBHOOK_URL env)")
-  .option("--notify-email", "send email notification on changes (requires SMTP_TO env)")
-  .option("--notify-webhook <url>", "send generic webhook POST on changes");
+  .description("check a list of pages once, for a scheduled job (exits 1 if there are new events)")
+  .option("-i, --interval <hours>", "how many hours to look back (default: since the last run)", parseInt)
+  .option("--notify-slack", "send a Slack message when pages change (set SLACK_WEBHOOK_URL)")
+  .option("--notify-email", "send an email when pages change (set SMTP_TO)")
+  .option("--notify-webhook <url>", "POST the changes to this URL when pages change");
 withGlobal(cronCmd);
 cronCmd.action(async (pagesFile, opts) => {
   const notifyConfig = {
@@ -782,6 +866,7 @@ cronCmd.action(async (pagesFile, opts) => {
     extractAuth(opts),
   );
   if (result.totalNewEvents > 0) {
+    observation?.expectExit(1, `${result.totalNewEvents} new events`);
     process.exit(1);
   }
 });
@@ -789,9 +874,9 @@ cronCmd.action(async (pagesFile, opts) => {
 // ── visualize ──
 const visualizeCmd = program
   .command("visualize <page>")
-  .description("export evidence graph as Mermaid or DOT diagram")
+  .description("draw a page's changes as a Mermaid or DOT diagram")
   .option("-f, --format <format>", "output format: mermaid, dot", "mermaid")
-  .option("--all", "show all event types (default: claim events only)");
+  .option("--all", "include every event type (default: sentence changes only)");
 withGlobal(visualizeCmd);
 visualizeCmd.action(async (page, opts) => {
   await runVisualize(page, opts.format as string, !!opts.all, opts.api as string | undefined, extractAuth(opts));
@@ -800,14 +885,14 @@ visualizeCmd.action(async (page, opts) => {
 // ── explore ──
 const exploreCmd = program
   .command("explore <page>")
-  .description("start local web explorer with timeline, evidence table, and diff viewer")
+  .description("open a page's history in your browser, with a timeline, event table and diffs")
   .option("-p, --port <n>", "server port (default: 8899)", parseInt)
   .option("--no-open", "don't open browser automatically")
   .option("--from <revId>", "start revision ID", parseRevisionId)
   .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--since <timestamp>", "start timestamp")
   .option("--depth <depth>", "brief, detailed, forensic", "detailed")
-  .option("-c, --cache", "reuse a continuous fixed range from the local cache; needs Bun and a source checkout");
+  .option("-c, --cache", "reuse cached revisions when --from and --to are both given; needs Bun and a source checkout");
 withGlobal(exploreCmd);
 withAnalyzerConfig(exploreCmd);
 exploreCmd.action(async (page, opts) => {
@@ -829,7 +914,7 @@ exploreCmd.action(async (page, opts) => {
 // ── diff ──
 const diffCmd = program
   .command("diff <topic>")
-  .description("cross-wiki comparison of the same topic (2+ wikis)")
+  .description("compare how two or more wikis cover the same topic")
   .requiredOption("--wiki-a <url>", "first wiki API URL")
   .requiredOption("--wiki-b <url>", "second wiki API URL")
   .option("--wiki-c <url>", "third wiki API URL (optional)")
@@ -837,7 +922,7 @@ const diffCmd = program
   .option("--wiki-e <url>", "fifth wiki API URL (optional)")
   .option("--wiki-f <url>", "sixth wiki API URL (optional)")
   .option("-d, --depth <depth>", "analysis depth: brief, detailed, forensic", "detailed")
-  .option("--detect-borrowing", "detect verbatim text borrowing and n-gram shingle similarity between wikis")
+  .option("--detect-borrowing", "look for text the wikis share")
   .option(
     "--title <label=title>",
     "the page's title on one wiki, e.g. 'b=Каллас, Кая' (repeatable; labels a-f)",
@@ -963,9 +1048,9 @@ function printUserFacingDiff(result: DiffResult): void {
 // ── eval ──
 const evalCmd = program
   .command("eval")
-  .description("run evaluation harness against benchmark pages or ground truth")
+  .description("test Refract's results against benchmark pages or labeled examples")
   .option("--page <title>", "run only benchmarks for a specific page")
-  .option("--ground-truth <path|builtin>", "validate against L3 ground truth labels");
+  .option("--ground-truth <path|builtin>", "test against labeled examples instead: a file, or builtin");
 evalCmd.action(async (opts) => {
   await runEval(opts.page as string | undefined, opts.groundTruth as string | undefined);
 });
@@ -973,8 +1058,8 @@ evalCmd.action(async (opts) => {
 // ── classify ──
 program
   .command("classify")
-  .addArgument(new Argument("<boundary>", "observation boundary to classify").choices(INFERENCE_BOUNDARIES))
-  .description("classify a single observation boundary using its default rule or an inference provider")
+  .addArgument(new Argument("<boundary>", "which kind of question to answer").choices(INFERENCE_BOUNDARIES))
+  .description("run one classification, with its built-in rule or a model you set up")
   .option("--input <json>", 'input data as JSON string (e.g. \'{"comment": "revert vandalism"}\')')
   .option("--api-key <key>", "API key for inference provider")
   .option("--endpoint <url>", "inference provider endpoint URL (OpenAI-compatible)")
@@ -993,7 +1078,7 @@ program
 // ── mcp ──
 program
   .command("mcp")
-  .description("start MCP server for AI agent integration (stdio JSON-RPC)")
+  .description("start the MCP server, so an AI agent can use Refract (stdio JSON-RPC)")
   .action(async () => {
     try {
       await runMcpServer();
@@ -1009,5 +1094,13 @@ export async function cli(args: string[]): Promise<void> {
     program.outputHelp();
     return;
   }
-  await program.parseAsync(args, { from: "user" });
+  runArgs = args;
+  try {
+    await program.parseAsync(args, { from: "user" });
+  } catch (err) {
+    // The receipt is written as the process exits, by the handler above; this gives it the reason.
+    observation?.fail(err);
+    throw err;
+  }
+  observation?.finish(Number(process.exitCode ?? 0));
 }

@@ -1,6 +1,6 @@
 # @refract-org/analyzers
 
-Deterministic analyzers. Byte-for-byte reproducible, no model involved.
+The code that compares two revisions of a page and lists what changed. It doesn't use a model, and the same input always gives the same output, byte for byte.
 
 ```bash
 bun add @refract-org/analyzers
@@ -98,4 +98,4 @@ const head = sentence && definitionHead(sentence); // compare heads across dates
 
 For everything `refract analyze` prints, add `buildPageMoveEvents(windowPageMoves(...))` before and `correlateTalkRevisions(revisions, talkRevisions)` after `buildRevisionEvents`, then annotate all of them together.
 
-[Refract](https://github.com/refract-org/refract) · [Docs](https://zz-plant.github.io/refract/) · [npm](https://www.npmjs.com/package/@refract-org/analyzers)
+[Refract](https://github.com/zz-plant/refract) · [Docs](https://zz-plant.github.io/refract/) · [npm](https://www.npmjs.com/package/@refract-org/analyzers)

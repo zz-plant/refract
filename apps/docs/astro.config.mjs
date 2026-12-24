@@ -18,8 +18,9 @@ const docsDir = fileURLToPath(new URL("./src/content/docs", import.meta.url));
 const repoDir = fileURLToPath(new URL("../..", import.meta.url));
 
 const page = (label, slug) => ({ label, slug });
-// The core guides are rendered by src/pages/[guide].astro, not the docs
-// collection, so the sidebar links to their routes.
+// The core guides are rendered by src/pages/[guide].astro, and this week's
+// changes by src/pages/this-week.astro, not the docs collection, so the sidebar
+// links to their routes.
 const guide = (label, slug) => ({ label, link: `/${slug}/` });
 
 export default defineConfig({
@@ -97,6 +98,7 @@ export default defineConfig({
 						page("Why Refract", "why-refract"),
 						page("Compare to alternatives", "compare"),
 						page("Demo", "demo"),
+						guide("This week on Wikipedia", "this-week"),
 						page("Quick start", "quickstart"),
 						guide("Review changes to wiki pages you rely on", "review"),
 						guide("History ranges and output", "usage"),

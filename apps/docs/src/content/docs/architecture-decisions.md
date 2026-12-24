@@ -133,4 +133,4 @@ should have been detected or a citation change should have been classified as
 "replaced." Synthetic data gives us controlled, hand-labeled ground truth for every
 event. It also avoids licensing and attribution issues when publishing benchmark data.
 
-The datasets are maintained in the core repository's [demo-data directory](https://github.com/refract-org/refract/tree/main/demo-data).
+The datasets are maintained in the core repository's [demo-data directory](https://github.com/zz-plant/refract/tree/main/demo-data).

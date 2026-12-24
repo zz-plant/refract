@@ -1,11 +1,11 @@
 ---
 title: "Wikipedia & MediaWiki revision-history MCP server"
-description: "refract mcp starts a stdio Model Context Protocol server that lets AI agents analyze page revision histories from Wikipedia or any MediaWiki API."
+description: "Connect an AI agent to Refract with refract mcp, and it can look up how a page changed on Wikipedia or any other MediaWiki wiki."
 ---
 
-`refract mcp` starts a stdio Model Context Protocol server that lets AI agents analyze page revision histories from Wikipedia or any MediaWiki API.
+Connect an AI agent to Refract with `refract mcp`, and it can look up how a page changed on Wikipedia or any other MediaWiki wiki.
 
-The MCP server supports **sampling** — it can request the host's LLM to interpret events at any BYO-inference boundary without managing API keys.
+The server also supports MCP **sampling**, so the agent's own model can [classify a change](#classify) without a separate API key.
 
 ![MCP protocol sequence](mcp-sequence.svg)
 
@@ -15,14 +15,14 @@ The MCP server supports **sampling** — it can request the host's LLM to interp
 refract mcp
 ```
 
-The server starts and waits for MCP client connections on stdio (`wikihistory mcp` also works). Connect any MCP-compatible client.
+This starts a stdio server that any MCP client can connect to (`wikihistory mcp` also works).
 
 ## Connecting AI coding agents
 
-The server is the `mcp` command of the `@refract-org/cli` package, so that is the
-package a client configuration names. `@refract-org/mcp` is a library with no
-executable, and the unscoped npm package `refract` is an unrelated project —
-`npx refract mcp` runs someone else's code.
+Use `@refract-org/cli` in your client's configuration, since the server is that
+package's `mcp` command. `@refract-org/mcp` is a library you can't run on its own, and
+the npm package called just `refract` is an unrelated project, so `npx refract mcp`
+runs someone else's code.
 
 ### Claude Code
 
@@ -94,6 +94,10 @@ Claude Code calls Refract's MCP tools to fetch the analysis, reads the structure
    The agent calls `refract classify heuristic` via MCP with the edit data.
 
 ## Available tools
+
+Answers that quote a page (`analyze`, `claim`, `export`, `snapshot`, `review` and
+`get_statement_history`) carry [`attribution`](schema.md#credit-attribution): the page, links to it and its history,
+and the license, if it's known. An agent that repeats the text should repeat that credit.
 
 ### `analyze`
 
@@ -195,7 +199,7 @@ Observe changes to pages since their last acknowledged review and return the sav
 | `section` | string | | Section to show in `view` |
 | `text` | string | | Text to match in `view` |
 
-The tool never acknowledges a report. Acknowledgment moves the reviewed baseline past every revision in the report, including entries hidden by filters, and records that a person inspected them. When a report can be acknowledged, `acknowledgment.command` is the `refract review --ack` command for that person to run after reading it; an incomplete report has none. All state and reports are written inside `stateDir`. See the [CLI reference](cli) for the review statuses.
+Only a person can acknowledge a report. Acknowledging it marks every revision in it as reviewed, including entries hidden by filters, so someone has to have read it first. When a report is ready, `acknowledgment.command` is the `refract review --ack` command for that person to run after reading it; an incomplete report has none. All state and reports are written inside `stateDir`. See the [CLI reference](cli) for the review statuses.
 
 ## Protocol
 
@@ -203,6 +207,7 @@ The tool never acknowledges a report. Acknowledgment moves the reviewed baseline
 - **Format:** JSON-RPC 2.0 (protocol version `2025-06-18`)
 - **Capabilities:** `tools`, `sampling`
 - **Initialization:** Send `tools/list` to discover tools, `tools/call` to invoke
+- **Progress:** a `tools/call` whose `params._meta` holds a `progressToken` gets a `notifications/progress` for each step while it runs (a batch of revisions fetched, a retry and its wait, a long wait for a request slot, a page started or done), with the step in `message` and a `progress` count that rises by one each time. A call without a token gets none.
 
 ## Validation
 

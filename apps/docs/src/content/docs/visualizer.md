@@ -1,9 +1,9 @@
 ---
 title: "Refract UI — Visualizer"
-description: "Browser-only app for exploring exported Refract event lines. The file is read in your browser; the viewer does not fetch source histories or send uploaded…"
+description: "Open a file of exported changes in your browser and look through them as a timeline, with diffs and charts. The file stays in your browser, and nothing is…"
 ---
 
-Browser-only app for exploring exported Refract event lines. The file is read in your browser; the viewer does not fetch source histories or send uploaded data to a backend. Evidence bundles and saved review reports are separate formats.
+Open a file of exported changes in your browser and look through them as a timeline, with diffs and charts. The file stays in your browser, and nothing is uploaded. Evidence bundles and saved review reports are in other formats and won't open here.
 
 ![Refract UI: timeline, word-level diff, and citation panels](assets/refract-ui-screenshot.png)
 
@@ -44,7 +44,7 @@ In the full viewer toolbar, use **Embed: \<panel\> → Copy iframe** to copy a r
 To change the viewer, run it from a clone of the repository:
 
 ```bash
-git clone https://github.com/refract-org/refract
+git clone https://github.com/zz-plant/refract
 cd refract
 bun install
 cd apps/ui
@@ -98,4 +98,4 @@ Download filtered data as JSON, JSONL, or CSV using the toolbar buttons. Filters
 
 ## Source
 
-[Source: `apps/ui`](https://github.com/refract-org/refract/tree/main/apps/ui) · [Full tutorial](tutorials/refract-ui)
+[Source: `apps/ui`](https://github.com/zz-plant/refract/tree/main/apps/ui) · [Full tutorial](tutorials/refract-ui)

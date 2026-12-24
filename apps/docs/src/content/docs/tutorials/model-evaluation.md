@@ -1,25 +1,25 @@
 ---
 title: "Tutorial: Evaluate AI models with Refract"
-description: "Use Refract as deterministic ground truth to evaluate frontier models. Test temporal leakage, compare retrieval quality, detect provenance hallucination…"
+description: "Use Wikipedia page histories to test AI models: whether they use information from after their cutoff, cite sources that never existed, or repeat…"
 ---
 
 ## Goal
 
-Use Refract as deterministic ground truth to evaluate frontier models. Test temporal
-leakage, compare retrieval quality, detect provenance hallucination, and measure
-knowledge recency — all with reproducible evidence, not heuristic scores.
+Use Wikipedia page histories to test AI models: whether they use information from after
+their cutoff, cite sources that never existed, or repeat contested claims as fact.
+Other people can rerun your tests and get the same evidence.
 
 **Python users**: skip the CLI examples below and use `refract_eval` directly —
 `build_leakage_benchmark()`, `check_provenance()`, `score_retrieval_quality()`.
 [→ Python SDK tutorial](python-sdk.md)
 
-Refract doesn't evaluate models. It provides the ground truth that makes evaluation
-possible. Every claim is backed by a revision ID, timestamp, and deterministic
-SHA-256 hash. Anyone can reproduce your results.
+You run the models and score them yourself. Refract gives you the dated record to score
+them against, with a revision ID, timestamp, and SHA-256 hash for each claim.
 
-## 1. Temporal leakage: who knows things they shouldn't?
+## 1. Temporal leakage: does a model use information from after its cutoff?
 
-Every model has a training cutoff. Some "know" things past it. Refract proves it.
+Every model has a training cutoff, but some give answers that depend on later
+information. A dated page history lets you check.
 
 ### Build a leakage benchmark
 
@@ -59,8 +59,8 @@ ORDER BY timestamp;
 ```
 
 A claim that first appeared in August 2024 should not be in GPT-4o's knowledge. If
-the model cites it, the model leaked. Refract provides the deterministic proof:
-revision ID, timestamp, SHA-256 hash.
+the model cites it, the model leaked. As evidence, you have the revision ID, timestamp,
+and SHA-256 hash.
 
 ### Compare leakage rates across models
 
@@ -89,11 +89,11 @@ Run the benchmark, test each model against the same claims, publish the leakage
 rates per model per month past cutoff. The data is reproducible — include the
 Refract version and commit hash in your paper.
 
-## 2. Retrieval quality: who surfaces contested claims as fact?
+## 2. Retrieval quality: does a system present contested claims as fact?
 
-Two RAG systems, same query, same corpus. One retrieves stable claims. The other
-retrieves edit-warred sentences. Both show the same confidence. Refract makes the
-difference visible.
+Say two RAG systems get the same query over the same corpus. One retrieves stable claims
+and the other retrieves sentences from the middle of an edit war, and both sound equally
+confident. The page history shows you which is which.
 
 ### Score claims by stability
 
@@ -143,10 +143,10 @@ for passage in rag_system_a_results:
     print(text, len(match), match["eventType"].isin(changed).sum())
 ```
 
-## 3. Provenance hallucination: who makes up sources?
+## 3. Provenance hallucination: did the source ever exist?
 
-A model says "According to a 2022 WHO report, ..." Refract checks: was there a
-citation to a WHO report on that page in 2022?
+Say a model writes "According to a 2022 WHO report, ..." You can check whether that page
+had a citation to a WHO report in 2022.
 
 ### Check if a source ever existed
 
@@ -159,8 +159,7 @@ ORDER BY timestamp;
 ```
 
 If no results: the model hallucinated the source. If results show `citation_removed`:
-the source existed but was removed — the model cited outdated evidence. Either way,
-Refract provides the ground truth.
+the source was there but was later removed, so the model cited outdated evidence.
 
 ### Build a provenance hallucination benchmark
 
@@ -174,7 +173,7 @@ Refract provides the ground truth.
 ## 4. Interpretation divergence: same events, different stories
 
 Feed the same Refract event stream into two models and ask each to summarize.
-Same deterministic input — different outputs. The divergence is purely in the model.
+Both models get exactly the same input, so any difference comes from the models.
 
 ### Generate a controlled comparison
 
@@ -191,14 +190,13 @@ Model A says "3 citations removed, origin claim softened." Model B says "article
 updated with new sources, minor structural changes." Same data, different narratives.
 
 Quantify: for 50 pages, how often do models disagree on the same event stream?
-On which event types? With what confidence? The events are deterministic — the
-disagreement is purely interpretive.
+On which event types? With what confidence?
 
-## 5. Knowledge recency: who knows what's current?
+## 5. Knowledge recency: how current is a model?
 
-A page changed in March. A model trained in January "knows" the January version.
-A model trained in June "knows" the March version. Ask both the same question.
-Refract shows exactly what the page said at each date.
+Say a page changed in March. A model trained in January saw the January version, and a
+model trained in June saw the March one. Ask both the same question, then look up exactly
+what the page said on each date.
 
 ### Check what a page said at a model's effective knowledge date
 
@@ -252,7 +250,7 @@ Every finding includes:
 
 ```bash
 refract --version
-# 0.12.1
+# 0.14.0
 
 git log -1 --format="%H" -- packages/evidence-graph packages/analyzers
 # a1b2c3d4e5f6...

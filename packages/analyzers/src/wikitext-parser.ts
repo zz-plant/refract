@@ -529,7 +529,10 @@ export interface StrippedSection {
  */
 export function stripWikitextSections(wikitext: string): StrippedSection[] {
   const headings: Array<{ section: string; level: number }> = [];
-  const cleaned = wikitext.includes(HEADING_MARK) ? wikitext.replaceAll(HEADING_MARK, "") : wikitext;
+  // Pages saved before about 2004 often have Windows line ends. Left in, the "\r" after a heading's
+  // closing "==" kept it from being read as a heading, so the whole page read as its lead.
+  const unix = wikitext.includes("\r") ? wikitext.replace(/\r\n?/g, "\n") : wikitext;
+  const cleaned = unix.includes(HEADING_MARK) ? unix.replaceAll(HEADING_MARK, "") : unix;
   let marked = cleaned;
   if (cleaned.charCodeAt(0) === 61 || cleaned.includes("\n=")) {
     const lines = cleaned.split("\n");
@@ -609,11 +612,15 @@ function stripMarkup(wikitext: string): string {
     // renders "'"; removed with the other templates, L{{'}}'''anarchisme'''
     // read "Lanarchisme".
     text = text.replaceAll("{{'}}", "'");
-    text = removeTemplates(text, "");
+    if (text.includes(TEMPLATE_MARK)) text = text.replaceAll(TEMPLATE_MARK, "");
+    text = withoutEmptiedBrackets(removeTemplates(text, TEMPLATE_MARK));
   }
   if (text.includes("[[")) {
     text = removeFileLinks(text);
   }
+  // "[https://example.org Report]" reads "Report"; a bare "[https://example.org]" renders as a footnote
+  // number and reads as nothing. Left in, Ceres's 2004 lead read "960 × 932 km[http://nssdc…], and".
+  if (text.includes("[http")) text = replaceExternalLinks(text);
   if (text.includes("''")) {
     text = text.replace(/'''(.+?)'''/g, "$1");
     text = text.replace(/''(.+?)''/g, "$1");
@@ -633,7 +640,72 @@ function stripMarkup(wikitext: string): string {
   return decodeEntities(text);
 }
 
-/** Named entities common in article prose; a no-break space reads as a space. */
+// Stands in for a removed template while the brackets around it are tidied. Like HEADING_MARK, it
+// cannot occur in a page's text, and any in the input is dropped first. (U+0001 and U+0002 are the
+// citation tracker's reference marks, which have to come through stripping.)
+const TEMPLATE_MARK = "\u0003";
+const INNERMOST_BRACKET = /\(([^()]*)\)/g;
+// Built from TEMPLATE_MARK, as HEADING_MARKS is from HEADING_MARK, so no control character is written in a pattern.
+const ONLY_SEPARATORS = new RegExp(`^[\\s,;${TEMPLATE_MARK}]*$`);
+// What follows a word with no space before it: punctuation, closing brackets and line ends.
+const CLOSES_UP = /[\s,.;:!?)\]}،؛。、，]/u;
+// Text ending in a space, or in a space or opening bracket, before any marks a removed bracket left.
+const SPACE_BEFORE = new RegExp(`[ \\t]${TEMPLATE_MARK}*$`);
+// The space at the end of text, before any marks a removed bracket left, so a second removal can take it back.
+const TRAILING_SPACE = new RegExp(`[ \\t]+(${TEMPLATE_MARK}*)$`);
+const NO_SPACE_AFTER = new RegExp(`[\\s([]${TEMPLATE_MARK}*$`);
+const LEADING_EMPTIED = new RegExp(`^[ \\t${TEMPLATE_MARK}]*${TEMPLATE_MARK}[ \\t${TEMPLATE_MARK}]*[,;][ \\t]*`);
+const TRAILING_EMPTIED = new RegExp(`[ \\t]*[,;][ \\t${TEMPLATE_MARK}]*${TEMPLATE_MARK}[ \\t${TEMPLATE_MARK}]*$`);
+
+/**
+ * Brackets as a reader sees them once the templates in them are gone. A lead's pronunciation and
+ * translations are templates ("'''Fascism''' ({{IPA|…}}) is"), so removing them left "Fascism () is"
+ * and "Nazism ( ; ), the common name". A bracket that held only templates and separators goes, with
+ * the spaces before it; a separator left at either end of a bracket by a removed template goes too,
+ * so "({{IPA|…}}; Swazi: Umbuso)" reads "(Swazi: Umbuso)". Brackets that held no template stay.
+ */
+function withoutEmptiedBrackets(text: string): string {
+  if (!text.includes(TEMPLATE_MARK)) return text;
+  // An emptied bracket leaves a mark in its place, so a bracket around it that held nothing else empties in
+  // the next pass: "(({{lang|tr|…}}) {{audio|…}})" goes whole, where one pass left "( )".
+  for (let pass = 0; pass < 8; pass++) {
+    const next = emptyBracketsOnce(text);
+    if (next === text) break;
+    text = next;
+  }
+  return text.replaceAll(TEMPLATE_MARK, "");
+}
+
+function emptyBracketsOnce(text: string): string {
+  let out = "";
+  let at = 0;
+  for (const match of text.matchAll(INNERMOST_BRACKET)) {
+    const inner = match[1];
+    if (!inner.includes(TEMPLATE_MARK)) continue;
+    const start = match.index ?? 0;
+    out += text.slice(at, start);
+    at = start + match[0].length;
+    if (ONLY_SEPARATORS.test(inner)) {
+      const spaced = SPACE_BEFORE.test(out) || text[at] === " " || text[at] === "\t";
+      out = out.replace(TRAILING_SPACE, "$1");
+      while (text[at] === " " || text[at] === "\t") at++;
+      // Keep one space where the bracket stood between spaces, unless what follows sits against the word
+      // before it or the bracket opened another: "Fascism () is" reads "Fascism is", "Pluto () (symbol: ♇)"
+      // reads "Pluto (symbol: ♇)", and "Nazism ( ; ), the" reads "Nazism, the".
+      if (spaced && out && !NO_SPACE_AFTER.test(out) && at < text.length && !CLOSES_UP.test(text[at])) out += " ";
+      out += TEMPLATE_MARK;
+    } else {
+      out += `(${inner.replace(LEADING_EMPTIED, "").replace(TRAILING_EMPTIED, "")})`;
+    }
+  }
+  return out + text.slice(at);
+}
+
+/**
+ * Named entities found in article prose: the typographic, mathematical and Latin-1 names editors type.
+ * Spaces of any width read as a space. Others stay as written; "&times;" was among them, so Ceres's
+ * lead read "960 &times; 932 km".
+ */
 const NAMED_ENTITIES: Record<string, string> = {
   nbsp: " ",
   amp: "&",
@@ -646,6 +718,126 @@ const NAMED_ENTITIES: Record<string, string> = {
   minus: "\u2212",
   hellip: "\u2026",
   thinsp: " ",
+  ensp: " ",
+  emsp: " ",
+  times: "\u00d7",
+  divide: "\u00f7",
+  deg: "\u00b0",
+  plusmn: "\u00b1",
+  middot: "\u00b7",
+  bull: "\u2022",
+  prime: "\u2032",
+  Prime: "\u2033",
+  lsquo: "\u2018",
+  rsquo: "\u2019",
+  sbquo: "\u201a",
+  ldquo: "\u201c",
+  rdquo: "\u201d",
+  bdquo: "\u201e",
+  laquo: "\u00ab",
+  raquo: "\u00bb",
+  lsaquo: "\u2039",
+  rsaquo: "\u203a",
+  sup1: "\u00b9",
+  sup2: "\u00b2",
+  sup3: "\u00b3",
+  frac12: "\u00bd",
+  frac14: "\u00bc",
+  frac34: "\u00be",
+  permil: "\u2030",
+  micro: "\u00b5",
+  copy: "\u00a9",
+  reg: "\u00ae",
+  trade: "\u2122",
+  sect: "\u00a7",
+  para: "\u00b6",
+  dagger: "\u2020",
+  Dagger: "\u2021",
+  euro: "\u20ac",
+  pound: "\u00a3",
+  yen: "\u00a5",
+  cent: "\u00a2",
+  larr: "\u2190",
+  rarr: "\u2192",
+  harr: "\u2194",
+  uarr: "\u2191",
+  darr: "\u2193",
+  asymp: "\u2248",
+  ne: "\u2260",
+  le: "\u2264",
+  ge: "\u2265",
+  infin: "\u221e",
+  alpha: "\u03b1",
+  beta: "\u03b2",
+  gamma: "\u03b3",
+  delta: "\u03b4",
+  pi: "\u03c0",
+  mu: "\u03bc",
+  sigma: "\u03c3",
+  omega: "\u03c9",
+  Omega: "\u03a9",
+  AElig: "\u00c6",
+  Aacute: "\u00c1",
+  Acirc: "\u00c2",
+  Agrave: "\u00c0",
+  Aring: "\u00c5",
+  Atilde: "\u00c3",
+  Auml: "\u00c4",
+  Ccedil: "\u00c7",
+  ETH: "\u00d0",
+  Eacute: "\u00c9",
+  Ecirc: "\u00ca",
+  Egrave: "\u00c8",
+  Euml: "\u00cb",
+  Iacute: "\u00cd",
+  Icirc: "\u00ce",
+  Igrave: "\u00cc",
+  Iuml: "\u00cf",
+  Ntilde: "\u00d1",
+  Oacute: "\u00d3",
+  Ocirc: "\u00d4",
+  Ograve: "\u00d2",
+  Oslash: "\u00d8",
+  Otilde: "\u00d5",
+  Ouml: "\u00d6",
+  THORN: "\u00de",
+  Uacute: "\u00da",
+  Ucirc: "\u00db",
+  Ugrave: "\u00d9",
+  Uuml: "\u00dc",
+  Yacute: "\u00dd",
+  aacute: "\u00e1",
+  acirc: "\u00e2",
+  aelig: "\u00e6",
+  agrave: "\u00e0",
+  aring: "\u00e5",
+  atilde: "\u00e3",
+  auml: "\u00e4",
+  ccedil: "\u00e7",
+  eacute: "\u00e9",
+  ecirc: "\u00ea",
+  egrave: "\u00e8",
+  eth: "\u00f0",
+  euml: "\u00eb",
+  iacute: "\u00ed",
+  icirc: "\u00ee",
+  igrave: "\u00ec",
+  iuml: "\u00ef",
+  ntilde: "\u00f1",
+  oacute: "\u00f3",
+  ocirc: "\u00f4",
+  ograve: "\u00f2",
+  oslash: "\u00f8",
+  otilde: "\u00f5",
+  ouml: "\u00f6",
+  szlig: "\u00df",
+  thorn: "\u00fe",
+  uacute: "\u00fa",
+  ucirc: "\u00fb",
+  ugrave: "\u00f9",
+  uuml: "\u00fc",
+  yacute: "\u00fd",
+  yuml: "\u00ff",
 };
 
 /**

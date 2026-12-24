@@ -16,8 +16,8 @@ describe("parseRevisionId", () => {
     expect(() => parseRevisionId("2026-10-01")).toThrow(/looks like a date/);
   });
 
-  it.each(["", "0", "-5", "12abc", "1.5", "1e9", "99999999999999999999"])("refuses %j", (value) => {
-    expect(() => parseRevisionId(value)).toThrow(/expected a revision ID/);
+  it.each(["", "0", "-5", "12abc", "1.5", "1e9", "0x10", "99999999999999999999"])("refuses %j", (value) => {
+    expect(() => parseRevisionId(value)).toThrow(/Use a revision ID/);
   });
 });
 
@@ -34,11 +34,13 @@ describe("revision options on the compiled CLI", () => {
     ["export", "Earth", "--from", "2026-10-01"],
     ["analyze", "Earth", "--from", "2026-10-01"],
     ["drift", "Earth", "--from-revision", "2026-10-01"],
+    ["explore", "Earth", "--no-open", "--from", "2026-10-01"],
+    ["review", "Earth", "--from", "2026-10-01"],
   ])("%s refuses a date", async (...args) => {
     const run = cli(...args, "--api", "http://127.0.0.1:9/w/api.php");
     await expect(run).rejects.toMatchObject({
       code: 1,
-      stderr: expect.stringMatching(/expected a revision ID.*looks like a date/s),
+      stderr: expect.stringMatching(/Use a revision ID.*looks like a date/s),
     });
   });
 });

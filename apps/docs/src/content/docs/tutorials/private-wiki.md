@@ -117,7 +117,7 @@ the token scope and format.
 | `401 Unauthorized` | Missing or invalid token | Check `--api-key` is correct and not expired |
 | `403 Forbidden` | Token lacks read permission | Verify token scope with wiki admin |
 | Connection refused | Wrong API URL | Ensure URL ends in `/api.php` and the wiki is reachable |
-| `maxlag` errors | Database replicas lagging behind the `maxlag` you set on `MediaWikiClient` | Retried after the wiki's `Retry-After` (`@refract-org/ingestion` 0.3.2+); if they persist, wait |
+| `maxlag` errors | Database replicas lagging behind the `maxlag` you set on `MediaWikiClient` | Retried after the wiki's `Retry-After` (`@refract-org/ingestion` 0.3.2+); if they persist, wait. The CLI waits for the wiki by itself; `--maxlag off` stops it asking |
 
 ## Step 7: Run regular analysis with auth
 

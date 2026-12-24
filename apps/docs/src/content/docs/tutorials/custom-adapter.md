@@ -1,13 +1,13 @@
 ---
 title: "Tutorial: Add a non-Wikipedia data source"
-description: "Connect Refract to a wiki or knowledge base that isn't Wikipedia — Confluence, GitHub wikis, Notion, or any revision-tracked content source. The engine…"
+description: "Connect Refract to a wiki or knowledge base that isn't Wikipedia — Confluence, GitHub wikis, Notion, or any other source that keeps revisions. You write…"
 ---
 
 ## Goal
 
 Connect Refract to a wiki or knowledge base that isn't Wikipedia — Confluence,
-GitHub wikis, Notion, or any revision-tracked content source. The engine doesn't
-change. You write an adapter.
+GitHub wikis, Notion, or any other source that keeps revisions. You write a small
+adapter, and the rest works as it is.
 
 ## How the adapter surface works
 
@@ -30,11 +30,10 @@ export interface Revision {
 ```
 
 Once you have `Revision[]`, every analyzer works: section differ, citation tracker,
-revert detector, edit cluster detector, talk page correlator. The analyzers are
-pure functions — they don't know or care where the revisions came from.
+revert detector, edit cluster detector, talk page correlator. It makes no difference
+where the revisions came from.
 
-They do care what the content is written in. The section, citation, template and
-link diffs parse wikitext: `== headings ==`, `<ref>` tags, `{{templates}}`,
+The markup does matter. The section, citation, template and link diffs parse wikitext: `== headings ==`, `<ref>` tags, `{{templates}}`,
 `[[links]]`. Content in another markup has to be converted to wikitext first, or
 those diffs find nothing to compare. Confluence's storage format, used below, is
 XHTML.
@@ -113,14 +112,13 @@ function markdownToWikitext(md: string): string {
 }
 ```
 
-The better the preprocessing, the better the analysis. Citation tracking, for
-example, looks for `<ref>` tags — if your source doesn't use them, citations
-won't be detected. Adapt the preprocessing to match what your analyzers expect.
+The better the preprocessing, the better the results. Citations, for example, are found
+by their `<ref>` tags, so if your source marks them another way, convert them first.
 
 ## Contribute an adapter
 
 If you've built an adapter for a common source, contribute it to
-[the core examples directory](https://github.com/refract-org/refract/tree/main/examples) as an experimental
+[the core examples directory](https://github.com/zz-plant/refract/tree/main/examples) as an experimental
 probe. Follow the [custom analyzer tutorial](custom-analyzer.md) for the full
 pipeline: adapter → analyzer integration → tests → eval.
 

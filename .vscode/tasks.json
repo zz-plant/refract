@@ -45,7 +45,7 @@
     {
       "label": "gate",
       "type": "shell",
-      "command": "bun run build && bun run lint && bun run typecheck && bun run test",
+      "command": "bun run ci",
       "group": { "kind": "test", "isDefault": false },
       "problemMatcher": ["$tsc"],
       "presentation": { "reveal": "always" },

@@ -16,7 +16,7 @@ describe("offline onboarding", () => {
     await runInit();
 
     const output = log.mock.calls.map((args) => args.join(" ")).join("\n");
-    expect(output).toContain("fictional");
+    expect(output).toContain("made-up library");
     expect(output).toContain("Before: Rivergate Library is open until six every weekday");
     expect(output).toContain("After:  Rivergate Library is open until eight every weekday");
     expect(output).toContain("citation_removed");

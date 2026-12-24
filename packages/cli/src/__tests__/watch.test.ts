@@ -35,7 +35,7 @@ describe("runWatch polling", () => {
     }) as never);
 
     await runWatch("Earth", undefined, FAKE_API, 5);
-    expect(printed()).toContain("latest revision: 1001");
+    expect(printed()).toContain("Latest revision: 1001");
     expect(withText()).toBe(0);
 
     // Several polls of a page nobody edited: one revision's metadata each, no text.

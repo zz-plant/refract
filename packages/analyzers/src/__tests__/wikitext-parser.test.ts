@@ -700,3 +700,75 @@ describe("sectionLocator", () => {
     expect(reads).toBe(1);
   });
 });
+
+describe("stripLead on early and template-heavy leads", () => {
+  it("reads a heading on a page saved with Windows line ends", () => {
+    // Nationalism, revision 192633 (2003): CRLF line ends kept "=== Views of Nationalism ===" from
+    // being read as a heading, so the whole page read as the lead.
+    const wikitext =
+      "'''Nationalism''' is the striving to create or sustain a nation.\r\n\r\n=== Views of Nationalism ===\r\n\r\nFor Benedict Anderson, nations are an illusion.\r\n";
+    expect(stripLead(wikitext)).toBe("Nationalism is the striving to create or sustain a nation.");
+    expect(stripWikitextSections(wikitext).map((s) => s.section)).toEqual(["(lead)", "Views of Nationalism"]);
+  });
+
+  it("reads external links as their labels, and a bare one as nothing", () => {
+    // Ceres, revision 4169557 (2004).
+    expect(
+      stripLead(
+        "'''1 Ceres''' has a diameter of 960 &times; 932 km[http://nssdc.gsfc.nasa.gov/planetary/factsheet/asteroidfact.html], per [https://example.org/report NASA's ''fact sheet''].",
+      ),
+    ).toBe("1 Ceres has a diameter of 960 × 932 km, per NASA's fact sheet.");
+  });
+
+  it("reads typographic and Latin-1 entities", () => {
+    expect(stripLead("It is 12&deg;C, &plusmn;2&deg;, in Z&uuml;rich &mdash; &laquo;cold&raquo;.")).toBe(
+      "It is 12°C, ±2°, in Zürich — «cold».",
+    );
+    expect(stripLead("An &unknown; name stays.")).toBe("An &unknown; name stays.");
+  });
+
+  it("drops a bracket that only held templates, with the space before it", () => {
+    expect(stripLead("'''Fascism''' ({{IPAc-en|ˈ|f|æ|ʃ|ɪ|z|əm}}) is an ideology.")).toBe("Fascism is an ideology.");
+    expect(
+      stripLead(
+        "'''Nazism''' ({{IPAc-en|ˈ|n|ɑː|t|s|ɪ|z|əm}}; {{langx|de|Nazismus}}), the common name, is an ideology.",
+      ),
+    ).toBe("Nazism, the common name, is an ideology.");
+  });
+
+  it("keeps the space before a bracket that follows an emptied one", () => {
+    // ar Pluto read "بلوتو(الرموز: …)" with the space between the two brackets gone.
+    expect(stripLead("'''بلوتو''' ({{اللغة|la|Pluto}}) ([[رمز فلكي|الرموز]]: ♇) هو كوكب قزم.")).toBe(
+      "بلوتو (الرموز: ♇) هو كوكب قزم.",
+    );
+    expect(
+      stripLead("'''Pluto''' ({{IPA|ˈpluːtoʊ}}) (minor-planet designation: 134340 Pluto) is a dwarf planet."),
+    ).toBe("Pluto (minor-planet designation: 134340 Pluto) is a dwarf planet.");
+    expect(stripLead("'''X''' ({{IPA|x}}) \"the letter\" is a letter.")).toBe('X "the letter" is a letter.');
+    expect(stripLead("'''X''' ({{IPA|x}}). It is a letter.")).toBe("X. It is a letter.");
+  });
+
+  it("drops a bracket that held only emptied brackets and templates", () => {
+    // ar Turkey read "التُّرْكِيَّةُ ( ) هي" once the inner bracket and the audio template had gone.
+    expect(
+      stripLead("'''تركيا''' (({{اللغة|tr|Türkiye Cumhuriyeti}}) {{صوت|Tur-Türkiye Cumhuriyeti.ogg|استمع}}) هي دولة."),
+    ).toBe("تركيا هي دولة.");
+    expect(stripLead("'''X''' (({{lang|tr|Xa}}) ({{IPA|x}})) is a letter.")).toBe("X is a letter.");
+    expect(stripLead("'''X''' (({{lang|tr|Xa}}); Latin: Xus) is a letter.")).toBe("X (Latin: Xus) is a letter.");
+    // Two emptied brackets before a comma take back the space the first left: ar Zionism.
+    expect(stripLead("'''X''' ({{lang|he|Ξ}}) ({{lang|en|X}}), a letter.")).toBe("X, a letter.");
+  });
+
+  it("drops the separator a removed template leaves at a bracket's end, and keeps the rest", () => {
+    expect(stripLead("'''Eswatini''' ({{IPAc-en|ˌ|ɛ|s|w|ɑː|ˈ|t|iː|n|i}}; Swazi: Umbuso weSwatini) is a country.")).toBe(
+      "Eswatini (Swazi: Umbuso weSwatini) is a country.",
+    );
+    expect(stripLead("'''X''' (Latin: ''Xus''; {{lang|grc|Ξ}}) is a letter.")).toBe("X (Latin: Xus) is a letter.");
+  });
+
+  it("leaves brackets that held no template as they were", () => {
+    expect(stripLead("The function f() returns ( ; ) and {{cite web|url=x}}.")).toBe(
+      "The function f() returns ( ; ) and .",
+    );
+  });
+});

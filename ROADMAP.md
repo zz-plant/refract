@@ -13,7 +13,7 @@ Shipped in 0.6.0, first published to npm as 0.6.1:
 
 [Workflow and fit assessment](./docs/review.md) · [Acceptance record](./.github/workqueue/CLI-REVIEW-01.md)
 
-Real-user fit remains to be assessed with repeated reviews of sources people already depend on. The offline fixture and automated checks demonstrate implementation behavior. If you revisit a set of wiki pages, [tell us how it goes](https://github.com/refract-org/refract/discussions).
+Real-user fit remains to be assessed with repeated reviews of sources people already depend on. The offline fixture and automated checks demonstrate implementation behavior. If you revisit a set of wiki pages, [tell us how it goes](https://github.com/zz-plant/refract/discussions).
 
 ## What Refract Observes
 
