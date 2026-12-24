@@ -73,8 +73,9 @@ refract eval --ground-truth builtin
 refract eval --ground-truth path/to/labels.json
 ```
 
-`builtin` uses the five labels shipped in the package. A path loads a JSON array of
-labels in this format:
+`builtin` uses the five labels shipped in the package. Each links to a fixed revision of
+the discussion it records, or to a log entry. A path loads a JSON array of labels in this
+format:
 
 ```json
 [
@@ -85,7 +86,7 @@ labels in this format:
     "description": "RFC closed with consensus to keep the article",
     "observedAt": "2022-03-15T00:00:00Z",
     "resolution": "keep",
-    "referenceUrl": "https://en.wikipedia.org/wiki/Talk:Example_page",
+    "referenceUrl": "https://en.wikipedia.org/w/index.php?title=Talk:Example_page&oldid=123456789",
     "expectedEventTypes": ["sentence_first_seen", "revert_detected"],
     "expectedSection": "body"
   }

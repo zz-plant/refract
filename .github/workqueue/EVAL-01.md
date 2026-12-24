@@ -1,6 +1,6 @@
 ---
 id: EVAL-01
-status: proposed
+status: done
 priority: high
 dependencies: []
 packages: ["eval"]
@@ -40,6 +40,6 @@ Open the source behind each of the five labels in `packages/eval/src/ground-trut
 
 ## Done when
 
-- [ ] Every label links to a fixed revision or log entry that says what the label says
-- [ ] `manual-labels.json` is checked and used, or gone
-- [ ] `bun run ci` passes
+- [x] Every label links to a fixed revision or log entry that says what the label says
+- [x] `manual-labels.json` is checked and used, or gone
+- [x] `bun run ci` passes

@@ -117,8 +117,21 @@ describe("validateAgainstGroundTruth", () => {
 });
 
 describe("GROUND_TRUTH_LABELS", () => {
-  it("has at least 3 manually curated labels", () => {
-    expect(GROUND_TRUTH_LABELS.length).toBeGreaterThanOrEqual(3);
+  it("has at least 5 labels, each with its own id", () => {
+    expect(GROUND_TRUTH_LABELS.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(GROUND_TRUTH_LABELS.map((label) => label.id)).size).toBe(GROUND_TRUTH_LABELS.length);
+  });
+
+  it.each(GROUND_TRUTH_LABELS)("$id links to a fixed revision of the page's discussion, or to a log entry", (label) => {
+    const params = new URL(label.referenceUrl).searchParams;
+    const title = params.get("title")?.replaceAll("_", " ");
+    if (label.source === "page_protection") {
+      expect(title).toBe("Special:Log");
+      expect(params.get("logid")).toMatch(/^\d+$/);
+    } else {
+      expect(title?.replace(/\/Archive \d+$/, "")).toBe(`Talk:${label.pageTitle}`);
+      expect(params.get("oldid")).toMatch(/^\d+$/);
+    }
   });
 
   it("each label has required fields", () => {
@@ -132,9 +145,9 @@ describe("GROUND_TRUTH_LABELS", () => {
   });
 
   it("getGroundTruthForPage returns labels for known pages", () => {
-    const labels = getGroundTruthForPage("Donald Trump");
+    const labels = getGroundTruthForPage("yogurt");
     expect(labels.length).toBeGreaterThanOrEqual(1);
-    expect(labels[0].pageTitle).toBe("Donald Trump");
+    expect(labels[0].pageTitle).toBe("Yogurt");
   });
 
   it("getGroundTruthForPage returns empty for unknown pages", () => {
