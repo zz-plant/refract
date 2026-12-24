@@ -1,0 +1,275 @@
+---
+// What changed in a week on the ten benchmark pages. scripts/weekly-changes.ts
+// at the repository root reads Wikipedia and writes the data just before the
+// site is built (docs-deploy.yml, daily), and says at its top what is quoted
+// and what isn't. The data is never committed, so a local build or a pull
+// request has none unless that script was run first.
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import type {
+	PageChanges,
+	WeeklyChanges,
+} from "../../../../scripts/weekly-changes";
+import { BASE, SOURCE_REPOSITORY } from "../../site.mjs";
+
+const file = resolve(process.env.WEEKLY_CHANGES ?? ".data/weekly-changes.json");
+const data: WeeklyChanges | undefined = existsSync(file)
+	? JSON.parse(readFileSync(file, "utf8"))
+	: undefined;
+
+const intro =
+	"Here's what changed on ten English Wikipedia pages in the past week, found with Refract and refreshed every day.";
+
+const count = (n: number, one: string, many = `${one}s`) =>
+	`${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+const day = (iso: string) =>
+	new Date(iso).toLocaleDateString("en-US", {
+		month: "long",
+		day: "numeric",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+// "December 16 to December 23, 2026", with the first year only when it differs.
+const span = (from: string, to: string) => {
+	const [first, last] = [day(from), day(to)];
+	const sameYear = first.slice(-4) === last.slice(-4);
+	return `${sameYear ? first.replace(/, \d{4}$/, "") : first} to ${last}`;
+};
+const time = (iso: string) => `${iso.slice(11, 16)} UTC`;
+const slug = (title: string) =>
+	title
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+
+const changesOn = (page: PageChanges) =>
+	(page.reworded?.length ?? 0) +
+	(page.added?.length ?? 0) +
+	(page.removed ?? 0) +
+	(page.sources?.added ?? 0) +
+	(page.sources?.removed ?? 0);
+
+const read = data?.pages.filter((page) => page.status === "read") ?? [];
+const unread = data?.pages.filter((page) => page.status === "unread") ?? [];
+const changed = read.filter((page) => changesOn(page) > 0);
+const quiet = read.filter((page) => changesOn(page) === 0);
+
+// "14 edits, 3 of them undone within two days."
+function editsLine({ edits = 0, undone = 0, hidden = 0 }: PageChanges): string {
+	const extra = [
+		undone ? `${undone.toLocaleString("en-US")} undone soon after` : "",
+		hidden
+			? `${hidden.toLocaleString("en-US")} partly hidden by administrators`
+			: "",
+	].filter(Boolean);
+	return `${count(edits, "edit")}${extra.length ? ` (${extra.join(", ")})` : ""}`;
+}
+
+function alsoLine(page: PageChanges): string[] {
+	const { removed = 0, notQuoted = 0, sources } = page;
+	return [
+		notQuoted ? `${count(notQuoted, "more sentence")} added or reworded` : "",
+		removed ? `${count(removed, "sentence")} taken out` : "",
+		sources?.added
+			? `${count(sources.added, "source")} added${sources.addedDomains.length ? `, from ${sources.addedDomains.join(", ")}${sources.added > sources.addedDomains.length ? " and others" : ""}` : ""}`
+			: "",
+		sources?.removed ? `${count(sources.removed, "source")} removed` : "",
+	].filter(Boolean);
+}
+
+const inSection = (section: string) =>
+	section === "Introduction" ? "the introduction" : section;
+
+// Why a rewording has no old words beside it. On a page about a living person
+// that is so for all of them, and is said once, under the quotes.
+function withheldNote(page: PageChanges, parts: { op: string }[]): string {
+	return [
+		parts.some((part) => part.op === "add") ? "" : "Some words were taken out.",
+		page.livingPerson
+			? ""
+			: "The earlier wording was up for less than a day before this week, so it isn't quoted.",
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+
+const headings = [
+	...changed.map((page) => ({
+		depth: 2,
+		slug: slug(page.title),
+		text: page.title,
+	})),
+	...(quiet.length
+		? [{ depth: 2, slug: "quiet", text: "No changes to show" }]
+		: []),
+	{ depth: 2, slug: "how-it-works", text: "How this page is made" },
+];
+---
+
+<StarlightPage
+	frontmatter={{
+		title: "This week on ten Wikipedia pages",
+		description: intro,
+		editUrl: `${SOURCE_REPOSITORY}/edit/main/apps/docs/src/pages/this-week.astro`,
+		// The quotes change daily and shouldn't outlive the page in the site's search.
+		pagefind: false,
+	}}
+	headings={headings}
+>
+	<p>{intro}</p>
+
+	{
+		data ? (
+			<p class="week-dates">
+				<strong>
+					{span(data.from, data.to)}
+				</strong>
+				<br />
+				Last refreshed {day(data.builtAt)}, {time(data.builtAt)}
+			</p>
+		) : (
+			<p>
+				This copy of the site was built without reading Wikipedia, so there's
+				nothing to show yet.
+			</p>
+		)
+	}
+
+	<div class="week" data-built-at={data?.builtAt}>
+		<p class="week-stale" hidden>
+			This page hasn't refreshed for more than three days. The quotes are
+			hidden until they can be checked against Wikipedia again.
+		</p>
+
+		{
+			changed.map((page) => (
+				<section class="week-page">
+					<h2 id={slug(page.title)}>{page.title}</h2>
+					<p class="week-meta">{editsLine(page)}</p>
+
+					<div class="week-quotes">
+						{page.reworded?.map(({ section, parts, oldWordingShown }) => (
+							<figure class="week-quote">
+								<figcaption>Reworded in {inSection(section)}</figcaption>
+								<blockquote>
+									{parts.map(({ op, text }) => {
+										if (op === "same") return text;
+										// The space before a changed word isn't part of the change.
+										const words = text.trimStart();
+										const space = text.slice(0, text.length - words.length);
+										return (
+											<>
+												{space}
+												{op === "add" ? <ins>{words}</ins> : <del>{words}</del>}
+											</>
+										);
+									})}
+								</blockquote>
+								{!oldWordingShown && withheldNote(page, parts) && (
+									<p>{withheldNote(page, parts)}</p>
+								)}
+							</figure>
+						))}
+						{page.added?.map(({ section, text }) => (
+							<figure class="week-quote">
+								<figcaption>New in {inSection(section)}</figcaption>
+								<blockquote>{text}</blockquote>
+							</figure>
+						))}
+						{page.livingPerson && !!page.reworded?.length && (
+							<p class="week-meta">
+								This page is about a living person, so only the current wording is
+								quoted.
+							</p>
+						)}
+					</div>
+
+					{alsoLine(page).length > 0 && (
+						<ul>
+							{alsoLine(page).map((line) => (
+								<li>{line}</li>
+							))}
+						</ul>
+					)}
+					<p class="week-meta">
+						<a href={page.compareUrl}>Compare the two versions on Wikipedia</a>
+						<br />
+						Text by the contributors to <a href={page.url}>{page.title}</a> (
+						<a href={page.historyUrl}>listed in its history</a>), under{" "}
+						<a href={data?.license.url}>{data?.license.name}</a>.
+					</p>
+				</section>
+			))
+		}
+	</div>
+
+	{
+		quiet.length > 0 && (
+			<>
+				<h2 id="quiet">No changes to show</h2>
+				<p>
+					These pages have no new, reworded or removed sentences this week, and
+					no new or removed source links. Any edits were undone or changed
+					something this page doesn't cover, such as a table.
+				</p>
+				<ul>
+					{quiet.map((page) => (
+						<li>
+							<a href={page.historyUrl}>{page.title}</a>: {editsLine(page)}
+						</li>
+					))}
+				</ul>
+			</>
+		)
+	}
+
+	{
+		unread.length > 0 && (
+			<p>
+				Couldn't be read at the last refresh:{" "}
+				{unread.map((page) => page.title).join("; ")}.
+			</p>
+		)
+	}
+
+	<h2 id="how-it-works">How this page is made</h2>
+	<p>
+		Once a day, Refract compares each page as it stood at the start and the end
+		of the week. The week ends a day before the refresh, so an edit that is
+		quickly undone doesn't show up.
+	</p>
+	<ul>
+		<li>New wording is quoted only if it's still on Wikipedia.</li>
+		<li>
+			Old wording is quoted only if it was up for at least a day before the week
+			began, and never on a page about a living person.
+		</li>
+		<li>Sentences that were taken out are counted, not quoted.</li>
+		<li>
+			Text that Wikipedia's administrators have hidden is left out. If they hide
+			something later, it's gone from here at the next refresh.
+		</li>
+		<li>
+			[…] marks something Refract doesn't read, such as a converted measurement.
+		</li>
+	</ul>
+	<p>
+		Lists, tables and infoboxes aren't covered. Whether a change is true or
+		important is for you to work out. These are the ten pages in{" "}
+		<a href={`${SOURCE_REPOSITORY}/blob/main/BENCHMARK.md`}>Refract's benchmark</a
+		>. To see what changed on a page you care about, start with the{" "}
+		<a href={`${BASE}quickstart/`}>quick start</a>.
+	</p>
+</StarlightPage>
+
+<script>
+	// Every quote is checked against Wikipedia at each refresh. If refreshes
+	// stop, it can't be known whether one has been taken down since.
+	const week = document.querySelector<HTMLElement>(".week[data-built-at]");
+	const builtAt = Date.parse(week?.dataset.builtAt ?? "");
+	if (week && Date.now() - builtAt > 3 * 24 * 60 * 60 * 1000) {
+		for (const quotes of week.querySelectorAll(".week-quotes")) quotes.remove();
+		week.querySelector(".week-stale")?.removeAttribute("hidden");
+	}
+</script>
