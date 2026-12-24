@@ -1,6 +1,6 @@
 ---
 id: CLI-02
-status: proposed
+status: done
 priority: medium
 dependencies: ["pull request 144"]
 packages: ["cli"]
@@ -36,6 +36,6 @@ Every new flag and command edits this file, so two pull requests that add one ar
 
 ## Done when
 
-- [ ] `--help` prints the same text for the program and for every command
-- [ ] `bun run fix` changes nothing
-- [ ] `bun run ci` passes
+- [x] `--help` prints the same text for the program and for every command
+- [x] `bun run fix` changes nothing
+- [x] `bun run ci` passes
