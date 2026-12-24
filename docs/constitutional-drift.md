@@ -42,7 +42,7 @@ attribution, recommendations) belongs downstream, per `docs/repository-boundary.
 | Primitive | Where | Relevance |
 |-----------|-------|-----------|
 | Revision history replay | `packages/ingestion` | Full ordered revision stream per page |
-| Sentence-level events | `packages/analyzers` (`revision-events.ts`) | First-seen, modified, removed, reintroduced |
+| Sentence-level events | `packages/analyzers` (`sentence-diff.ts`) | First-seen, modified, removed, reintroduced |
 | Revert detection | `packages/analyzers` | Identifies edit wars and rollbacks |
 | Talk-page references | `packages/analyzers` | Links between article edits and discussion |
 | Citation events | `packages/analyzers` | Citation added / removed / replaced |

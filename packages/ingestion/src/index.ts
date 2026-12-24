@@ -148,31 +148,33 @@ export { type DocumentFormat, documentFormatOf, normalizeDocument } from "./docu
 export { GitRevisionSource, type GitRevisionSourceOptions } from "./git-source.js";
 export {
   computeFullHistoryTelemetry,
-  type ExternalLinkUsage,
   type FullHistoryTelemetry,
-  findRevertedStates,
-  type LanguageLink,
-  type LongitudinalCoverage,
-  type LongitudinalHistoryOptions,
-  type LongitudinalHistoryResult,
-  MediaWikiApiError,
-  MediaWikiClient,
   type MonthlyVelocityBucket,
-  type ResolvedTitle,
-  type RevertedStateOptions,
-  type RevisionAtResult,
-  type RevisionMetadata,
-  retryAfterMs,
-  type SelectLongitudinalOptions,
-  type SiteInfo,
-  selectLongitudinalRevisions,
   type YearlyPressure,
   type YearlyPressureInput,
   yearlyPressure,
-} from "./mediawiki-client.js";
+} from "./history-telemetry.js";
+export {
+  type LongitudinalCoverage,
+  type LongitudinalHistoryOptions,
+  type LongitudinalHistoryResult,
+  type SelectLongitudinalOptions,
+  selectLongitudinalRevisions,
+} from "./longitudinal-selection.js";
+export { MediaWikiClient } from "./mediawiki-client.js";
+export type {
+  ExternalLinkUsage,
+  LanguageLink,
+  ResolvedTitle,
+  RevisionAtResult,
+  SiteInfo,
+} from "./mediawiki-responses.js";
+export { MediaWikiApiError, retryAfterMs } from "./mediawiki-retry.js";
 export type { ProtectionLevel, ProtectionReasonCategory } from "./protection-log.js";
 export { protectionExpiry, protectionLevel, protectionReasonCategory } from "./protection-log.js";
 export { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
+export { findRevertedStates, type RevertedStateOptions } from "./reverted-states.js";
+export type { RevisionMetadata } from "./revision-metadata.js";
 export {
   emitRunEvent,
   hasRunEventListeners,
