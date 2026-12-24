@@ -1,27 +1,14 @@
 ---
 agent: agent
-description: Scaffold a new L1 deterministic analyzer package
+description: Add a deterministic analyzer to packages/analyzers
 tools: ['search/codebase', 'read/file', 'edit/file']
 ---
-Scaffold a new deterministic analyzer package. Use `${input:name}` for the kebab-case package name.
+Add an analyzer named `${input:name}`. Read `packages/analyzers/AGENTS.md` first.
 
-## Package structure
-Copy the pattern from `packages/analyzers/`:
-```
-packages/${input:name}/
-├── package.json       # @refract-org/${input:name}, type:module, main: dist/src/index.js
-├── tsconfig.json      # composite:true, target:ES2022, module:NodeNext
-│                      # references: ["../evidence-graph"], exclude: ["src/__tests__"]
-└── src/
-    ├── index.ts        # Public barrel — export only what's needed
-    └── __tests__/
-        └── ${input:name}.test.ts   # Basic shape test + one deterministic invariant
-```
+An analyzer is a file in `packages/analyzers/src/`, not a package of its own. Follow
+"An analyzer that emits event types Refract already has" in `docs/contributor-recipes.md`,
+and "An event type" as well if it needs a new one.
 
-## Requirements
-- No model calls in the analyzer (deterministic invariant)
-- Byte-for-byte reproducible output
-- Package name must be added to root `tsconfig.json` references and root `package.json` workspaces
-- Must include at minimum one eval test on a stable Wikipedia page
+The same revisions must always give the same output, with no model, network or files.
 
-After scaffolding, run `/gate` to verify the build passes.
+Finish with `bun run fix`, then `bun run ci`.

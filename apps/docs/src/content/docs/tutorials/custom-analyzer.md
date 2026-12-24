@@ -27,18 +27,14 @@ export type EventType =
   | "redirect_detected";     // ← add here
 ```
 
-Keep the union alphabetically grouped within its category. Bump the
-`EVENT_SCHEMA_VERSION` minor version in the same file. It is `"0.5.0"` today, so
-a new event type makes it:
+Put it next to the related types. A new event type also raises the minor version
+of `EVENT_SCHEMA_VERSION` in the same file, unless the version there hasn't been
+released yet: `"0.6.0"` becomes `"0.7.0"`.
 
-```typescript
-export const EVENT_SCHEMA_VERSION = "0.6.0";
-```
-
-Build to verify the type propagates:
+Check that everything still compiles:
 
 ```bash
-cd packages/evidence-graph && bun run build
+bun run typecheck
 ```
 
 ## Step 2: Implement the analyzer
@@ -198,10 +194,9 @@ will catch it.
 
 ## Step 7: Update documentation
 
-- Add the new event type to `apps/docs/src/content/docs/schema.md`
-- Add it to `apps/docs/src/content/docs/events.md` event taxonomy
-- Add it to `EVENT_TYPE_RECORD` in `apps/ui/src/types.ts`; the viewer's build fails until you do
-- If the CLI flag changed, update `apps/docs/src/content/docs/cli.md`
+Run `bun run fix` to update the generated pages and examples. Then work through
+[the recipe for an event type](https://github.com/zz-plant/refract/blob/main/docs/contributor-recipes.md#an-event-type),
+which lists the pages, the viewer and the version tables that need the new type.
 
 ## Conventions checklist
 
