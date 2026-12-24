@@ -140,7 +140,7 @@ export function collect(
     return cache.get(file)!;
   };
 
-  // Not `declare`: Bun 1.3, which CI runs, drops a statement starting `declare(` as a TypeScript ambient declaration.
+  // Not `declare`: Bun before 1.4 drops a statement starting `declare(` as a TypeScript ambient declaration.
   const declareExport = (file: string, exported: string, local: string) => {
     for (const { doc, text } of parsed(file)) {
       const m = DECLARATION.exec(text);
