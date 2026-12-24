@@ -19,6 +19,7 @@
 - [ ] `bun run ci` passes (every check GitHub runs on this pull request)
 - [ ] New analyzers include an eval (even single sample page)
 - [ ] Architecture changes update ARCHITECTURE.md
+- [ ] A change users would notice has a file in `changelog/`
 
 ## Scope check
 
