@@ -6,10 +6,10 @@
   "description": "git log for Wikipedia. See how a page's sentences, citations, and structure changed, revision by revision.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/refract-org/refract.git"
+    "url": "git+https://github.com/zz-plant/refract.git"
   },
-  "homepage": "https://github.com/refract-org/refract#readme",
-  "bugs": "https://github.com/refract-org/refract/issues",
+  "homepage": "https://github.com/zz-plant/refract#readme",
+  "bugs": "https://github.com/zz-plant/refract/issues",
   "keywords": [
     "observation-engine",
     "knowledge-change",
