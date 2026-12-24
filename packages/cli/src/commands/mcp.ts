@@ -2,7 +2,12 @@ import { isAbsolute, join } from "node:path";
 import type { AnalyzerConfig, EvidenceEvent, InferenceBoundary } from "@refract-org/evidence-graph";
 import { buildInferencePrompt, DEFAULT_ANALYZER_CONFIG, parseInferenceResponse } from "@refract-org/evidence-graph";
 import { onRunEvent } from "@refract-org/ingestion";
-import { type StatementHistoryOptions, statementHistoryOptions, statementHistoryResponse } from "@refract-org/mcp";
+import {
+  revisionIdParam,
+  type StatementHistoryOptions,
+  statementHistoryOptions,
+  statementHistoryResponse,
+} from "@refract-org/mcp";
 import { attributionFor, attributionLines } from "../attribution.js";
 import { OpenAICompatibleProvider } from "../inference-provider.js";
 import { formatRunEvent } from "../run-observer.js";
@@ -136,8 +141,8 @@ export async function handleToolCall(
     case "analyze": {
       const page = params.page as string;
       const depth = (params.depth as string) ?? "detailed";
-      const from = params.from ? parseInt(params.from as string, 10) : undefined;
-      const to = params.to ? parseInt(params.to as string, 10) : undefined;
+      const from = revisionIdParam(name, params, "from");
+      const to = revisionIdParam(name, params, "to");
       const since = params.since as string | undefined;
 
       const mcpConfig = params.config as Record<string, unknown> | undefined;
@@ -428,7 +433,7 @@ export async function reviewTool(params: Record<string, unknown>): Promise<Recor
     stateDir,
     sample: params.sample === true,
     apiUrl: params.api as string | undefined,
-    from: params.from === undefined ? undefined : Number(params.from),
+    from: revisionIdParam("review", params, "from"),
     limit: params.limit === undefined ? undefined : Number(params.limit),
   });
   const acknowledgeable = isAcknowledgeable(report);

@@ -251,6 +251,24 @@ function formatAnalyzeSummary(events: EvidenceEvent[], report: unknown): string 
   return lines.join("\n");
 }
 
+/**
+ * The revision ID in `params[key]`, as a number, or undefined when the call leaves it out. Accepts a
+ * number or a string of digits. Anything else throws, so that a date such as "2026-10-01" isn't read
+ * as revision 2026.
+ */
+export function revisionIdParam(tool: string, params: Record<string, unknown>, key: string): number | undefined {
+  const value = params[key];
+  if (value === undefined || value === null || value === "") return undefined;
+  const id = typeof value === "string" && /^[1-9]\d*$/.test(value.trim()) ? Number(value) : value;
+  if (typeof id === "number" && Number.isSafeInteger(id) && id >= 1) return id;
+  const takesSince = TOOLS.some(({ name, inputSchema }) => name === tool && "since" in inputSchema.properties);
+  const hint =
+    typeof value === "string" && /^\d{4}-\d{2}/.test(value.trim())
+      ? ` This looks like a date.${takesSince ? " To start from a date, use since." : ""}`
+      : "";
+  throw new Error(`${tool}: ${key} must be a revision ID, such as 71593043.${hint}`);
+}
+
 /** The read options `get_statement_history` passes on: which wiki, and which revisions. */
 export interface StatementHistoryOptions {
   api?: string;
@@ -355,8 +373,8 @@ export async function handleToolCall(
     case "analyze": {
       const page = params.page as string;
       const depth = (params.depth as string) ?? "detailed";
-      const fromNum = typeof params.from === "number" ? params.from : undefined;
-      const toNum = typeof params.to === "number" ? params.to : undefined;
+      const from = revisionIdParam(name, params, "from");
+      const to = revisionIdParam(name, params, "to");
       const since = params.since as string | undefined;
 
       const mcpConfig = params.config as Record<string, unknown> | undefined;
@@ -389,8 +407,8 @@ export async function handleToolCall(
       const { events, report } = await options.analyze(page, {
         depth,
         api: apiUrl,
-        from: String(fromNum),
-        to: String(toNum),
+        from: from?.toString(),
+        to: to?.toString(),
         since,
         config,
       });

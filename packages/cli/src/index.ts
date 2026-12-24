@@ -36,6 +36,7 @@ import { runWatch } from "./commands/watch.js";
 import { INFERENCE_BOUNDARIES, OpenAICompatibleProvider } from "./inference-provider.js";
 import { plural } from "./plural.js";
 import { bold, cyan, dim, formatEvent, gray, green, heading, red, success } from "./render.js";
+import { parseRevisionId } from "./revision-option.js";
 import { progressFormatFrom, type RunObservation, startRunObservation } from "./run-observer.js";
 import { REFRACT_VERSION } from "./version.js";
 
@@ -268,8 +269,8 @@ const analyzeCmd = program
   .command("analyze [page]")
   .description("list what changed in a page's edit history")
   .option("-d, --depth <depth>", "analysis depth: brief, detailed, forensic", "detailed")
-  .option("--from <revId>", "start revision ID")
-  .option("--to <revId>", "end revision ID")
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--since <timestamp>", "read only from this time on (ISO 8601)")
   .option("-c, --cache", "cache revisions in SQLite (~/.wikihistory/refract.db); needs Bun and a source checkout")
   .option("--pages-file <path>", "analyze each page in this file (one title per line)")
@@ -291,8 +292,8 @@ analyzeCmd.action(async (page, opts) => {
     const result = await runAnalyze(
       "",
       opts.depth as string,
-      opts.from ? Number(opts.from) : undefined,
-      opts.to ? Number(opts.to) : undefined,
+      opts.from,
+      opts.to,
       opts.since as string | undefined,
       !!opts.cache,
       opts.api as string | undefined,
@@ -315,8 +316,8 @@ analyzeCmd.action(async (page, opts) => {
   const analysis = await runAnalyze(
     page,
     opts.depth as string,
-    opts.from ? Number(opts.from) : undefined,
-    opts.to ? Number(opts.to) : undefined,
+    opts.from,
+    opts.to,
     opts.since as string | undefined,
     !!opts.cache,
     opts.api as string | undefined,
@@ -395,7 +396,7 @@ const reviewCmd = program
   .description("see what changed on your pages since you last reviewed them")
   .option("--pages-file <path>", "review each page in this file (one title per line)")
   .option("--state-dir <path>", "where to keep your progress and saved reports (default ~/.refract/review)")
-  .option("--from <id>", "revision to start comparing from; this doesn't mark it reviewed", Number)
+  .option("--from <id>", "revision to start comparing from; this doesn't mark it reviewed", parseRevisionId)
   .option("--limit <n>", "new revisions to read per page per run (default 200); run again for the rest", Number)
   .option("--ack <report-id>", "mark a saved report reviewed once you've read it (works offline)")
   .option("--format <format>", "markdown or json", "markdown")
@@ -527,8 +528,8 @@ const claimCmd = program
   .description("follow a sentence or phrase through a page's revisions")
   .option("-t, --text <text>", "the sentence or phrase to look for (required)")
   .option("--limit <n>", "max revisions to fetch (default: 50, or the whole range with --from and --to)", parseInt)
-  .option("--from <revId>", "start revision ID", parseInt)
-  .option("--to <revId>", "end revision ID", parseInt)
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--pages-file <path>", "look for the text on each page in this file (one title per line)")
   .option("--batch-concurrency <n>", "max pages read at once with --pages-file (default: 3)", parseInt)
   .option("-j, --json", "print the result as JSON instead of text")
@@ -585,8 +586,8 @@ const fieldCmd = program
   .option("-p, --param <name>", "parameter to follow (required), e.g. result")
   .option("--template <name>", "read the parameter only from this template, e.g. 'Infobox military conflict'")
   .option("--limit <n>", "max revisions to fetch (default: 50, or the whole range with --from and --to)", parseInt)
-  .option("--from <revId>", "start revision ID", parseInt)
-  .option("--to <revId>", "end revision ID", parseInt)
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--pages-file <path>", "follow the field on each page in this file (one title per line)")
   .option("--batch-concurrency <n>", "max pages read at once with --pages-file (default: 3)", parseInt)
   .option("-j, --json", "print the result as JSON instead of text");
@@ -693,8 +694,8 @@ snapshotCmd.action(async (page, opts) => {
 const driftCmd = program
   .command("drift <page>")
   .description("show signs that a page's rules or editing are shifting (constitutional drift)")
-  .option("--from-revision <revId>", "start revision ID", parseInt)
-  .option("--to-revision <revId>", "end revision ID", parseInt)
+  .option("--from-revision <revId>", "start revision ID", parseRevisionId)
+  .option("--to-revision <revId>", "end revision ID", parseRevisionId)
   .option("--revision-limit <n>", "max revisions to fetch (default: 500)", parseInt)
   .option("-f, --format <format>", "output format: ndjson, json, markdown", "ndjson");
 withGlobal(driftCmd);
@@ -718,8 +719,8 @@ const exportCmd = program
   .option("--manifest", "print a replay manifest that lists every hash")
   .option("--proof", "print a bundle with Merkle proofs that refract verify can check")
   .option("--sign-key <path>", "sign the --proof bundle's manifest hash with this Ed25519 private key (PEM)")
-  .option("--from <revId>", "start revision ID", parseInt)
-  .option("--to <revId>", "end revision ID", parseInt)
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--since <timestamp>", "read only from this time on (ISO 8601)")
   .option("--flatten", "flatten nested fields into flat columns (for csv format)")
   .option("--pages-file <path>", "export each page in this file (one title per line) as NDJSON with pageTitle added")
@@ -887,8 +888,8 @@ const exploreCmd = program
   .description("open a page's history in your browser, with a timeline, event table and diffs")
   .option("-p, --port <n>", "server port (default: 8899)", parseInt)
   .option("--no-open", "don't open browser automatically")
-  .option("--from <revId>", "start revision ID", Number)
-  .option("--to <revId>", "end revision ID", Number)
+  .option("--from <revId>", "start revision ID", parseRevisionId)
+  .option("--to <revId>", "end revision ID", parseRevisionId)
   .option("--since <timestamp>", "start timestamp")
   .option("--depth <depth>", "brief, detailed, forensic", "detailed")
   .option("-c, --cache", "reuse cached revisions when --from and --to are both given; needs Bun and a source checkout");
