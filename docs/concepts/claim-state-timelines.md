@@ -60,7 +60,7 @@ consumers can store. Their presence does not guarantee continuous semantic
 identity through arbitrary rewrites, moves, merges, or splits.
 
 Implementation: [identity derivation](../../packages/evidence-graph/src/hash-identity.ts),
-[sentence matching](../../packages/analyzers/src/revision-events.ts),
+[sentence matching](../../packages/analyzers/src/sentence-diff.ts),
 [observation reports](../../packages/cli/src/commands/analyze.ts), and
 [claim matching](../../packages/analyzers/src/claim-history.ts).
 

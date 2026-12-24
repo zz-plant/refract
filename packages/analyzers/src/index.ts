@@ -131,6 +131,8 @@ export {
 } from "./constitutional-drift.js";
 export type { EditClusterOptions } from "./edit-cluster-detector.js";
 export { detectEditClusters } from "./edit-cluster-detector.js";
+export { detectEditorialSignals } from "./editorial-signals.js";
+export { annotateActorCohorts, annotateEvents, buildActorSessionPseudonyms } from "./event-annotations.js";
 export type { HeuristicKind, HeuristicOptions, UserMetadata } from "./heuristic-classifier.js";
 export { classifyHeuristic } from "./heuristic-classifier.js";
 export type { RevisionHidingOptions, VisibilityLogRecord } from "./hidden-revisions.js";
@@ -174,25 +176,13 @@ export type { ProtectionChange, ProtectionLogRecord, ProtectionTracker } from ".
 export { protectionTracker } from "./protection-tracker.js";
 export { findIdentityReverts, revertDetector } from "./revert-detector.js";
 export type {
-  ParsedContent,
   RevisionEventDepth,
   RevisionEventOptions,
   RevisionEventStepper,
   RevisionStreamCheckpoint,
   RevisionStreamOptions,
 } from "./revision-events.js";
-export {
-  annotateActorCohorts,
-  annotateEvents,
-  buildActorSessionPseudonyms,
-  buildRevisionEvents,
-  computeStructuralDiffs,
-  createRevisionEventStepper,
-  detectEditorialSignals,
-  parseContent,
-  streamRevisionEvents,
-  wordOverlapRatio,
-} from "./revision-events.js";
+export { buildRevisionEvents, createRevisionEventStepper, streamRevisionEvents } from "./revision-events.js";
 export type { SectionEvent, SectionLineage } from "./section-differ.js";
 export { buildSectionLineage, sectionDiffer } from "./section-differ.js";
 export type { SemanticEnrichmentResult } from "./semantic-enrichment.js";
@@ -207,6 +197,7 @@ export {
   extractKeyTerms,
   extractQuantitativeFindings,
 } from "./semantic-enrichment.js";
+export { wordOverlapRatio } from "./sentence-diff.js";
 export type { EditStretch, SlotChange, SlotEdit, SlotRead, SlotRevision } from "./slot-edits.js";
 export { editStretches, slotEdits, undoneSlotChanges } from "./slot-edits.js";
 export type {
@@ -217,6 +208,7 @@ export type {
   SnapshotScope,
 } from "./snapshot-at.js";
 export { snapshotAt } from "./snapshot-at.js";
+export { computeStructuralDiffs, type ParsedContent, parseContent } from "./structural-diffs.js";
 export type { ExtractedTable, TableChange } from "./table-differ.js";
 export { diffTables, extractTables } from "./table-differ.js";
 export type { TalkActivityOptions, TalkActivityResult } from "./talk-activity-detector.js";
