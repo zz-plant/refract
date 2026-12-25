@@ -1,20 +1,20 @@
 ---
 title: "Quick start"
-description: "Compare two revisions of a Wikipedia page, look through what changed, and save the results for your own tools. This walkthrough uses CLI version 0.14.0."
+description: "Compare two revisions of a Wikipedia page, look through what changed, and save the results for your own tools. This walkthrough uses CLI version 0.14.1."
 ---
 
-Compare two revisions of a Wikipedia page, look through what changed, and save the results for your own tools. This walkthrough uses CLI version 0.14.0.
+Compare two revisions of a Wikipedia page, look through what changed, and save the results for your own tools. This walkthrough uses CLI version 0.14.1.
 
 ## Install
 
 You'll need Node.js 20+ and npm:
 
 ```bash
-npm install -g @refract-org/cli@0.14.0
+npm install -g @refract-org/cli@0.14.1
 refract --version
 ```
 
-You'll also need an internet connection to fetch pages from Wikipedia. If you'd rather not install anything globally, `npx @refract-org/cli@0.14.0` runs the same commands and downloads the package when it needs to. See [installation](install.md) for other options.
+You'll also need an internet connection to fetch pages from Wikipedia. If you'd rather not install anything globally, `npx @refract-org/cli@0.14.1` runs the same commands and downloads the package when it needs to. See [installation](install.md) for other options.
 
 ## Compare two revisions
 

@@ -71,12 +71,13 @@ const CERTAINTY_PATTERNS = {
   ],
 };
 
+// "(?<!\d)" starts a pattern only at the front of a number. Without it, a long run of digits is read again from each digit.
 const QUANTITATIVE_PATTERNS: Array<{ name: string; regex: RegExp; extract: (m: RegExpMatchArray) => string }> = [
   { name: "pvalue", regex: /[pP]\s*[<>=]\s*0?\.\d+/g, extract: (m) => m[0] },
   { name: "hazardRatio", regex: /HR\s*[=:]\s*\d+\.\d+/gi, extract: (m) => m[0] },
   { name: "nvalue", regex: /[nN]\s*=\s*\d[\d,]*/g, extract: (m) => m[0] },
-  { name: "confidenceInterval", regex: /(\d+\.\d+)[–-](\d+\.\d+)/g, extract: (m) => m[0] },
-  { name: "percentage", regex: /\d+(?:\.\d+)?%/g, extract: (m) => m[0] },
+  { name: "confidenceInterval", regex: /(?<!\d)(\d+\.\d+)[–-](\d+\.\d+)/g, extract: (m) => m[0] },
+  { name: "percentage", regex: /(?<!\d)\d+(?:\.\d+)?%/g, extract: (m) => m[0] },
   {
     name: "count",
     regex: /\b\d{2,}\b\s*(patients|subjects|participants|events|deaths|hospitalizations)/gi,

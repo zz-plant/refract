@@ -34,7 +34,7 @@ These are excerpts, with some of the edits in between left out. [Open the full s
 To see that sentence in all 43 revisions, run this (you'll need Node.js 20+ and an internet connection):
 
 ```bash
-npx @refract-org/cli@0.14.0 claim "Pluto" --text "ninth and smallest" --from 71593043 --to 71601937
+npx @refract-org/cli@0.14.1 claim "Pluto" --text "ninth and smallest" --from 71593043 --to 71601937
 ```
 
 ## What you get

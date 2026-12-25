@@ -6,7 +6,7 @@ Use [Refract](https://github.com/zz-plant/refract) from Python. This package run
 
 ```bash
 pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
-npm install -g @refract-org/cli@0.14.0
+npm install -g @refract-org/cli@0.14.1
 ```
 
 Python 3.10+ and Node.js 20+ are required. The adapter looks for `refract` on PATH, then falls back to `npx @refract-org/cli`, which may download the CLI. Install the CLI explicitly when you need a controlled version. Fetching source histories requires network access.

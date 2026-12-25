@@ -9,6 +9,8 @@
  * or pings is dropped rather than changed, so what is quoted is the closer's own words. Nothing here judges a close.
  */
 
+import { linkSpans, readLinks, replaceLinks } from "./wikitext-parser.js";
+
 /** The closing box at the top of a section. */
 export interface ClosingBox {
   /** The closing statement, signature included; empty when the box carries none. */
@@ -76,8 +78,11 @@ function quotesAndTagsOut(s: string): string {
   return out;
 }
 
+/** Each link as its label, or as its page name when it has none. */
+const linkLabels = (s: string) => readLinks(s, (start, pipe, close) => (pipe >= 0 && pipe < close ? pipe + 1 : start));
+
 const headingKey = (s: string) =>
-  quotesAndTagsOut(fold(s).replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1"))
+  quotesAndTagsOut(linkLabels(fold(s)))
     .replace(/[_\s]+/g, " ")
     .trim()
     .toLowerCase();
@@ -179,23 +184,24 @@ function signatureNames(text: string): Set<string> {
 // --- The closing box -------------------------------------------------------------------------------
 
 /** Templates closers put at the top of a closed discussion. */
-const CLOSE_NAMES =
-  /^(?:closed[ _]rfc[ _]top|rfc[ _]top|archive[ _]top|atop|discussion[ _]top|dtop|closed[ _]top|close[ _]top|consensus[ _]top|ctop)$/i;
+const CLOSE_OPENER =
+  /\{\{\s*(?:closed[ _]rfc[ _]top|rfc[ _]top|archive[ _]top|atop|discussion[ _]top|dtop|closed[ _]top|close[ _]top|consensus[ _]top|ctop)\s*(?=\||\}\})/iy;
 
-/** The template starting at `i` ("{{"), as its whole text and the index after it; null when its braces never close. */
-function templateAt(text: string, i: number): { body: string; end: number } | null {
-  let depth = 0;
-  for (let j = i; j < text.length - 1; j++) {
+/** Where each template that closes ends, by where its "{{" starts; the end is exclusive. One pass, braces paired. */
+function templateEnds(text: string): Map<number, number> {
+  const ends = new Map<number, number>();
+  const open: number[] = [];
+  for (let j = 0; j < text.length - 1; j++) {
     if (text[j] === "{" && text[j + 1] === "{") {
-      depth++;
+      open.push(j);
       j++;
     } else if (text[j] === "}" && text[j + 1] === "}") {
-      depth--;
+      const start = open.pop();
+      if (start !== undefined) ends.set(start, j + 2);
       j++;
-      if (depth === 0) return { body: text.slice(i + 2, j - 1), end: j + 1 };
     }
   }
-  return null;
+  return ends;
 }
 
 /** A template's parameters split at its own pipes, not those inside nested templates or links. */
@@ -220,6 +226,18 @@ function params(body: string): string[] {
   }
   out.push(cur);
   return out;
+}
+
+/**
+ * Whether a parameter is written "name=value", read as `/^\s*[\w ]+\s*=/` reads it, without the backtracking that
+ * pattern does on a long run of spaces. A name of nothing but spaces counts, as it did there.
+ */
+function isNamedParam(param: string): boolean {
+  const equals = param.indexOf("=");
+  if (equals < 0) return false;
+  const key = param.slice(0, equals);
+  const name = key.trim();
+  return name ? /^[\w ]+$/.test(name) : key.includes(" ");
 }
 
 /** Where each closed HTML comment starts and ends, end exclusive: a template inside one is hidden. */
@@ -270,21 +288,24 @@ const MONTHS = [
  */
 export function closingBox(section: string): ClosingBox | null {
   const hidden = commentSpans(section);
+  const ends = templateEnds(section);
+  let c = 0;
   for (let i = section.indexOf("{{"); i >= 0; i = section.indexOf("{{", i + 2)) {
-    const comment = hidden.find(([from, to]) => i >= from && i < to);
-    if (comment) {
-      i = comment[1] - 2;
+    while (c < hidden.length && hidden[c][1] <= i) c++;
+    if (c < hidden.length && hidden[c][0] <= i) {
+      i = hidden[c][1] - 2;
       continue;
     }
-    const t = templateAt(section, i);
-    if (!t) return null;
-    const [name, ...rest] = params(t.body);
-    if (!CLOSE_NAMES.test(name.trim())) continue;
+    const end = ends.get(i);
+    if (end === undefined) return null;
+    CLOSE_OPENER.lastIndex = i;
+    if (!CLOSE_OPENER.test(section)) continue;
     if (STAMP.test(uncommented(section.slice(0, i)))) return null;
+    const rest = params(section.slice(i + 2, end - 2)).slice(1);
     const named = rest.find((p) => /^\s*(?:result|1)\s*=/i.test(p));
-    const unnamed = rest.find((p) => !/^\s*[\w ]+\s*=/.test(p));
+    const unnamed = rest.find((p) => !isNamedParam(p));
     const statement = (named ? named.replace(/^\s*(?:result|1)\s*=/i, "") : (unnamed ?? "")).trim();
-    return { statement, end: t.end };
+    return { statement, end };
   }
   return null;
 }
@@ -311,7 +332,7 @@ export function openingQuestion(section: string, box: ClosingBox | null): string
 
 // --- The excerpt -----------------------------------------------------------------------------------
 
-const USER_LINK = /\[\[\s*(?:user(?:[ _]talk)?|special:contrib(?:ution)?s|u|ut)\s*[:/][^\]]*\]\]/gi;
+const USER_LINK_OPENER = /\[\[\s*(?:user(?:[ _]talk)?|special:contrib(?:ution)?s|u|ut)\s*[:/]/gi;
 
 /** What may sit between the links of one signature: spaces, brackets and separators, as in "A (talk · contribs)". */
 const SIGNATURE_GLUE = /^[\s()[\]|·•/–—-]*$/;
@@ -326,36 +347,109 @@ export function withoutSignature(statement: string): string {
   const last = [...statement.matchAll(TIMESTAMP)].at(-1);
   if (last?.index === undefined) return statement;
   const upTo = last.index;
-  const links = [...statement.slice(0, upTo).matchAll(USER_LINK)];
+  const links = [...linkSpans(statement.slice(0, upTo), USER_LINK_OPENER)];
   let k = links.length - 1;
-  if (k < 0 || upTo - (links[k].index ?? 0) >= 400) return statement.slice(0, upTo);
+  if (k < 0 || upTo - links[k][0] >= 400) return statement.slice(0, upTo);
   while (k > 0) {
-    const prev = links[k - 1];
-    const gap = statement.slice((prev.index ?? 0) + prev[0].length, links[k].index);
-    if (!SIGNATURE_GLUE.test(gap) || upTo - (prev.index ?? 0) >= 400) break;
+    const [start, end] = links[k - 1];
+    if (!SIGNATURE_GLUE.test(statement.slice(end, links[k][0])) || upTo - start >= 400) break;
     k--;
   }
-  return statement.slice(0, links[k].index);
+  return statement.slice(0, links[k][0]);
+}
+
+/** References taken out, as `/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/gi` would, in one pass. */
+function referencesOut(text: string): string {
+  const closing = /<\/ref>/gi;
+  let out = "";
+  let at = 0;
+  let gt = -2;
+  let end = -2;
+  for (const { index: open } of text.matchAll(/<ref/gi)) {
+    if (open < at) continue;
+    const start = open + 4;
+    if (gt !== -1 && gt < start) gt = text.indexOf(">", start);
+    if (gt > start && text[gt - 1] === "/") {
+      out += text.slice(at, open);
+      at = gt + 1;
+      continue;
+    }
+    if (end !== -1 && end < start + 6) {
+      closing.lastIndex = start;
+      end = closing.test(text) ? closing.lastIndex : -1;
+    }
+    if (end < 0) continue;
+    out += text.slice(at, open);
+    at = end;
+  }
+  return out + text.slice(at);
+}
+
+/**
+ * External links as their words, "[https://… label]" as "label" and a bare "[https://…]" as nothing, read as
+ * `/\[https?:\/\/\S+\s+([^\]]+)\]/g` and then `/\[https?:\/\/\S+\]/g` read them, without the backtracking those do on many
+ * openings before a long run of spaces. The first pass takes an address to the next space, brackets included.
+ */
+function externalLinksOut(text: string): string {
+  const lastClose = text.lastIndexOf("]");
+  const labelled = replaceAddresses(text, (_, addressEnd) => {
+    let label = addressEnd;
+    while (label < text.length && /\s/.test(text[label])) label++;
+    if (label === addressEnd || label > lastClose) return null;
+    const close = text.indexOf("]", label);
+    // With nothing but spaces before the "]", the last of two or more is the label.
+    if (close === label) label--;
+    return label > addressEnd ? { words: text.slice(label, close), end: close + 1 } : null;
+  });
+  return replaceAddresses(labelled, (addressStart, addressEnd) => {
+    const close = labelled.slice(addressStart, addressEnd).lastIndexOf("]");
+    return close > 0 ? { words: "", end: addressStart + close + 1 } : null;
+  });
+}
+
+/**
+ * Replace what begins at each "[http://" or "[https://" by what `read` makes of it; null leaves it. `read` gets where
+ * the address starts after the "//" and where its run of non-spaces ends. Every opening in a run `read` turned down
+ * would be turned down too, so the search goes on after the run.
+ */
+function replaceAddresses(
+  text: string,
+  read: (addressStart: number, addressEnd: number) => { words: string; end: number } | null,
+): string {
+  const opening = /\[https?:\/\//g;
+  let out = "";
+  let at = 0;
+  for (let m = opening.exec(text); m; m = opening.exec(text)) {
+    const start = opening.lastIndex;
+    let end = start;
+    while (end < text.length && !/\s/.test(text[end])) end++;
+    const link = end > start ? read(start, end) : null;
+    if (link) {
+      out += text.slice(at, m.index) + link.words;
+      at = link.end;
+    }
+    opening.lastIndex = link ? link.end : end;
+  }
+  return out + text.slice(at);
 }
 
 /** Markup taken out, inline quotes kept as their words, bold marked ⟦…⟧ so the decision can be found. */
 function plain(text: string): string {
-  let s = uncommented(text).replace(/<ref[^>]*\/>|<ref[\s\S]*?<\/ref>/gi, "");
+  let s = referencesOut(uncommented(text));
   // Inline quotes keep their words; every other template goes, innermost first.
   for (let k = 0; k < 4; k++)
     s = s
       .replace(/\{\{\s*(?:tq|tqq|tqi|xt|green|q)\s*\|\s*(?:1\s*=\s*)?([^{}|]*)(?:\|[^{}]*)?\}\}/gi, "$1")
       .replace(/\{\{[^{}]*\}\}/g, " ");
-  return s
-    .replace(USER_LINK, "⟨u⟩")
+  s = replaceLinks(s, USER_LINK_OPENER, "⟨u⟩")
     .replace(TIMESTAMP, "")
     .replace(/'''''(.+?)'''''/g, "⟦$1⟧")
     .replace(/'''(.+?)'''/g, "⟦$1⟧")
-    .replace(/''/g, "")
-    .replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1")
-    .replace(/\[https?:\/\/\S+\s+([^\]]+)\]/g, "$1")
-    .replace(/\[https?:\/\/\S+\]/g, "")
-    .replace(/<\/?[a-z][^>]*>/gi, " ")
+    .replace(/''/g, "");
+  s = externalLinksOut(linkLabels(s));
+  // A tag needs a ">", so what follows the last one holds none.
+  const tagged = s.lastIndexOf(">") + 1;
+  return (s.slice(0, tagged).replace(/<\/?[a-z][^>]*>/gi, " ") + s.slice(tagged))
     .replace(/^[:*#;]+\s*/gm, "")
     .replace(/(?<![ \t])[ \t]*(?:--|—|–)\s*$/gm, "")
     .replace(/\s+/g, " ")

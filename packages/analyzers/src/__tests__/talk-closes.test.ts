@@ -66,6 +66,51 @@ describe("closingBox", () => {
 
   it("a box whose braces never close is none", () => {
     expect(closingBox("{{atop|unfinished")).toBeNull();
+    expect(closingBox("{{open {{atop|Keep.}}")).toBeNull();
+  });
+
+  it("tells a named parameter from the statement, whatever spaces are around the name", () => {
+    expect(closingBox("{{atop|status = done|Keep it.}}")?.statement).toBe("Keep it.");
+    expect(closingBox("{{atop|\n\t my note 2 \n= x|Keep it.}}")?.statement).toBe("Keep it.");
+    expect(closingBox("{{atop| = x|Keep it.}}")?.statement).toBe("Keep it.");
+    // No name before the "=", or one with other characters in it: a statement that holds an "=".
+    expect(closingBox("{{atop|=x|Keep it.}}")?.statement).toBe("=x");
+    expect(closingBox("{{atop|a\nb=x|Keep it.}}")?.statement).toBe("a\nb=x");
+    expect(closingBox("{{atop|Keep: 2+2=4|other}}")?.statement).toBe("Keep: 2+2=4");
+  });
+
+  it("reads the box's name with nested templates and spaces around it", () => {
+    expect(closingBox("{{a|{{b}}}}{{ Archive_top\n|{{tq|Yes}} to all}}")?.statement).toBe("{{tq|Yes}} to all");
+    expect(closingBox("{{atop}}\nchat")).toEqual({ statement: "", end: 8 });
+    expect(closingBox("{{atop2|Keep.}}")).toBeNull();
+  });
+});
+
+describe("text written to be slow", () => {
+  // Each took five seconds or more with a pattern that could read the same characters in many ways, and takes a
+  // millisecond or so now. The limit sits far from both, so a slow machine doesn't fail it.
+  const quick = (run: () => void) => {
+    const start = performance.now();
+    run();
+    expect(performance.now() - start).toBeLessThan(1500);
+  };
+
+  it("closingBox reads a parameter with a long run of spaces", () => {
+    const section = `{{atop|${" ".repeat(4000)}!}}\nShould it change? [[User:A1|A1]] 10:00, 1 May 2020 (UTC)`;
+    quick(() => expect(closingBox(section)?.statement).toBe("!"));
+  });
+
+  it("closingBox reads templates nested thousands deep", () => {
+    const depth = 20_000;
+    quick(() => expect(closingBox(`${"{{".repeat(depth)}${"}}".repeat(depth)}`)).toBeNull());
+  });
+
+  it("closingExcerpt reads links and references that never close", () => {
+    const tail = " and the rest. Consensus to keep it.";
+    quick(() => {
+      closingExcerpt(`${"[http://a:".repeat(3000)}${"\t".repeat(3000)}${tail}`);
+      for (const opener of ["[[|", "<ref", "<a", "[[User:"]) closingExcerpt(opener.repeat(60_000) + tail);
+    });
   });
 });
 
@@ -123,6 +168,15 @@ describe("closingExcerpt", () => {
   it("keeps an inline quote's words and drops other templates and references", () => {
     const s = "Consensus for {{tq|the second wording}}.{{efn|a note}}<ref>a source</ref>";
     expect(closingExcerpt(s, { avoid })?.text).toBe("Consensus for the second wording.");
+  });
+
+  it("reads links as their words", () => {
+    const quote = (s: string) => closingExcerpt(s)?.text;
+    expect(quote("Keep [[Lead section|the lead]] as [[it]] is.")).toBe("Keep the lead as it is.");
+    expect(quote("Per [https://a.example/x the 2020 source] it stays [https://b.example] here.")).toBe(
+      "Per the 2020 source it stays here.",
+    );
+    expect(quote("Keep it <ref name=a/>as<ref>A source.</ref> it is, <b>today</b>.")).toBe("Keep it as it is, today .");
   });
 
   it("caps the excerpt's length", () => {
