@@ -333,7 +333,8 @@ const CATEGORY_NAMESPACE_NAMES: readonly string[] = [
   "カテゴリ", // Japanese
 ];
 
-const CATEGORY_TAG = new RegExp(`\\[\\[\\s*(?:${CATEGORY_NAMESPACE_NAMES.join("|")})\\s*:[^\\]]*\\]\\]`, "giu");
+const CATEGORY_TAG_OPENER = new RegExp(`\\[\\[\\s*(?:${CATEGORY_NAMESPACE_NAMES.join("|")})\\s*:`, "giu");
+const INTERLANGUAGE_OPENER = /\[\[[a-z][a-z0-9_-]*:/g;
 
 /**
  * The names a wiki gives its file namespace, as CATEGORY_NAMESPACE_NAMES does
@@ -597,14 +598,130 @@ function normalizeForSearch(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ");
 }
 
+const REF_OPENER = /<ref\b/gi;
+const REF_CLOSER = /<\/ref\s*>/gi;
+
+/** Remove each `<ref …/>`, as `/<ref\b[^>]*\/\s*>/gi` does, reading the text once however many never close. */
+function removeEmptyRefs(text: string): string {
+  let out = "";
+  let at = 0;
+  let gt = -1;
+  let empty = false;
+  for (const { index: open } of text.matchAll(REF_OPENER)) {
+    if (open < at) continue;
+    const start = open + 4;
+    if (gt < start) {
+      gt = text.indexOf(">", start);
+      if (gt < 0) break;
+      let last = gt - 1;
+      while (last >= start && /\s/.test(text[last])) last--;
+      empty = last >= start && text[last] === "/";
+    }
+    if (!empty) continue;
+    out += text.slice(at, open);
+    at = gt + 1;
+  }
+  return out + text.slice(at);
+}
+
+/** Remove each `<ref …>…</ref>`, as `/<ref\b[^>]*>[\s\S]*?<\/ref\s*>/gi` does, stopping where no closing tag is left. */
+function removeRefsWithText(text: string): string {
+  let out = "";
+  let at = 0;
+  for (const { index: open } of text.matchAll(REF_OPENER)) {
+    if (open < at) continue;
+    const gt = text.indexOf(">", open + 4);
+    if (gt < 0) break;
+    REF_CLOSER.lastIndex = gt + 1;
+    if (!REF_CLOSER.test(text)) break;
+    out += text.slice(at, open);
+    at = REF_CLOSER.lastIndex;
+  }
+  return out + text.slice(at);
+}
+
+/**
+ * Where each link that begins with `opener` starts and ends, end exclusive. `opener` has the "g" flag and matches no
+ * "]": the link runs to the first "]", which has to be the start of "]]". A pattern for the whole link would search
+ * the rest of the text again from every opener that never closes; here each search picks up where the last one ended.
+ */
+export function* linkSpans(text: string, opener: RegExp): Generator<[number, number]> {
+  let at = 0;
+  let close = -1;
+  for (const match of text.matchAll(opener)) {
+    if (match.index < at) continue;
+    const start = match.index + match[0].length;
+    if (close < start) close = text.indexOf("]", start);
+    if (close < 0) return;
+    if (text[close + 1] !== "]") continue;
+    at = close + 2;
+    yield [match.index, at];
+  }
+}
+
+/** The text with each link that begins with `opener` replaced, by nothing unless `replacement` is given. */
+export function replaceLinks(text: string, opener: RegExp, replacement = ""): string {
+  let out = "";
+  let at = 0;
+  for (const [open, end] of linkSpans(text, opener)) {
+    out += text.slice(at, open) + replacement;
+    at = end;
+  }
+  return out + text.slice(at);
+}
+
+/**
+ * Each link as the words a reader sees: "[[page]]" as "page", then "[[page|label]]" as "label". Two passes, because
+ * a link around another ends at the first "]]", and reading the plain ones first keeps what is left of the outer one
+ * a link. As in linkSpans, the positions are carried from one opener to the next, so unclosed links and long runs
+ * of "|" take linear time.
+ */
+function linksToLabels(text: string): string {
+  return readLinks(
+    readLinks(text, (start, pipe, close) => (close > start && (pipe < 0 || pipe > close) ? start : -1)),
+    // A page name and a label are at least a character each, and either can be a "|".
+    (_, pipe, close) => (pipe >= 0 && pipe < close - 1 ? pipe + 1 : -1),
+    1,
+  );
+}
+
+/**
+ * Replace each "[[…]]" that holds no "]" by its text from where `labelStart` says the label begins; -1 leaves the
+ * link as it is. `labelStart` gets where the link's text starts, the first "|" at least `skip` characters into it
+ * (-1 when the page has none) and where its text ends.
+ */
+export function readLinks(
+  text: string,
+  labelStart: (start: number, pipe: number, close: number) => number,
+  skip = 0,
+): string {
+  let out = "";
+  let at = 0;
+  let close = -1;
+  let pipe = -2;
+  for (let open = text.indexOf("[["); open >= 0; open = text.indexOf("[[", open + 1)) {
+    const start = open + 2;
+    if (close < start) close = text.indexOf("]", start);
+    if (close < 0) break;
+    if (text[close + 1] !== "]") continue;
+    if (pipe !== -1 && pipe < start + skip) pipe = text.indexOf("|", start + skip);
+    const label = labelStart(start, pipe, close);
+    if (label < 0) continue;
+    out += text.slice(at, open) + text.slice(label, close);
+    at = close + 2;
+    open = close + 1;
+  }
+  return out + text.slice(at);
+}
+
 function stripMarkup(wikitext: string): string {
   let text = wikitext;
   if (text.includes("<!--")) {
     text = removeComments(text, "");
   }
   if (text.includes("<")) {
-    text = text.replace(/<ref\b[^>]*\/\s*>/gi, "");
-    text = text.replace(/<ref\b[^>]*>[\s\S]*?<\/ref\s*>/gi, "");
+    text = removeEmptyRefs(text);
+    text = removeRefsWithText(text);
     text = removeHtmlTags(text);
   }
   if (text.includes("{{")) {
@@ -628,14 +745,13 @@ function stripMarkup(wikitext: string): string {
   if (text.includes("[[")) {
     // A category tag is page metadata, not prose. Left in, its name joined the next
     // sentence. A visible link to a category, [[:Category:X]], has its own syntax.
-    text = text.replace(CATEGORY_TAG, "");
+    text = replaceLinks(text, CATEGORY_TAG_OPENER);
     // An interlanguage link points at another edition of the wiki; its label is a
     // language code, not prose. Left in, "de:Pluto (Zwergplanet)" landed in sentence
     // events. A visible interlanguage link, [[:de:Pluto]], keeps its leading colon and
     // stays; namespaces such as [[Wikipedia:Notability]] are capitalised, not codes.
-    text = text.replace(/\[\[[a-z][a-z0-9_-]*:[^\]]*\]\]/g, "");
-    text = text.replace(/\[\[([^\]|]+?)\]\]/g, "$1");
-    text = text.replace(/\[\[[^\]]+?\|([^\]]+?)\]\]/g, "$1");
+    text = replaceLinks(text, INTERLANGUAGE_OPENER);
+    text = linksToLabels(text);
   }
   return decodeEntities(text);
 }

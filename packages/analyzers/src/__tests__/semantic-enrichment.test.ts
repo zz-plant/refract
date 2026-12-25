@@ -4,6 +4,7 @@ import {
   buildSemanticEnrichmentProvenance,
   computeSourceSnapshotHash,
   enrichEvidenceEvent,
+  extractQuantitativeFindings,
 } from "../semantic-enrichment.js";
 
 function makeEvent(overrides?: Partial<EvidenceEvent>): EvidenceEvent {
@@ -124,5 +125,25 @@ describe("enrichEvidenceEvent", () => {
     expect(result.directionSignal).toBe("strengthening");
     expect(result.keyTerms).toContain("الدراسات");
     expect(result.keyTerms).toContain("الأكاديمية");
+  });
+});
+
+describe("extractQuantitativeFindings", () => {
+  const found = (text: string) => extractQuantitativeFindings(text).map((f) => `${f.type} ${f.value}`);
+
+  it("reads whole numbers in intervals and percentages", () => {
+    expect(found("95% CI 0.61–0.89, up 12.5%")).toEqual([
+      "confidenceInterval 0.61–0.89",
+      "percentage 95%",
+      "percentage 12.5%",
+    ]);
+    // With three parts, the percentage is what the last two make.
+    expect(found("1.22.3%")).toEqual(["percentage 22.3%"]);
+  });
+
+  it("reads a very long number in linear time", () => {
+    const start = performance.now();
+    expect(found("7".repeat(100_000))).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(1500);
   });
 });

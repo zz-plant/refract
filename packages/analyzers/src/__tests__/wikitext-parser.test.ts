@@ -97,6 +97,44 @@ describe("embedded files", () => {
   });
 });
 
+describe("links and references in prose", () => {
+  // The patterns stripMarkup read links with before it paired them by hand, one after another.
+  const byPattern = (text: string) =>
+    text
+      .replace(/\[\[[a-z][a-z0-9_-]*:[^\]]*\]\]/g, "")
+      .replace(/\[\[([^\]|]+?)\]\]/g, "$1")
+      .replace(/\[\[[^\]]+?\|([^\]]+?)\]\]/g, "$1");
+
+  it("reads every short run of brackets and bars as the patterns did", () => {
+    const pieces = ["[[", "]]", "[", "]", "|", "a", "b:"];
+    for (let n = 0; n < pieces.length ** 6; n++) {
+      let text = "x";
+      for (let k = n; k > 0; k = Math.floor(k / pieces.length)) text += pieces[k % pieces.length];
+      text += "x";
+      const read = stripWikitext(text);
+      if (read !== byPattern(text)) expect([text, read]).toEqual([text, byPattern(text)]);
+    }
+  });
+
+  it("removes references, empty or with text, and leaves one that never closes", () => {
+    expect(stripWikitext('A<ref name="a" />b<ref>c</ref>d<REF name=e>f</Ref >g.')).toBe("Abdg.");
+    expect(stripWikitext("A<ref>b.")).toBe("Ab.");
+    expect(stripWikitext("A <references/> b.")).toBe("A  b.");
+  });
+
+  it("reads links and references that never close in linear time", () => {
+    // The first took 15 seconds at 2,000 repeats and eight times that at each doubling.
+    const inputs = [
+      `${"[[|".repeat(2000)}${"||".repeat(2000)}`,
+      "[[a|b".repeat(4000),
+      ...["<ref", "<ref>", "<ref<0", "[[a:", "[[Category:"].map((opener) => opener.repeat(60_000)),
+    ];
+    const start = performance.now();
+    for (const input of inputs) stripWikitext(input);
+    expect(performance.now() - start).toBeLessThan(1500);
+  });
+});
+
 describe("French Wikipedia's apostrophe template", () => {
   it("reads {{'}} as an apostrophe", () => {
     expect(stripWikitext("L{{'}}'''anarchisme''' est une idéologie.")).toBe("L'anarchisme est une idéologie.");
