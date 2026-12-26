@@ -1,14 +1,7 @@
 import type { AnalyzerConfig } from "@refract-org/evidence-graph";
 
 export type HeuristicKind =
-  | "revert"
-  | "vandalism"
-  | "major_addition"
-  | "major_removal"
-  | "sourcing"
-  | "cosmetic"
-  | "minor"
-  | "unknown";
+  "revert" | "vandalism" | "major_addition" | "major_removal" | "sourcing" | "cosmetic" | "minor" | "unknown";
 
 export type HeuristicOptions = AnalyzerConfig["heuristic"];
 

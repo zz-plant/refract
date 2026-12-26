@@ -95,8 +95,4 @@ export interface DriftWindow {
 
 /** Union of all drift observation record types. */
 export type DriftRecord =
-  | ConstitutionalDriftWindow
-  | MinorityEvidenceTrace
-  | RuleChangeEvent
-  | ObjectionTrace
-  | DriftWindow;
+  ConstitutionalDriftWindow | MinorityEvidenceTrace | RuleChangeEvent | ObjectionTrace | DriftWindow;

@@ -19,12 +19,7 @@
  * - `other`: any other reason, or none
  */
 export type ProtectionReasonCategory =
-  | "content_dispute"
-  | "vandalism"
-  | "disruption"
-  | "sockpuppetry"
-  | "sourcing"
-  | "other";
+  "content_dispute" | "vandalism" | "disruption" | "sockpuppetry" | "sourcing" | "other";
 
 /**
  * Who may edit a protected page: `semi` (autoconfirmed accounts), `extended`
