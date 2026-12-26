@@ -487,12 +487,10 @@ function labelSearchButton(): void {
 		"button[data-open-modal]",
 	);
 	if (!button) return;
-	const keys = Array.from(button.querySelectorAll("kbd kbd"), (key) =>
-		(key.textContent ?? "").trim(),
-	)
-		.filter(Boolean)
-		.join(" ");
-	button.setAttribute("aria-label", keys ? `Search ${keys}` : "Search");
+	// The label must contain the visible text (Search + its shortcut), or axe's
+	// label-content-name-mismatch fails; on mobile the text is hidden.
+	const visible = (button.innerText ?? "").replace(/\s+/g, " ").trim();
+	button.setAttribute("aria-label", visible || "Search");
 }
 
 labelSearchButton();
