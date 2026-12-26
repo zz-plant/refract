@@ -19,13 +19,19 @@
     <link rel="manifest" href="/site.webmanifest" />
   </head>
   <body>
-    <div id="app">
+    <a class="skip-link" href="#app">Skip to content</a>
+    <main id="app">
       <header id="app-header">
         <h1><svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true"><path class="brand-lens" d="M3.8 1Q8 8 3.8 15Q-.4 8 3.8 1z" /><path class="brand-ray" d="M7.6 3.8 13.8 8 7.6 12.2" /></svg>Refract</h1>
         <p class="subtitle">Event viewer for Refract JSONL exports</p>
+        <button type="button" id="help-open" class="help-btn" aria-haspopup="dialog">How to read this</button>
       </header>
       <div id="toolbar">
         <div id="import-area"></div>
+        <search id="search-area">
+          <label class="sr-only" for="event-search">Search events</label>
+          <input id="event-search" type="search" placeholder="Search events…" autocomplete="off" spellcheck="false" />
+        </search>
         <div id="filter-area"></div>
         <div id="export-area"></div>
       </div>
@@ -43,26 +49,38 @@
         <div id="panel-source" class="panel"></div>
         <div id="panel-schema" class="panel"></div>
       </div>
-    </div>
+    </main>
     <footer id="keyboard-hint" aria-hidden="true">
       <kbd>j</kbd><kbd>k</kbd> navigate
+      <span>·</span> <kbd>/</kbd> search
       <span>·</span> <kbd>c</kbd> JSON
       <span>·</span> <kbd>p</kbd> prompt
-      <span>·</span> <kbd>?</kbd> shortcuts
+      <span>·</span> <kbd>?</kbd> help
     </footer>
-    <dialog id="shortcut-help" aria-label="Keyboard shortcuts" closedby="any">
+    <dialog id="shortcut-help" aria-label="How to read this viewer" closedby="any">
       <div class="shortcut-box">
         <div class="shortcut-head">
-          <span>Keyboard shortcuts</span>
-          <button type="button" class="shortcut-close" aria-label="Close shortcuts">esc</button>
+          <span>How to read this</span>
+          <button type="button" class="shortcut-close" aria-label="Close help">close</button>
         </div>
+        <div class="help-body">
+          <p>The timeline lists each change Refract observed between two revisions. Pick an event to see the wording removed and added.</p>
+          <ul>
+            <li><strong>Red</strong> text was removed; <strong>green</strong> text was added.</li>
+            <li>Use the event-type buttons and the search box to narrow the list.</li>
+            <li>Everything stays in your browser. A file you drop in is not uploaded.</li>
+          </ul>
+          <p class="help-links">Learn more in the docs: <a href="../events/" data-doc-link="events/">Event taxonomy</a>, <a href="../glossary/" data-doc-link="glossary/">Glossary</a>, <a href="../schema/" data-doc-link="schema/">Event schema</a>.</p>
+        </div>
+        <h2 class="help-subtitle">Keyboard shortcuts</h2>
         <dl class="shortcut-list">
           <div><dt><kbd>j</kbd> / <kbd>↓</kbd></dt><dd>Next event</dd></div>
           <div><dt><kbd>k</kbd> / <kbd>↑</kbd></dt><dd>Previous event</dd></div>
           <div><dt><kbd>g</kbd> / <kbd>G</kbd></dt><dd>First / last event</dd></div>
+          <div><dt><kbd>/</kbd></dt><dd>Search events</dd></div>
           <div><dt><kbd>c</kbd></dt><dd>Copy event JSON</dd></div>
           <div><dt><kbd>p</kbd></dt><dd>Copy event as prompt</dd></div>
-          <div><dt><kbd>?</kbd></dt><dd>This list</dd></div>
+          <div><dt><kbd>?</kbd></dt><dd>This help</dd></div>
         </dl>
       </div>
     </dialog>

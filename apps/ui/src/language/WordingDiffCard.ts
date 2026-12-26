@@ -27,7 +27,7 @@ export class WordingDiffCard {
 	render(): void {
 		this.container.innerHTML = "";
 
-		const title = document.createElement("div");
+		const title = document.createElement("h2");
 		title.className = "panel-title";
 		title.textContent = "Wording changes";
 		this.container.appendChild(title);

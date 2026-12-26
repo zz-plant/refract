@@ -3,6 +3,7 @@ export interface ViewerShortcutHandlers {
 	previous: () => void;
 	first: () => void;
 	last: () => void;
+	focusSearch: () => void;
 	copyJson: () => void;
 	copyPrompt: () => void;
 	toggleHelp: () => void;
@@ -44,6 +45,9 @@ export function handleViewerKey(
 			return true;
 		case "G":
 			handlers.last();
+			return true;
+		case "/":
+			handlers.focusSearch();
 			return true;
 		case "c":
 			handlers.copyJson();

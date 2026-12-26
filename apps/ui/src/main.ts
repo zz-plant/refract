@@ -23,6 +23,7 @@ import { CertaintyTimeline } from "./language/CertaintyTimeline.js";
 import { WordingDiffCard } from "./language/WordingDiffCard.js";
 import { DiffView } from "./timeline/DiffView.js";
 import { EventFilter } from "./timeline/EventFilter.js";
+import { matchesEventQuery } from "./timeline/EventSearch.js";
 import { TimelineView } from "./timeline/TimelineView.js";
 import { handleViewerKey } from "./timeline/ViewerShortcuts.js";
 import type { EventType, EvidenceEvent } from "./types.js";
@@ -118,7 +119,7 @@ function applyLoadedEvents(events: EvidenceEvent[]): void {
 	const allTypes = collectEventTypes(events);
 	filter.setTypes(allTypes);
 	timelineView.setData(events);
-	updateAll(events);
+	applyFilters(filter.getActiveTypes());
 
 	const pinned = selectPinnedEvent(events);
 	if (pinned) {
@@ -197,12 +198,33 @@ function updateAll(events: EvidenceEvent[]): void {
 	talkPageTimeline.setData(events);
 }
 
+let searchQuery = "";
+const searchInput = document.getElementById(
+	"event-search",
+) as HTMLInputElement | null;
+
 function applyFilters(activeTypes: Set<EventType>): void {
-	const filtered = allEvents.filter((e) => activeTypes.has(e.eventType));
+	const filtered = allEvents.filter(
+		(e) => activeTypes.has(e.eventType) && matchesEventQuery(e, searchQuery),
+	);
 	timelineView.applyFilter(filtered);
 	exportCtrl.setData(filtered);
 	updateAll(filtered);
 }
+
+searchInput?.addEventListener("input", () => {
+	searchQuery = searchInput.value;
+	applyFilters(filter.getActiveTypes());
+});
+
+searchInput?.addEventListener("keydown", (event) => {
+	if (event.key === "Escape" && searchInput.value) {
+		event.preventDefault();
+		searchInput.value = "";
+		searchQuery = "";
+		applyFilters(filter.getActiveTypes());
+	}
+});
 
 // ── Keyboard shortcuts and copy actions ──
 
@@ -238,6 +260,18 @@ helpDialog
 helpDialog?.addEventListener("click", (event) => {
 	if (event.target === helpDialog) toggleHelp();
 });
+document.getElementById("help-open")?.addEventListener("click", toggleHelp);
+
+function docsHref(path: string): string {
+	const base = import.meta.env.BASE_URL;
+	if (base === "/") return `https://zz-plant.github.io/refract/${path}`;
+	return new URL(`../${path}`, window.location.href).href;
+}
+for (const link of document.querySelectorAll<HTMLAnchorElement>(
+	"[data-doc-link]",
+)) {
+	link.href = docsHref(link.dataset.docLink ?? "");
+}
 
 window.addEventListener("keydown", (event) => {
 	if (event.key === "Escape" && helpDialog?.open) {
@@ -249,6 +283,10 @@ window.addEventListener("keydown", (event) => {
 		previous: () => timelineView.previous(),
 		first: () => timelineView.first(),
 		last: () => timelineView.last(),
+		focusSearch: () => {
+			searchInput?.focus();
+			searchInput?.select();
+		},
 		copyJson: () => {
 			const selected = timelineView.getSelectedEvent();
 			if (!selected) {

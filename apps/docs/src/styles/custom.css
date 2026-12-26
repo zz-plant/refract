@@ -794,3 +794,47 @@ dialog.shortcut-dialog {
 	height: auto;
 	max-width: 100%;
 }
+
+/* ── Reading comfort across ages ── */
+.cmd-kind {
+	font-size: 0.68rem;
+}
+
+.cmd-subtitle {
+	font-size: 0.78rem;
+}
+
+.cmd-footer,
+.cmd-hint {
+	font-size: 0.72rem;
+}
+
+:where(button, a, input, [tabindex]):focus-visible {
+	outline: 2px solid var(--sl-color-accent-high);
+	outline-offset: 2px;
+}
+
+.cmd-item:focus-visible {
+	outline-offset: -2px;
+}
+
+@media (prefers-contrast: more) {
+	:root {
+		--sl-color-gray-3: #b8bed8;
+		--sl-color-gray-2: #e2e4ed;
+	}
+
+	:root[data-theme="light"] {
+		--sl-color-gray-3: #2a2e3f;
+		--sl-color-gray-2: #11151f;
+	}
+
+	.cmd-item.selected {
+		outline: 2px solid var(--sl-color-accent-high);
+	}
+
+	.agent-copy,
+	.agent-links a {
+		border-color: var(--sl-color-gray-2);
+	}
+}

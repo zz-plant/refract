@@ -4,6 +4,7 @@ import {
 	eventToJson,
 	eventToPrompt,
 } from "../src/export/EventClipboard.js";
+import { matchesEventQuery } from "../src/timeline/EventSearch.js";
 import { TimelineView } from "../src/timeline/TimelineView.js";
 import {
 	handleViewerKey,
@@ -111,6 +112,7 @@ describe("handleViewerKey", () => {
 			previous: vi.fn(),
 			first: vi.fn(),
 			last: vi.fn(),
+			focusSearch: vi.fn(),
 			copyJson: vi.fn(),
 			copyPrompt: vi.fn(),
 			toggleHelp: vi.fn(),
@@ -139,12 +141,26 @@ describe("handleViewerKey", () => {
 		expect(h.first).toHaveBeenCalledTimes(1);
 		expect(handleViewerKey(key("G"), h)).toBe(true);
 		expect(h.last).toHaveBeenCalledTimes(1);
+		expect(handleViewerKey(key("/"), h)).toBe(true);
+		expect(h.focusSearch).toHaveBeenCalledTimes(1);
 		expect(handleViewerKey(key("c"), h)).toBe(true);
 		expect(h.copyJson).toHaveBeenCalledTimes(1);
 		expect(handleViewerKey(key("p"), h)).toBe(true);
 		expect(h.copyPrompt).toHaveBeenCalledTimes(1);
 		expect(handleViewerKey(key("?"), h)).toBe(true);
 		expect(h.toggleHelp).toHaveBeenCalledTimes(1);
+	});
+
+	it("matches search queries against event text and facts", () => {
+		const event = makeEvent("evt-search", 4);
+		event.deterministicFacts = [
+			{ fact: "Wording changed", detail: "similarity=0.82" },
+		];
+		expect(matchesEventQuery(event, "")).toBe(true);
+		expect(matchesEventQuery(event, "wording")).toBe(true);
+		expect(matchesEventQuery(event, "lead wording")).toBe(true);
+		expect(matchesEventQuery(event, "similarity")).toBe(true);
+		expect(matchesEventQuery(event, "citation")).toBe(false);
 	});
 
 	it("ignores typing in inputs and modified keys", () => {

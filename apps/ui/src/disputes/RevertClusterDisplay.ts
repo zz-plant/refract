@@ -25,7 +25,7 @@ export class RevertClusterDisplay {
 	render(): void {
 		this.container.innerHTML = "";
 
-		const title = document.createElement("div");
+		const title = document.createElement("h2");
 		title.className = "panel-title";
 		title.textContent = "Revert clusters";
 		this.container.appendChild(title);

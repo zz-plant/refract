@@ -23,7 +23,7 @@ export class TalkPageTimeline {
 	render(): void {
 		this.container.innerHTML = "";
 
-		const title = document.createElement("div");
+		const title = document.createElement("h2");
 		title.className = "panel-title";
 		title.textContent = "Talk page activity";
 		this.container.appendChild(title);

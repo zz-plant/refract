@@ -1,0 +1,3 @@
+### Added
+- **The viewer has a search box, a "How to read this" help panel, and keyboard and screen-reader improvements.** Search filters events by wording, section, event type or fact; `/` focuses it. The help panel explains the timeline and diff in plain language, links to the docs, and lists shortcuts. Timeline items are keyboard-selectable, panel titles are headings, and a skip link jumps to the content.
+- **The docs site and viewer are easier to read.** Dark-mode secondary text in the viewer meets WCAG AA contrast, base type is slightly larger, and both sites add visible focus rings and `prefers-contrast: more` support; the docs site also enlarges its smallest palette labels.

@@ -101,7 +101,7 @@ export class TimelineView {
 	render(): void {
 		this.container.innerHTML = "";
 
-		const title = document.createElement("div");
+		const title = document.createElement("h2");
 		title.className = "panel-title";
 		title.textContent = "Revision timeline";
 		this.container.appendChild(title);
@@ -109,6 +109,7 @@ export class TimelineView {
 		const count = document.createElement("div");
 		count.style.cssText =
 			"font-size:0.75rem;color:var(--text-dim);margin-bottom:0.5rem;";
+		count.setAttribute("aria-live", "polite");
 		count.textContent = `${this.filtered.length} of ${this.events.length} events`;
 		this.container.appendChild(count);
 
@@ -127,11 +128,14 @@ export class TimelineView {
 		for (const event of this.filtered) {
 			const item = document.createElement("div");
 			item.className = `timeline-item event-${event.eventType}`;
+			item.tabIndex = 0;
+			item.setAttribute("role", "button");
 			if (event.directionSignal && event.directionSignal !== "neutral") {
 				item.classList.add(`direction-${event.directionSignal}`);
 			}
 			if (event === this.selected) {
 				item.classList.add("selected");
+				item.setAttribute("aria-current", "true");
 			}
 
 			const typeLabel = document.createElement("div");
@@ -153,10 +157,20 @@ export class TimelineView {
 			}
 			item.appendChild(meta);
 
-			item.addEventListener("click", () => {
+			const select = () => {
 				this.selected = event;
 				this.render();
 				this.onSelectEvent?.(event);
+			};
+			item.addEventListener("click", select);
+			item.addEventListener("keydown", (keyEvent) => {
+				if (keyEvent.key === "Enter" || keyEvent.key === " ") {
+					keyEvent.preventDefault();
+					select();
+					this.container
+						.querySelector<HTMLElement>(".timeline-item.selected")
+						?.focus({ preventScroll: true });
+				}
 			});
 
 			timeline.appendChild(item);

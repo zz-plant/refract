@@ -18,11 +18,18 @@ describe("Viewer", () => {
 
 	it("references only its own files, under its published base", async () => {
 		const html = await readFile(join(viewerDist, "index.html"), "utf-8");
-		const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(
-			([, ref]) => ref,
-		);
+		const refs = [...html.matchAll(/(?:href|src)="([^"]+)"/g)]
+			.map(([, ref]) => ref)
+			.filter((ref) => !ref.startsWith("#"));
 		expect(refs.some((ref) => ref.endsWith(".js"))).toBe(true);
 		for (const ref of refs) {
+			if (ref.startsWith("../")) {
+				expect(
+					existsSync(join(DIST_DIR, ref.slice(3), "index.html")),
+					ref,
+				).toBe(true);
+				continue;
+			}
 			expect(ref.startsWith(VIEWER_BASE), ref).toBe(true);
 			expect(
 				existsSync(join(viewerDist, ref.slice(VIEWER_BASE.length))),
@@ -73,6 +80,9 @@ describe("Viewer iPhone support", () => {
 			'name="apple-mobile-web-app-status-bar-style" content="black-translucent"',
 		);
 		expect(html).toContain('closedby="any"');
+		expect(html).toContain('id="event-search"');
+		expect(html).toContain('id="help-open"');
+		expect(html).toContain("How to read this");
 		const manifest = JSON.parse(
 			await readFile(join(viewerDist, "site.webmanifest"), "utf-8"),
 		) as { display: string; scope: string };

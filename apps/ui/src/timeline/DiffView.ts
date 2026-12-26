@@ -105,7 +105,7 @@ export class DiffView {
 
 	private renderEmpty(): void {
 		this.container.innerHTML = "";
-		const title = document.createElement("div");
+		const title = document.createElement("h2");
 		title.className = "panel-title";
 		title.textContent = "Diff";
 		this.container.appendChild(title);
@@ -127,7 +127,7 @@ export class DiffView {
 		const event = this.event;
 		this.container.innerHTML = "";
 
-		const title = document.createElement("div");
+		const title = document.createElement("h2");
 		title.className = "panel-title";
 		title.textContent = `Diff · r${event.fromRevisionId} → r${event.toRevisionId}`;
 		this.container.appendChild(title);

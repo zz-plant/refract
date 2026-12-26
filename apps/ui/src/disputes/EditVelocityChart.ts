@@ -30,7 +30,7 @@ export class EditVelocityChart {
 	render(): void {
 		this.container.innerHTML = "";
 
-		const title = document.createElement("div");
+		const title = document.createElement("h2");
 		title.className = "panel-title";
 		title.textContent = "Events per day";
 		this.container.appendChild(title);
