@@ -15,16 +15,12 @@ describe("published platform files", () => {
 		expect(robots).toContain(
 			"Sitemap: https://zz-plant.github.io/refract/sitemap-index.xml",
 		);
-		const security = await readFile(
-			join(DIST_DIR, ".well-known/security.txt"),
-			"utf-8",
-		);
+		// GitHub Pages does not serve dot directories, so these sit at
+		// non-dot paths.
+		const security = await readFile(join(DIST_DIR, "security.txt"), "utf-8");
 		expect(security).toContain("Contact: mailto:security@nextconsensus.com");
 		const card = JSON.parse(
-			await readFile(
-				join(DIST_DIR, ".well-known/mcp/server-card.json"),
-				"utf-8",
-			),
+			await readFile(join(DIST_DIR, "mcp/server-card.json"), "utf-8"),
 		);
 		expect(card).toEqual(
 			JSON.parse(
