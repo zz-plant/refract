@@ -9,18 +9,18 @@ Each Refract event describes what changed at a revision boundary. Events are det
 
 | Event type | Trigger | Example |
 |---|---|---|
-| `sentence_first_seen` | New sentence text appears | A sentence about a company appears for the first time |
-| `sentence_removed` | Existing sentence deleted entirely | A controversial paragraph is removed |
-| `sentence_modified` | Same sentence text changed (similarity threshold match) | Sentence rewording detected by word-overlap ratio |
-| `sentence_reintroduced` | Previously removed sentence returns | A deleted sentence is restored in a later edit |
+| [`sentence_first_seen`](events/sentence_first_seen.md) | New sentence text appears | A sentence about a company appears for the first time |
+| [`sentence_removed`](events/sentence_removed.md) | Existing sentence deleted entirely | A controversial paragraph is removed |
+| [`sentence_modified`](events/sentence_modified.md) | Same sentence text changed (similarity threshold match) | Sentence rewording detected by word-overlap ratio |
+| [`sentence_reintroduced`](events/sentence_reintroduced.md) | Previously removed sentence returns | A deleted sentence is restored in a later edit |
 
 ## Citation changes
 
 | Event type | Trigger |
 |---|---|
-| `citation_added` | New `<ref>` tag, or new shortened-footnote template (`{{sfn}}`, `{{sfnp}}`, `{{sfnm}}`, `{{harvnb}}`, `{{harvtxt}}` and the rest of the sfn and harv families) outside a `<ref>`, added |
-| `citation_removed` | Existing `<ref>` tag or shortened-footnote template removed |
-| `citation_replaced` | One citation swapped for another in the same position |
+| [`citation_added`](events/citation_added.md) | New `<ref>` tag, or new shortened-footnote template (`{{sfn}}`, `{{sfnp}}`, `{{sfnm}}`, `{{harvnb}}`, `{{harvtxt}}` and the rest of the sfn and harv families) outside a `<ref>`, added |
+| [`citation_removed`](events/citation_removed.md) | Existing `<ref>` tag or shortened-footnote template removed |
+| [`citation_replaced`](events/citation_replaced.md) | One citation swapped for another in the same position |
 
 A shortened footnote is matched between revisions by its whole text, as an
 unnamed `<ref>` is, so changing its page number reads as one removed and one
@@ -59,18 +59,18 @@ refract export "Page" --format ndjson |
 
 | Event type | Trigger |
 |---|---|
-| `template_added` | New `{{template}}` added (e.g., `{{citation needed}}`, `{{NPOV}}`) |
-| `template_removed` | Template removed |
-| `template_parameter_changed` | Template parameters modified (e.g., date updated on a maintenance tag) |
+| [`template_added`](events/template_added.md) | New `{{template}}` added (e.g., `{{citation needed}}`, `{{NPOV}}`) |
+| [`template_removed`](events/template_removed.md) | Template removed |
+| [`template_parameter_changed`](events/template_parameter_changed.md) | Template parameters modified (e.g., date updated on a maintenance tag) |
 
 ## Section and page structure
 
 | Event type | Trigger |
 |---|---|
-| `section_reorganized` | Sections added, removed, or reordered |
-| `lead_promotion` | Content moves from body into the lead section |
-| `lead_demotion` | Content moves from lead into the body |
-| `page_moved` | Page renamed. Read from the move log and from the analyzed revisions' edit summaries; see below |
+| [`section_reorganized`](events/section_reorganized.md) | Sections added, removed, or reordered |
+| [`lead_promotion`](events/lead_promotion.md) | Content moves from body into the lead section |
+| [`lead_demotion`](events/lead_demotion.md) | Content moves from lead into the body |
+| [`page_moved`](events/page_moved.md) | Page renamed. Read from the move log and from the analyzed revisions' edit summaries; see below |
 
 MediaWiki's move log is keyed by the title a page was moved from, so asking it
 about the current title lists moves away from that title and never the moves
@@ -89,17 +89,17 @@ Revisions read from `--dump` now report the moves their summaries name.
 
 | Event type | Trigger |
 |---|---|
-| `wikilink_added` | New `[[internal link]]` added |
-| `wikilink_removed` | Internal link removed |
-| `category_added` | New `[[Category:...]]` added |
-| `category_removed` | Category removed |
+| [`wikilink_added`](events/wikilink_added.md) | New `[[internal link]]` added |
+| [`wikilink_removed`](events/wikilink_removed.md) | Internal link removed |
+| [`category_added`](events/category_added.md) | New `[[Category:...]]` added |
+| [`category_removed`](events/category_removed.md) | Category removed |
 
 ## Content conflict
 
 | Event type | Trigger |
 |---|---|
-| `revert_detected` | The edit summary matches a default English or Arabic MediaWiki revert pattern (`revert…`, `undid revision`, `rvv`, `rollback`, `restore…`, `[[WP:ROLLBACK]]`, `استرجاع`, `رجوع`, `إلغاء تعديل`, `استعادة النسخة`; a bare "rv" or "undo" does not match), or the revision's text is identical to an earlier analyzed revision other than the one directly before it. Facts say which: `revert_detected` carries the summary with editor names removed (see below), `identity_revert` names the revision restored (`restores=<revId>`). A revert to a state older than every analyzed revision is found only by its summary |
-| `edit_cluster_detected` | 3+ edits within a configurable time window (default: 1 hour). The fact's `detail` gives `revisions`, `editors` (a count of unique editors; no identities recorded), `window_ms` and `single_editor` |
+| [`revert_detected`](events/revert_detected.md) | The edit summary matches a default English or Arabic MediaWiki revert pattern (`revert…`, `undid revision`, `rvv`, `rollback`, `restore…`, `[[WP:ROLLBACK]]`, `استرجاع`, `رجوع`, `إلغاء تعديل`, `استعادة النسخة`; a bare "rv" or "undo" does not match), or the revision's text is identical to an earlier analyzed revision other than the one directly before it. Facts say which: `revert_detected` carries the summary with editor names removed (see below), `identity_revert` names the revision restored (`restores=<revId>`). A revert to a state older than every analyzed revision is found only by its summary |
+| [`edit_cluster_detected`](events/edit_cluster_detected.md) | 3+ edits within a configurable time window (default: 1 hour). The fact's `detail` gives `revisions`, `editors` (a count of unique editors; no identities recorded), `window_ms` and `single_editor` |
 
 An `edit_cluster_detected` event spans the cluster: `fromRevisionId` is its first revision and `toRevisionId` its last. `--cluster-window` sets the window in minutes. When input revisions include editor usernames, `annotateEvents` attaches run-scoped pseudonymous actor cohorts (`actorCohort`, e.g. `Actor_1`, `revertedActorPseudonym: "Actor_2"`) without emitting raw usernames or changing `eventId` hashes.
 
@@ -130,11 +130,11 @@ A name typed into free prose without one of those markers is not caught.
 
 | Event type | Trigger |
 |---|---|
-| `talk_page_correlated` | Article revision has a nearby talk page revision (default: 7 days before, 3 days after) |
-| `talk_thread_opened` | New discussion thread created on talk page |
-| `talk_thread_archived` | Thread closed/archived |
-| `talk_reply_added` | Reply posted in an existing thread |
-| `talk_activity_spike` | Talk page edits exceed 3x the moving average on a given day |
+| [`talk_page_correlated`](events/talk_page_correlated.md) | Article revision has a nearby talk page revision (default: 7 days before, 3 days after) |
+| [`talk_thread_opened`](events/talk_thread_opened.md) | New discussion thread created on talk page |
+| [`talk_thread_archived`](events/talk_thread_archived.md) | Thread closed/archived |
+| [`talk_reply_added`](events/talk_reply_added.md) | Reply posted in an existing thread |
+| [`talk_activity_spike`](events/talk_activity_spike.md) | Talk page edits exceed 3x the moving average on a given day |
 
 `refract analyze` and `refract export` read the ten talk-page edits that precede the last analyzed revision and emit all five events from them. Thread events cover the talk edits made since the first analyzed revision; their revision IDs are talk-page revisions. The CLI looks for spikes among the ten talk-page edits that precede the last analyzed revision, within the seven days before it, so most runs emit none. `--spike-factor` sets the multiplier. A spike event names a day, not a revision pair: both revision IDs are 0.
 
@@ -142,7 +142,7 @@ A name typed into free prose without one of those markers is not caught.
 
 | Event type | Trigger |
 |---|---|
-| `protection_changed` | Page protection level changed (protect, unprotect, modify) |
+| [`protection_changed`](events/protection_changed.md) | Page protection level changed (protect, unprotect, modify) |
 
 An event from the protection log carries `protection_log_event`
 (`action=<action> logId=<id>`) and, when the entry has them:
@@ -169,7 +169,7 @@ the same policy pages gets the same category, and one that does not is `other`.
 
 | Event type | Trigger |
 |---|---|
-| `revision_hidden` | An administrator hid a revision's text, edit summary or editor name from public view |
+| [`revision_hidden`](events/revision_hidden.md) | An administrator hid a revision's text, edit summary or editor name from public view |
 
 Administrators hide revisions that break copyright, attack someone or give away private details.
 The event records that it happened, and never what was hidden: `before` and `after` are empty, and

@@ -19,6 +19,8 @@ refract init
 `init` uses a bundled fictional library history without fetching a source;
 `--json` prints its computed events as NDJSON.
 
+Reference page: [refract init](cli/init.md).
+
 ## `refract analyze`
 
 Analyze full edit history of a page.
@@ -109,6 +111,7 @@ refract analyze docs/policy.md --git ~/src/handbook --json
 refract export guidance --snapshots ~/captures --format ndjson
 ```
 
+Reference page: [refract analyze](cli/analyze.md).
 
 ## `refract review`
 
@@ -136,6 +139,8 @@ refract review [page] [options]
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 
 Exits 2 when a page's status is `error` or `incomplete`.
+
+Reference page: [refract review](cli/review.md).
 
 ## `refract claim`
 
@@ -198,6 +203,7 @@ passage changed once in the bracket; see
 refract claim "Pluto" --text "dwarf planet in the Kuiper belt" --sample 120 --locate
 ```
 
+Reference page: [refract claim](cli/claim.md).
 
 ## `refract field`
 
@@ -249,6 +255,8 @@ reported `added` there may be older than the range.
 refract field "Pluto" --param discoverer --template "Infobox planet" --json | jq '.changes[] | [.revisionId, .kind, .text]'
 ```
 
+Reference page: [refract field](cli/field.md).
+
 ## `refract linksearch`
 
 List the pages that link to a domain, as Special:LinkSearch does, one title per
@@ -277,6 +285,8 @@ yours to choose; Refract keeps no list of sources to look for.
 refract linksearch example.org --subdomains > pages.txt
 refract export --pages-file pages.txt --format ndjson > events.ndjson
 ```
+
+Reference page: [refract linksearch](cli/linksearch.md).
 
 ## `refract snapshot`
 
@@ -307,6 +317,8 @@ Reverted states are found among the revisions read around the date by
 `findRevertedStates`: a later revision with the same `sha1` as an earlier one,
 or a size change of 30% or more that a later revision repairs to within 1%.
 
+Reference page: [refract snapshot](cli/snapshot.md).
+
 ## `refract drift`
 
 Observe constitutional-drift signals over a page's revision history.
@@ -328,6 +340,8 @@ share, procedural depth, rule-migration count, and revert asymmetry. Signals
 whose metadata is absent are reported as `null` rather than fabricated. The
 window is descriptive; it does not score the institution.
 
+Reference page: [refract drift](cli/drift.md).
+
 ## `refract cron`
 
 One-shot re-observation for cron scheduling.
@@ -348,6 +362,8 @@ refract cron <pages-file> [options]
 
 Prints a per-page report and `Total new events: N`, and exits 1 when N > 0 — or on any
 error. See [scheduled monitoring](cron.md) for the comparison, state and scheduling.
+
+Reference page: [refract cron](cli/cron.md).
 
 ## `refract diff`
 
@@ -381,6 +397,8 @@ refract diff "Kaja Kallas" --wiki-a https://en.wikipedia.org/w/api.php \
   --wiki-b https://ru.wikipedia.org/w/api.php --resolve-titles --depth brief
 ```
 
+Reference page: [refract diff](cli/diff.md).
+
 ## `refract eval`
 
 Run the evaluation harness.
@@ -393,6 +411,8 @@ refract eval [options]
 |---|---|---|
 | `--page <title>` | — | Run only for a specific page |
 | `--ground-truth <path\|builtin>` | — | Validate against ground truth labels |
+
+Reference page: [refract eval](cli/eval.md).
 
 ## `refract classify`
 
@@ -435,6 +455,8 @@ refract classify revert --input '{"comment":"..."}' \
 ```
 
 The output includes `source: "model"` or `"default"` for auditability.
+
+Reference page: [refract classify](cli/classify.md).
 
 ## `refract export`
 
@@ -486,6 +508,7 @@ to the page and its history, and the license when it is known. JSON and NDJSON c
 `license`, `license_url` in Parquet and `--flatten`), and HTML as a line at the foot. Keep it with any text you
 republish.
 
+Reference page: [refract export](cli/export.md).
 
 ## `refract verify`
 
@@ -505,6 +528,8 @@ refract verify <bundle.json> [options]
 refract verify earth-proof.json
 refract verify earth-proof.json --html receipt.html
 ```
+
+Reference page: [refract verify](cli/verify.md).
 
 ## `refract delegation`
 
@@ -526,6 +551,8 @@ refract delegation <page> --subject <id> --expected <clause> --when <rule> [opti
 | `-o, --out <file>` | stdout | Write the records to a file |
 
 Exits 2 on missing or invalid input.
+
+Reference page: [refract delegation](cli/delegation.md).
 
 ## `refract explore`
 
@@ -551,6 +578,8 @@ refract explore <page> [options]
 
 Also accepts the [analyzer options](#analyzer-options).
 
+Reference page: [refract explore](cli/explore.md).
+
 ## `refract visualize`
 
 Export evidence graph as a diagram.
@@ -565,6 +594,8 @@ refract visualize <page> [options]
 | `-f, --format <fmt>` | `mermaid` | Output format: `mermaid`, `dot` |
 | `--all` | off | Show all event types (default: claim events only) |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
+
+Reference page: [refract visualize](cli/visualize.md).
 
 ## `refract watch`
 
@@ -581,6 +612,8 @@ refract watch <page> [options]
 | `-i, --interval <ms>` | `60000` | Poll interval in milliseconds |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 
+Reference page: [refract watch](cli/watch.md).
+
 ## `refract mcp`
 
 Start MCP server for AI agent integration.
@@ -588,6 +621,8 @@ Start MCP server for AI agent integration.
 ```bash
 refract mcp
 ```
+
+Reference page: [refract mcp](cli/mcp.md).
 
 ## `refract stream`
 
@@ -619,6 +654,8 @@ refract stream "COVID-19" --wiki dewiki
 
 The stream provides revision metadata (ID, user, comment, timestamp) but not full
 revision content. Use `refract analyze` for full content analysis.
+
+Reference page: [refract stream](cli/stream.md).
 
 ## Global options
 

@@ -104,6 +104,8 @@ Analyze a MediaWiki page's full edit history. Returns structured events with `sc
 | `since` | string | | Re-observe from ISO timestamp |
 | `config` | object | | Analyzer overrides: `similarityThreshold`, `spikeFactor`, `clusterWindowMinutes`, `talkWindowBeforeDays`, `talkWindowAfterDays`, `renameDetection` |
 
+Reference page: [analyze](mcp/tools/analyze.md).
+
 ### `claim`
 
 Track a specific sentence across revisions. Shows first seen, modifications, removals, and reintroductions.
@@ -113,6 +115,8 @@ Track a specific sentence across revisions. Shows first seen, modifications, rem
 | `page` | string | required | Page title |
 | `text` | string | required | Sentence text to track (partial match) |
 | `api` | string | | MediaWiki API base URL |
+
+Reference page: [claim](mcp/tools/claim.md).
 
 ### `export`
 
@@ -125,6 +129,8 @@ Export page analysis as structured JSON.
 | `api` | string | | MediaWiki API base URL |
 | `since` | string | | Re-observe from ISO timestamp |
 
+Reference page: [export](mcp/tools/export.md).
+
 ### `cron`
 
 Re-observe pages for scheduled monitoring.
@@ -132,6 +138,8 @@ Re-observe pages for scheduled monitoring.
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `pagesFile` | string | required | File path with one page title per line |
+
+Reference page: [cron](mcp/tools/cron.md).
 
 ### `classify`
 
@@ -146,6 +154,8 @@ The tool calls the configured inference provider when an API key is available, a
 | `apiKey` | string | | Inference provider API key (env: `REFRACT_INFERENCE_API_KEY`) |
 | `endpoint` | string | | OpenAI-compatible endpoint (DeepSeek, Ollama, etc.) |
 | `model` | string | | Model name |
+
+Reference page: [classify](mcp/tools/classify.md).
 
 ### `get_statement_history`
 
@@ -162,6 +172,8 @@ Track normalized text or partial word matches across revisions. Returns the pass
 | `from` | number | | Read forward from this revision ID |
 | `to` | number | | Read back from this revision ID |
 
+Reference page: [get_statement_history](mcp/tools/get_statement_history.md).
+
 ### `snapshot`
 
 Return the revision that was live at a date: the newest revision at or before the end of that date (or the timestamp given), stepping back past a state a later edit reverted within 48 hours, with its revision ID, timestamp, section headings, and text. The same lookup as `refract snapshot`, returned as JSON; `skipped` and `restoredBy` name the revisions it stepped past and the one that undid them.
@@ -173,6 +185,8 @@ Return the revision that was live at a date: the newest revision at or before th
 | `api` | string | | MediaWiki API base URL |
 | `revisionLimit` | number | | Revisions read on each side of the date to find reverted states (default 10) |
 | `content` | enum | | `plain` (default), `wikitext`, `none` |
+
+Reference page: [snapshot](mcp/tools/snapshot.md).
 
 ### `review`
 
@@ -191,6 +205,8 @@ Observe changes to pages since their last acknowledged review and return the sav
 | `text` | string | | Text to match in `view` |
 
 Only a person can acknowledge a report. Acknowledging it marks every revision in it as reviewed, including entries hidden by filters, so someone has to have read it first. When a report is ready, `acknowledgment.command` is the `refract review --ack` command for that person to run after reading it; an incomplete report has none. All state and reports are written inside `stateDir`. See the [CLI reference](cli) for the review statuses.
+
+Reference page: [review](mcp/tools/review.md).
 
 ## Protocol
 

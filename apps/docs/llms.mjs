@@ -120,9 +120,9 @@ export function pageUrl(slug) {
 
 // llms.txt from the page titles the build publishes, keyed by slug. A section
 // that names a page the site does not publish fails the build.
-export function llmsIndex(titles) {
+export function llmsIndex(titles, extraSections = []) {
 	const blocks = [`# ${SITE_NAME}`, `> ${SITE_DESCRIPTION}`, ...DETAILS];
-	for (const { heading, entries } of LLMS_SECTIONS) {
+	for (const { heading, entries } of [...LLMS_SECTIONS, ...extraSections]) {
 		const items = entries.map(({ page, file, title, note }) => {
 			if (page && !titles.has(page)) {
 				throw new Error(`llms.txt links "${page}", which is not a page`);

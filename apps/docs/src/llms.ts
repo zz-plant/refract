@@ -4,12 +4,14 @@
 import { getCollection } from "astro:content";
 import { rewriteCanonicalLink, rewriteLink } from "../links.mjs";
 import { absoluteUrl, pageUrl, rewriteLinks } from "../llms.mjs";
+import { buildReference } from "../reference.mjs";
 import { CORE_GUIDES } from "../site.mjs";
 
 export type SitePage = { slug: string; title: string; markdown: string };
 
 export async function sitePages(): Promise<SitePage[]> {
-	const docs = (await getCollection("docs")).map((entry) => {
+	const entries = await getCollection("docs");
+	const docs = entries.map((entry) => {
 		const slug = entry.id;
 		const dir = slug.includes("/") ? slug.slice(0, slug.lastIndexOf("/")) : "";
 		const markdown = rewriteLinks(entry.body ?? "", (href) =>
@@ -17,6 +19,19 @@ export async function sitePages(): Promise<SitePage[]> {
 		);
 		return { slug, title: entry.data.title, markdown };
 	});
+
+	const byId = new Map(entries.map((entry) => [entry.id, entry.body ?? ""]));
+	const reference = buildReference({
+		cli: byId.get("cli") ?? "",
+		events: byId.get("events") ?? "",
+		mcp: byId.get("mcp") ?? "",
+	}).map((node) => ({
+		slug: node.path,
+		title: node.title,
+		markdown: rewriteLinks(node.markdown, (href) =>
+			absoluteUrl(rewriteLink(href, ""), pageUrl(node.path)),
+		),
+	}));
 
 	// A core guide has no frontmatter; its H1 is its title, as on the site.
 	const guides = (await getCollection("guides")).map((entry) => {
@@ -31,5 +46,5 @@ export async function sitePages(): Promise<SitePage[]> {
 		return { slug, title: h1[1].trim(), markdown };
 	});
 
-	return [...docs, ...guides];
+	return [...docs, ...guides, ...reference];
 }

@@ -19,7 +19,7 @@ function extractCliCommands(cliMarkdown: string): string[] {
 }
 
 function extractEventTypes(eventsMarkdown: string): string[] {
-	return Array.from(eventsMarkdown.matchAll(/^\| `([a-z][a-z0-9_]+)` \|/gm))
+	return Array.from(eventsMarkdown.matchAll(/^\|\s*\[?`([a-z][a-z0-9_]+)`/gm))
 		.map((match) => match[1])
 		.sort();
 }

@@ -1,0 +1,20 @@
+---
+// One page per event type: /events/<type>/.
+import { getCollection } from "astro:content";
+import ReferencePage from "../../components/ReferencePage.astro";
+
+export async function getStaticPaths() {
+	const entries = await getCollection(
+		"reference",
+		(entry) => entry.data.kind === "event",
+	);
+	return entries.map((entry) => ({
+		params: { type: entry.data.slug },
+		props: { entry },
+	}));
+}
+
+const { entry } = Astro.props;
+---
+
+<ReferencePage entry={entry} />

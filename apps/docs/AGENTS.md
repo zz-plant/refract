@@ -42,17 +42,22 @@ built pages, anchors included, and requires every link in `llms.txt` and
 astro.config.mjs              # Starlight config: sidebar, head tags, theme CSS
 site.mjs                      # Site URL, name, description, core guides and assets
 links.mjs                     # .md links → page URLs; core guide titles from their H1
+reference.mjs                 # Per-concept pages: one URL per event type, CLI command and MCP tool
 llms.mjs                      # llms.txt sections and the llms-full.txt text
 social-card.mjs               # Renders the Open Graph card PNG
 viewer.mjs                    # Builds apps/ui into dist/viewer/ after the site build
 src/content/docs/             # One Markdown page per URL (title + description frontmatter)
   index.md                    # Home page (splash template, hero actions)
   tutorials/                  # Tutorials
-src/content.config.ts         # docs collection, plus the core guides from ../../docs
-src/components/               # Starlight overrides: PageFrame + CommandPalette, Footer agent links
+src/content.config.ts         # docs and guides collections, plus the reference collection
+src/loaders/reference.ts      # Builds one reference entry per concept from the reference Markdown
+src/components/               # Starlight overrides: PageFrame + CommandPalette, Footer, ReferencePage
 src/scripts/site.ts           # Command palette, copy-as-prompt, copy buttons, shortcut sheet
 src/pages/[guide].astro       # /review/ and /usage/, from docs/review.md and docs/usage.md
 src/pages/this-week.astro     # /this-week/, a week's changes on ten Wikipedia pages, from .data/weekly-changes.json
+src/pages/events/[type].astro # /events/<type>/ per event type
+src/pages/cli/[command].astro # /cli/<command>/ per CLI command
+src/pages/mcp/tools/[tool].astro # /mcp/tools/<tool>/ per MCP tool
 src/pages/palette-index.json.ts # Palette index: actions, CLI commands, MCP tools, events, pages
 src/pages/*.ts                # social-card.png, core-onboarding.svg, pluto-events.ndjson, sitemap.xml, llms.txt, llms-full.txt
 src/llms.ts                   # Every page's title and Markdown, links made absolute

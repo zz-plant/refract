@@ -1,7 +1,8 @@
 // Where the tests find the sources and the built site, and which pages the
 // build should have produced from them.
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { buildReference } from "../reference.mjs";
 import { CORE_GUIDES } from "../site.mjs";
 
 export const ROOT_DIR = resolve(import.meta.dirname, "..");
@@ -39,9 +40,24 @@ export function renderedPathForSlug(slug: string): string {
 // Pages built from data rather than Markdown: in the sitemap, not in llms-full.txt.
 export const DATA_PAGES = ["this-week"];
 
-// Every page the site publishes from Markdown: one per docs source, plus the
-// core guides.
+// The per-concept reference pages built from the reference Markdown.
+export async function referenceSlugs(): Promise<string[]> {
+	const read = (name: string) => readFile(join(DOCS_DIR, name), "utf-8");
+	const nodes = buildReference({
+		cli: await read("cli.md"),
+		events: await read("events.md"),
+		mcp: await read("mcp.md"),
+	});
+	return nodes.map((node) => node.path);
+}
+
+// Every page the site publishes from Markdown: one per docs source, the core
+// guides, and the per-concept reference pages.
 export async function pageSlugs(): Promise<string[]> {
 	const docs = (await findMarkdownFiles()).map(slugForDoc);
-	return [...docs, ...Object.keys(CORE_GUIDES)].sort();
+	return [
+		...docs,
+		...Object.keys(CORE_GUIDES),
+		...(await referenceSlugs()),
+	].sort();
 }

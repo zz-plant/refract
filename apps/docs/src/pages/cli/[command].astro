@@ -1,0 +1,20 @@
+---
+// One page per CLI command: /cli/<command>/.
+import { getCollection } from "astro:content";
+import ReferencePage from "../../components/ReferencePage.astro";
+
+export async function getStaticPaths() {
+	const entries = await getCollection(
+		"reference",
+		(entry) => entry.data.kind === "cli",
+	);
+	return entries.map((entry) => ({
+		params: { command: entry.data.slug },
+		props: { entry },
+	}));
+}
+
+const { entry } = Astro.props;
+---
+
+<ReferencePage entry={entry} />

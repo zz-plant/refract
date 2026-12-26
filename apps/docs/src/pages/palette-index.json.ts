@@ -1,6 +1,7 @@
 // The command palette's static index: actions, CLI commands, MCP tools, event
 // types and pages. Built once so the palette opens with a single request.
 import { getCollection } from "astro:content";
+import { buildReference } from "../../reference.mjs";
 import { BASE, CORE_GUIDES, PLUTO_VIEWER_LINK } from "../../site.mjs";
 
 type PaletteKind = "action" | "command" | "mcp" | "event" | "page";
@@ -27,17 +28,6 @@ const MCP_CONFIG = JSON.stringify(
 	2,
 );
 
-function firstProseAfter(body: string, heading: string): string {
-	const at = body.indexOf(heading);
-	if (at === -1) return "";
-	for (const line of body.slice(at + heading.length).split("\n")) {
-		const text = line.trim();
-		if (!text || text.startsWith("```") || text.startsWith("|")) continue;
-		return text.replace(/`/g, "").replace(/\*\*/g, "");
-	}
-	return "";
-}
-
 function headingsOf(body: string): string {
 	return Array.from(body.matchAll(/^#{2,3} (.+)$/gm), ([, heading]) =>
 		heading.replace(/[`*[\]]/g, ""),
@@ -48,9 +38,11 @@ export async function GET() {
 	const docs = await getCollection("docs");
 	const guides = await getCollection("guides");
 	const byId = new Map(docs.map((entry) => [entry.id, entry]));
-	const cliBody = byId.get("cli")?.body ?? "";
-	const eventsBody = byId.get("events")?.body ?? "";
-	const mcpBody = byId.get("mcp")?.body ?? "";
+	const reference = buildReference({
+		cli: byId.get("cli")?.body ?? "",
+		events: byId.get("events")?.body ?? "",
+		mcp: byId.get("mcp")?.body ?? "",
+	});
 
 	const actions: PaletteItem[] = [
 		{
@@ -85,38 +77,35 @@ export async function GET() {
 		},
 	];
 
-	const commands: PaletteItem[] = Array.from(
-		cliBody.matchAll(/^## `refract ([^`\s]+)`$/gm),
-		([, command]) => ({
-			kind: "command" as const,
-			title: `refract ${command}`,
-			subtitle: firstProseAfter(cliBody, `## \`refract ${command}\``),
-			href: `${BASE}cli/#refract-${command}`,
+	const commands: PaletteItem[] = reference
+		.filter((node) => node.kind === "cli")
+		.map((node) => ({
+			kind: "command",
+			title: node.title,
+			subtitle: node.summary,
+			href: `${BASE}${node.path}/`,
 			keywords: "cli command",
-		}),
-	);
+		}));
 
-	const mcpTools: PaletteItem[] = Array.from(
-		mcpBody.matchAll(/^### `([a-z_]+)`$/gm),
-		([, tool]) => ({
-			kind: "mcp" as const,
-			title: tool,
+	const mcpTools: PaletteItem[] = reference
+		.filter((node) => node.kind === "mcp")
+		.map((node) => ({
+			kind: "mcp",
+			title: node.slug,
 			subtitle: "MCP tool",
-			href: `${BASE}mcp/#${tool}`,
+			href: `${BASE}${node.path}/`,
 			keywords: "mcp agent tool",
-		}),
-	);
+		}));
 
-	const events: PaletteItem[] = Array.from(
-		eventsBody.matchAll(/^\| `([a-z][a-z0-9_]+)` \| ([^|]+) \|/gm),
-		([, type, description]) => ({
-			kind: "event" as const,
-			title: type,
-			subtitle: description.trim().replace(/`/g, ""),
-			href: `${BASE}events/`,
+	const events: PaletteItem[] = reference
+		.filter((node) => node.kind === "event")
+		.map((node) => ({
+			kind: "event",
+			title: node.slug,
+			subtitle: node.summary,
+			href: `${BASE}${node.path}/`,
 			keywords: "event type",
-		}),
-	);
+		}));
 
 	const pages: PaletteItem[] = docs.map((entry) => ({
 		kind: "page",

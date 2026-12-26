@@ -1,10 +1,11 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { marked } from "marked";
 import { describe, expect, it } from "vitest";
 import { rewriteLink } from "../links.mjs";
 import { rewriteLinks } from "../llms.mjs";
+import { buildReference } from "../reference.mjs";
 import { BASE, CORE_ASSETS, CORE_GUIDES, GENERATED_FILES } from "../site.mjs";
 import {
 	DIST_DIR,
@@ -18,6 +19,13 @@ import {
 
 const SITE_BASE = BASE.replace(/\/$/, "");
 const SITE_URL = `https://zz-plant.github.io${BASE}`;
+const REFERENCE_SLUGS = new Set(
+	buildReference({
+		cli: readFileSync(join(DOCS_DIR, "cli.md"), "utf-8"),
+		events: readFileSync(join(DOCS_DIR, "events.md"), "utf-8"),
+		mcp: readFileSync(join(DOCS_DIR, "mcp.md"), "utf-8"),
+	}).map((node) => node.path),
+);
 
 // Every link and image in a Markdown file or an HTML page.
 function extractLinks(content: string): string[] {
@@ -74,7 +82,8 @@ function checkLink(
 		const slug = sitePath.replace(/\/$/, "") || "index";
 		const page = join(DOCS_DIR, `${slug}.md`);
 		return {
-			isValid: existsSync(page) || slug in CORE_GUIDES,
+			isValid:
+				existsSync(page) || slug in CORE_GUIDES || REFERENCE_SLUGS.has(slug),
 			resolvedPath: page,
 		};
 	}

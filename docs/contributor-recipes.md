@@ -18,7 +18,7 @@ If the flag also makes sense for agents, add the matching parameter to the MCP t
 
 1. Write `packages/cli/src/commands/<name>.ts`, exporting a `run<Name>` function that takes plain arguments.
 2. Register it in the file in `packages/cli/src/program/` that fits it best. Wrap it in `withGlobal` if it reads a wiki, so it accepts `--api` and the sign-in flags, and in `withAnalyzerConfig` if it runs the analyzers.
-3. Run `bun run fix`. It adds a section to `cli.md` and a row to the CLI's README. Write a sentence or two and an example in the new section.
+3. Run `bun run fix`. It adds a section to `cli.md` and a row to the CLI's README. Write a sentence or two and an example in the new section. The docs site builds `/cli/<command>/` from that section automatically.
 4. If the command prints page text, print the credit for it too, with `attributionFor` and `attributionLines` from `packages/cli/src/attribution.ts`.
 
 ## An MCP tool, or a parameter on one
@@ -26,7 +26,7 @@ If the flag also makes sense for agents, add the matching parameter to the MCP t
 1. Add it to `TOOLS` in `packages/mcp/src/index.ts`. The description is what an agent reads to choose the tool, so say what it returns.
 2. Handle it in both servers: `handleToolCall` in `packages/cli/src/commands/mcp.ts`, which is the one `refract mcp` runs, and `handleToolCall` in `packages/mcp/src/index.ts`, for code that starts the server itself.
 3. Test it in `packages/cli/src/__tests__/mcp.test.ts`.
-4. Run `bun run fix`. It updates both MCP pages, the MCP README, the agent skill and `.well-known/mcp/server-card.json`. Improve the new text where the schema's description says too little.
+4. Run `bun run fix`. It updates both MCP pages, the MCP README, the agent skill and `.well-known/mcp/server-card.json`. Improve the new text where the schema's description says too little. The docs site builds `/mcp/tools/<tool>/` from that section automatically.
 5. A new tool also goes in the list of tools in `AGENTS.md`.
 
 ## An analyzer that emits event types Refract already has
@@ -55,7 +55,7 @@ In the code:
 
 In the docs:
 
-1. `docs/events.md` and `apps/docs/src/content/docs/events.md`: what triggers it, and what each of its facts means.
+1. `docs/events.md` and `apps/docs/src/content/docs/events.md`: what triggers it, and what each of its facts means. Link the new row in the apps page to `events/<type>.md`; the docs site builds `/events/<type>/` from it.
 2. `apps/docs/src/content/docs/schema.md`: the type itself, and a row in the version table. `SCHEMA_VERSIONING.md` has the same table.
 3. `skills/refract/SKILL.md` and `skills/refract/references/types.md`.
 4. The number of event types, which several pages state: `grep -rnE "[0-9]+ (event )?types" apps/docs/src skills`. A test in `apps/docs/tests/claims-e2e.test.ts` counts them too.

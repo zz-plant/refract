@@ -2,7 +2,9 @@ import { defineCollection } from "astro:content";
 import { docsLoader } from "@astrojs/starlight/loaders";
 import { docsSchema } from "@astrojs/starlight/schema";
 import { glob } from "astro/loaders";
+import { z } from "astro/zod";
 import { CORE_GUIDES } from "../site.mjs";
+import { referenceLoader } from "./loaders/reference";
 
 const guideSlug = (file: string) =>
 	Object.keys(CORE_GUIDES).find(
@@ -20,6 +22,18 @@ export const collections = {
 				path.replace(/^docs\//, ""),
 			),
 			generateId: ({ entry }) => guideSlug(entry),
+		}),
+	}),
+	// One entry per event type, CLI command and MCP tool, rendered from the
+	// reference Markdown so each concept has its own stable URL.
+	reference: defineCollection({
+		loader: referenceLoader(),
+		schema: z.object({
+			kind: z.enum(["event", "cli", "mcp"]),
+			slug: z.string(),
+			title: z.string(),
+			description: z.string(),
+			source: z.string(),
 		}),
 	}),
 };

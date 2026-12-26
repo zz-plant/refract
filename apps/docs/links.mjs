@@ -72,7 +72,7 @@ function rewriteCanonicalImage(href, sourcePath) {
 
 const DESCRIPTION_LENGTH = 155;
 
-function truncateAtWord(text, max) {
+export function truncateAtWord(text, max) {
 	if (text.length <= max) return text;
 	const cut = text.slice(0, max + 1);
 	const end = cut.lastIndexOf(" ");
