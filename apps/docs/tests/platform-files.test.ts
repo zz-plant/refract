@@ -1,11 +1,15 @@
 // Static files and feeds the site publishes outside its HTML pages.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DIST_DIR, REPO_DIR } from "./site";
 
 describe("published platform files", () => {
+	it("publishes .nojekyll so dot directories are served", async () => {
+		expect(existsSync(join(DIST_DIR, ".nojekyll"))).toBe(true);
+	});
+
 	it("publishes robots.txt, security.txt and the MCP server card", async () => {
 		const robots = await readFile(join(DIST_DIR, "robots.txt"), "utf-8");
 		expect(robots).toContain(
