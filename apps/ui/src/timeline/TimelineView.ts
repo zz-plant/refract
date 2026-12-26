@@ -42,6 +42,50 @@ export class TimelineView {
 		this.onSelectEvent?.(this.selected);
 	}
 
+	getSelectedEvent(): EvidenceEvent | null {
+		return this.selected;
+	}
+
+	getFilteredEvents(): EvidenceEvent[] {
+		return this.filtered;
+	}
+
+	private selectedIndex(): number {
+		return this.selected ? this.filtered.indexOf(this.selected) : -1;
+	}
+
+	private selectAt(index: number): void {
+		const event = this.filtered[index];
+		if (!event) return;
+		this.selected = event;
+		this.render();
+		this.onSelectEvent?.(event);
+		const selectedEl = this.container.querySelector(".timeline-item.selected");
+		selectedEl?.scrollIntoView?.({ block: "nearest" });
+	}
+
+	next(): void {
+		if (this.filtered.length === 0) return;
+		const index = this.selectedIndex();
+		this.selectAt(
+			index === -1 ? 0 : Math.min(index + 1, this.filtered.length - 1),
+		);
+	}
+
+	previous(): void {
+		if (this.filtered.length === 0) return;
+		const index = this.selectedIndex();
+		this.selectAt(index === -1 ? 0 : Math.max(index - 1, 0));
+	}
+
+	first(): void {
+		this.selectAt(0);
+	}
+
+	last(): void {
+		this.selectAt(this.filtered.length - 1);
+	}
+
 	/**
 	 * Keep the selected event while it is still listed; otherwise select the
 	 * first listed one, so the diff panel shows a change instead of opening

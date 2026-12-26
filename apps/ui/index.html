@@ -36,6 +36,29 @@
         <div id="panel-schema" class="panel"></div>
       </div>
     </div>
+    <footer id="keyboard-hint" aria-hidden="true">
+      <kbd>j</kbd><kbd>k</kbd> navigate
+      <span>·</span> <kbd>c</kbd> JSON
+      <span>·</span> <kbd>p</kbd> prompt
+      <span>·</span> <kbd>?</kbd> shortcuts
+    </footer>
+    <dialog id="shortcut-help" aria-label="Keyboard shortcuts">
+      <div class="shortcut-box">
+        <div class="shortcut-head">
+          <span>Keyboard shortcuts</span>
+          <button type="button" class="shortcut-close" aria-label="Close shortcuts">esc</button>
+        </div>
+        <dl class="shortcut-list">
+          <div><dt><kbd>j</kbd> / <kbd>↓</kbd></dt><dd>Next event</dd></div>
+          <div><dt><kbd>k</kbd> / <kbd>↑</kbd></dt><dd>Previous event</dd></div>
+          <div><dt><kbd>g</kbd> / <kbd>G</kbd></dt><dd>First / last event</dd></div>
+          <div><dt><kbd>c</kbd></dt><dd>Copy event JSON</dd></div>
+          <div><dt><kbd>p</kbd></dt><dd>Copy event as prompt</dd></div>
+          <div><dt><kbd>?</kbd></dt><dd>This list</dd></div>
+        </dl>
+      </div>
+    </dialog>
+    <div id="viewer-toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

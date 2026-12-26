@@ -19,6 +19,8 @@ bun run preview  # vite preview
 
 - `src/` — Component source code (vanilla TypeScript)
 - `src/language/` — Viz-specific UI components
+- `src/export/EventClipboard.ts` — Event JSON, agent prompt and permalink helpers
+- `src/timeline/ViewerShortcuts.ts` — Keyboard shortcut mapping (j/k, c, p, ?)
 - `tests/` — Vitest test suite
 - `public/sample-data.jsonl` — Valid `EvidenceEvent` objects
 - `dist/` — Build output

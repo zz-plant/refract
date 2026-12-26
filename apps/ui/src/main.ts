@@ -10,6 +10,11 @@ import {
 	notifyEmbedHeight,
 	parseEmbedOptions,
 } from "./export/EmbedController.js";
+import {
+	copyToClipboard,
+	eventToJson,
+	eventToPrompt,
+} from "./export/EventClipboard.js";
 import { ImportUpload } from "./export/ImportUpload.js";
 import { SchemaViewer } from "./export/SchemaViewer.js";
 import { TimelineExport } from "./export/TimelineExport.js";
@@ -19,6 +24,7 @@ import { WordingDiffCard } from "./language/WordingDiffCard.js";
 import { DiffView } from "./timeline/DiffView.js";
 import { EventFilter } from "./timeline/EventFilter.js";
 import { TimelineView } from "./timeline/TimelineView.js";
+import { handleViewerKey } from "./timeline/ViewerShortcuts.js";
 import type { EventType, EvidenceEvent } from "./types.js";
 import "./styles/main.css";
 
@@ -197,5 +203,74 @@ function applyFilters(activeTypes: Set<EventType>): void {
 	exportCtrl.setData(filtered);
 	updateAll(filtered);
 }
+
+// ── Keyboard shortcuts and copy actions ──
+
+let toastTimer = 0;
+function showViewerToast(message: string): void {
+	const toast = document.getElementById("viewer-toast");
+	if (!toast) return;
+	toast.textContent = message;
+	toast.classList.add("show");
+	window.clearTimeout(toastTimer);
+	toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1600);
+}
+
+const helpDialog = document.getElementById(
+	"shortcut-help",
+) as HTMLDialogElement | null;
+
+function toggleHelp(): void {
+	if (!helpDialog) return;
+	if (helpDialog.open) {
+		if (typeof helpDialog.close === "function") helpDialog.close();
+		else helpDialog.removeAttribute("open");
+	} else if (typeof helpDialog.showModal === "function") {
+		helpDialog.showModal();
+	} else {
+		helpDialog.setAttribute("open", "");
+	}
+}
+
+helpDialog
+	?.querySelector(".shortcut-close")
+	?.addEventListener("click", toggleHelp);
+helpDialog?.addEventListener("click", (event) => {
+	if (event.target === helpDialog) toggleHelp();
+});
+
+window.addEventListener("keydown", (event) => {
+	if (event.key === "Escape" && helpDialog?.open) {
+		toggleHelp();
+		return;
+	}
+	handleViewerKey(event, {
+		next: () => timelineView.next(),
+		previous: () => timelineView.previous(),
+		first: () => timelineView.first(),
+		last: () => timelineView.last(),
+		copyJson: () => {
+			const selected = timelineView.getSelectedEvent();
+			if (!selected) {
+				showViewerToast("No event selected");
+				return;
+			}
+			void copyToClipboard(eventToJson(selected)).then((copied) =>
+				showViewerToast(copied ? "Copied event JSON" : "Copy failed"),
+			);
+		},
+		copyPrompt: () => {
+			const selected = timelineView.getSelectedEvent();
+			if (!selected) {
+				showViewerToast("No event selected");
+				return;
+			}
+			void copyToClipboard(eventToPrompt(selected)).then((copied) =>
+				showViewerToast(copied ? "Copied event prompt" : "Copy failed"),
+			);
+		},
+		toggleHelp,
+	});
+});
 
 loadInitialData();

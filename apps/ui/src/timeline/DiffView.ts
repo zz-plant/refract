@@ -1,3 +1,9 @@
+import {
+	copyToClipboard,
+	eventPermalink,
+	eventToJson,
+	eventToPrompt,
+} from "../export/EventClipboard.js";
 import type { DiffLine, EvidenceEvent } from "../types.js";
 
 function computeWordDiff(before: string, after: string): DiffLine[] {
@@ -131,6 +137,57 @@ export class DiffView {
 			"font-size:0.78rem;color:var(--text-dim);margin-bottom:0.5rem;font-family:var(--mono);";
 		sectionInfo.textContent = event.section || "(no section)";
 		this.container.appendChild(sectionInfo);
+
+		const actions = document.createElement("div");
+		actions.className = "diff-actions";
+		const status = document.createElement("span");
+		status.className = "diff-action-status";
+		status.setAttribute("role", "status");
+		const addAction = (
+			label: string,
+			title: string,
+			getText: () => string | null,
+			copiedLabel: string,
+		) => {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "export-btn diff-action-btn";
+			button.textContent = label;
+			button.title = title;
+			button.addEventListener("click", async () => {
+				const text = getText();
+				if (text === null) {
+					status.textContent = "No event ID for a permalink";
+					return;
+				}
+				const copied = await copyToClipboard(text);
+				status.textContent = copied ? copiedLabel : "Copy failed";
+				setTimeout(() => {
+					status.textContent = "";
+				}, 1600);
+			});
+			actions.appendChild(button);
+		};
+		addAction(
+			"Copy JSON",
+			"Copy this event as JSON",
+			() => eventToJson(event),
+			"Copied JSON",
+		);
+		addAction(
+			"Copy prompt",
+			"Copy this event as an agent prompt",
+			() => eventToPrompt(event),
+			"Copied prompt",
+		);
+		addAction(
+			"Copy link",
+			"Copy a link to this event",
+			() => eventPermalink(window.location.href, event),
+			"Copied link",
+		);
+		actions.appendChild(status);
+		this.container.appendChild(actions);
 
 		const diffLines = computeWordDiff(event.before, event.after);
 
