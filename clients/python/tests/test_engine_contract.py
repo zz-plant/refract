@@ -19,14 +19,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from refract import Refract, RefractError, _parse_event  # noqa: E402
+from refract import Refract, RefractError, _parse_event
 
 REPO = Path(__file__).resolve().parents[3]
 EXAMPLES = REPO / "docs" / "examples"
 CAPTURED = sorted(EXAMPLES.glob("*.ndjson"))
-CLI = Path(
-    os.environ.get("REFRACT_CLI", REPO / "packages" / "cli" / "dist" / "src" / "cli.js")
-)
+CLI = Path(os.environ.get("REFRACT_CLI", REPO / "packages" / "cli" / "dist" / "src" / "cli.js"))
 
 
 def test_has_captured_engine_output():
@@ -51,7 +49,7 @@ def test_parses_engine_output_keeping_event_and_analyzer_identity(path):
         assert event.layer == raw["layer"]
         assert event.timestamp == raw["timestamp"]
         assert len(event.deterministicFacts) == len(raw["deterministicFacts"])
-        for fact, raw_fact in zip(event.deterministicFacts, raw["deterministicFacts"]):
+        for fact, raw_fact in zip(event.deterministicFacts, raw["deterministicFacts"], strict=False):
             assert fact.fact == raw_fact["fact"]
             assert fact.detail == raw_fact.get("detail")
             provenance = raw_fact.get("provenance")
@@ -128,5 +126,5 @@ def test_a_date_is_refused_as_a_revision_id(method):
     client = Refract(binary=str(CLI))
     # The address is never reached: the CLI refuses the value before any request.
     kwargs = {"from": "2026-10-01", "api": "http://127.0.0.1:9/w/api.php"}
-    with pytest.raises(RefractError, match="(?s)Use a revision ID.*looks like a date"):
+    with pytest.raises(RefractError, match=r"(?s)Use a revision ID.*looks like a date"):
         getattr(client, method)("Earth", **kwargs)

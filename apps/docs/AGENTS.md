@@ -20,15 +20,17 @@ bun run test         # Builds once, then Vitest checks the built site
 - **Linter/Formatter:** Biome
 - **Tests:** Vitest
 - **Pre-commit:** the repository root's Husky hook runs lint-staged, which uses this directory's `.lintstagedrc.json`
-- **CI:** `.github/workflows/docs-site.yml` at the repository root; `docs-deploy.yml` publishes `main` to https://zz-plant.github.io/refract/
+- **CI:** `.github/workflows/docs-site.yml` at the repository root runs lint, tests, build, Playwright/axe and Lighthouse; `docs-deploy.yml` publishes `main` to https://zz-plant.github.io/refract/
 - **Commit style:** Conventional Commits
 
 ## Verification
 
 ```bash
 bun run lint     # Biome check
-bun run test     # Build, then links, titles, descriptions, JSON-LD, sitemap and llms.txt
+bun run test     # Build, then links, titles, descriptions, JSON-LD, sitemap, llms.txt, feed and budgets
 bun run build    # Production build
+bun run test:e2e # Playwright chromium/webkit/iPhone tests and axe, after a build
+bun run test:lighthouse # Lighthouse CI against the built site
 ```
 
 `tests/seo.test.ts` requires each page's `description` to quote the page's

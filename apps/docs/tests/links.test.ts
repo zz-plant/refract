@@ -177,10 +177,10 @@ async function checkGeneratedLink(
 	}
 }
 
-describe("Documentation Links Validator", async () => {
-	const mdFiles = await findMarkdownFiles();
-	mdFiles.push(join(ROOT_DIR, "README.md"));
+const mdFiles = await findMarkdownFiles();
+mdFiles.push(join(ROOT_DIR, "README.md"));
 
+describe("Documentation Links Validator", () => {
 	for (const file of mdFiles) {
 		const relativeFilePath = file.replace(`${ROOT_DIR}/`, "");
 

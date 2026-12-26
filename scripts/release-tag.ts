@@ -17,8 +17,11 @@
  *     version: already released, nothing to do. It need not be the bump commit:
  *     v0.6.1 was pushed by hand two merges after the bump, at b53f878.
  *   - v<version> is on the remote at a commit whose manifest says another
- *     version, or that main does not contain: fail. npm's copy of that version
- *     did not come from main's.
+ *     version: fail. npm's copy of that version did not come from this release.
+ *   - v<version> is on the remote at a commit main does not contain, but its
+ *     manifest names this version: skip with a warning. Release branches can
+ *     tag their release commit before a squash merge puts the same version on
+ *     main; there is nothing new to publish either way.
  *   - v<version> is on the remote and its message names this workflow run: an
  *     earlier attempt of this run made it, so carry on with the release.
  *
@@ -98,8 +101,9 @@ export function decide(input: { tag: string; version: string; bump: string; exis
   }
   if (!existing.onMain) {
     return {
-      action: "fail",
-      message: `${tag} is on the remote at ${short(existing.commit)}, which main does not contain: ${version} was released from other code than the ${version} main set at ${short(bump)}. Nothing was tagged or published`,
+      action: "skip",
+      commit: existing.commit,
+      message: `${tag} is on the remote at ${short(existing.commit)}, which main does not contain, and names ${version}; main also sets ${version} at ${short(bump)}, so there is nothing to publish. Check the tag if it did not come from a release branch`,
     };
   }
   return {

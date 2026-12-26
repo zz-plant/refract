@@ -37,6 +37,9 @@ export function referenceLoader(): Loader {
 				mcp: bodies.mcp,
 			});
 
+			// Drop entries for commands, tools or events that no longer exist.
+			store.clear();
+
 			for (const node of nodes) {
 				const id = node.path;
 				const filePath = relative(

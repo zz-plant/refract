@@ -8,7 +8,7 @@
 
 ## Reporting a Vulnerability
 
-Varia processes Wikipedia edit history and does not handle user credentials,
+Refract processes Wikipedia edit history and does not handle user credentials,
 PII, or authentication tokens. However, if you discover a security concern:
 
 1. Do not open a public issue.

@@ -12,9 +12,8 @@ Usage:
 """
 
 import json
-from datetime import datetime, timezone
 from dataclasses import dataclass, field
-from typing import Optional
+from datetime import datetime, timezone
 
 
 def _parse_time(value: str) -> datetime:
@@ -34,7 +33,7 @@ class LeakageRecord:
     revision_id: int
     cutoff: str
     leaked: bool
-    event_id: Optional[str] = None
+    event_id: str | None = None
 
 
 @dataclass
@@ -63,14 +62,16 @@ def build_leakage_benchmark(
             continue
 
         ts = _parse_time(event["timestamp"])
-        records.append(LeakageRecord(
-            claim_text=after,
-            first_seen=event["timestamp"],
-            revision_id=event.get("toRevisionId", 0),
-            cutoff=cutoff,
-            leaked=ts > cutoff_dt,
-            event_id=event.get("eventId"),
-        ))
+        records.append(
+            LeakageRecord(
+                claim_text=after,
+                first_seen=event["timestamp"],
+                revision_id=event.get("toRevisionId", 0),
+                cutoff=cutoff,
+                leaked=ts > cutoff_dt,
+                event_id=event.get("eventId"),
+            )
+        )
 
     return records
 
@@ -92,10 +93,12 @@ def build_recency_benchmark(
         if ts <= kd:
             claims_at_date.append(event.get("after", ""))
         else:
-            claims_missing.append({
-                "claim": event.get("after", ""),
-                "appeared": event["timestamp"],
-            })
+            claims_missing.append(
+                {
+                    "claim": event.get("after", ""),
+                    "appeared": event["timestamp"],
+                }
+            )
 
     return {
         "knowledge_date": knowledge_date,
@@ -123,17 +126,17 @@ def check_provenance(
 
         if event["eventType"] == "citation_added":
             result.verified += 1
-        elif event["eventType"] == "citation_removed":
-            result.outdated += 1
-        elif event["eventType"] == "citation_replaced":
+        elif event["eventType"] == "citation_removed" or event["eventType"] == "citation_replaced":
             result.outdated += 1
 
-        result.events.append({
-            "type": event["eventType"],
-            "timestamp": event.get("timestamp"),
-            "before": before[:200],
-            "after": after[:200],
-        })
+        result.events.append(
+            {
+                "type": event["eventType"],
+                "timestamp": event.get("timestamp"),
+                "before": before[:200],
+                "after": after[:200],
+            }
+        )
 
     return result
 
@@ -143,7 +146,7 @@ def score_retrieval_quality(
     retrieved_passages: list[str],
 ) -> list[dict]:
     events = _load_events(events_path)
-    scores = []
+    scores: list[dict[str, object]] = []
 
     for passage in retrieved_passages:
         matches = [e for e in events if passage[:50] in e.get("after", "")]
@@ -156,14 +159,16 @@ def score_retrieval_quality(
         talk = sum(1 for e in matches if e.get("eventType", "").startswith("talk_"))
 
         stability = 1.0 - min(1.0, (reverts * 0.4 + citations * 0.1 + talk * 0.05))
-        scores.append({
-            "passage": passage[:100],
-            "score": round(stability, 3),
-            "reverts": reverts,
-            "citation_churn": citations,
-            "talk_activity": talk,
-            "found": True,
-        })
+        scores.append(
+            {
+                "passage": passage[:100],
+                "score": round(stability, 3),
+                "reverts": reverts,
+                "citation_churn": citations,
+                "talk_activity": talk,
+                "found": True,
+            }
+        )
 
     return scores
 
@@ -171,8 +176,8 @@ def score_retrieval_quality(
 def _load_events(path: str) -> list[dict]:
     events = []
     with open(path) as f:
-        for line in f:
-            line = line.strip()
+        for raw_line in f:
+            line = raw_line.strip()
             if line and not line.startswith("#"):
                 events.append(json.loads(line))
     return events

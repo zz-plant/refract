@@ -43,10 +43,10 @@
     "format": "biome check --write packages scripts tests vitest.config.ts",
     "typecheck": "bun run build && tsc -p tsconfig.tests.json",
     "test": "vitest run",
-    "ci": "bun run check:static && bun run test && bun run check:release -- --pack",
+    "ci": "bun run check:static && bun run audit && bun run test && bun run test:coverage && bun run check:release -- --pack",
     "check": "bun run check:static && bun scripts/test-changed.ts",
     "fix": "bun run format && bun run build && bun run api:reference && bun scripts/command-docs.ts && bun run capture:examples",
-    "check:static": "bun run typecheck && bun run lint && bun run check:api && bun run check:boundaries && bun run check:examples",
+    "check:static": "bun run typecheck && bun run lint && bun run lint:md && bun run secretlint && bun run check:unused && bun run check:api && bun run check:boundaries && bun run check:examples",
     "check:boundaries": "bun scripts/check-boundaries.ts",
     "api:reference": "bun scripts/api-reference.ts",
     "check:api": "bun scripts/api-reference.ts --check",
@@ -55,19 +55,33 @@
     "check:release": "bun scripts/check-release.ts",
     "test:live": "REFRACT_TEST_LIVE=1 vitest run packages/ingestion",
     "clean": "rm -rf packages/*/dist",
-    "postinstall": "mkdir -p node_modules/@refract-org && for pkg in packages/*/; do name=$(basename $pkg); ln -sfn ../../packages/$name node_modules/@refract-org/$name 2>/dev/null; done",
+    "postinstall": "bun scripts/link-workspaces.mjs",
     "prepare": "husky",
     "setup": "mise trust && bun install",
     "assets:check": "bun run scripts/check-assets.ts",
     "assets:generate": "bun run scripts/generate-scenes.ts",
-    "assets:brand": "bun run scripts/generate-brand-icons.ts"
+    "assets:brand": "bun run scripts/generate-brand-icons.ts",
+    "audit": "bun audit --audit-level=high",
+    "test:coverage": "vitest run --coverage",
+    "secretlint": "secretlint \"**/*\"",
+    "lint:md": "markdownlint-cli2 \"docs/**/*.md\" \"apps/docs/src/content/docs/**/*.md\" \"README.md\" \"CONTRIBUTING.md\" \".github/**/*.md\"",
+    "check:unused": "knip --dependencies"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "husky": "^9.1.7",
+    "knip": "^6.58.0",
     "lint-staged": "^17.7.1",
+    "markdownlint-cli2": "^0.25.0",
+    "secretlint": "^15.3.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "packageManager": "bun@1.4.5",
+  "overrides": {
+    "domutils": "^4.1.2"
   }
 }

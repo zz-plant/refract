@@ -16,10 +16,12 @@ Usage:
         print(doc.page_content[:100], doc.metadata["event_type"], doc.metadata["stability_score"])
 """
 
-from typing import Any, Iterator, Optional
+from collections.abc import Iterator
+from typing import Any
 
-from langchain_core.documents import Document
 from langchain_core.document_loaders import BaseLoader
+from langchain_core.documents import Document
+
 from refract import Refract
 
 
@@ -55,7 +57,7 @@ class RefractLoader(BaseLoader):
         self,
         page: str,
         depth: str = "detailed",
-        api_url: Optional[str] = None,
+        api_url: str | None = None,
         min_stability: float = 0.0,
     ):
         self.page = page
@@ -85,8 +87,10 @@ class RefractLoader(BaseLoader):
     def lazy_load(self) -> Iterator[Document]:
         # analyze, not export: the CLI's export is fixed at detailed depth, so the
         # depth argument had no effect, and api_url was never passed on at all.
-        flags = {"api": self.api_url} if self.api_url else {}
-        events = self._client.analyze(self.page, depth=self.depth, **flags)
+        if self.api_url:
+            events = self._client.analyze(self.page, depth=self.depth, api=self.api_url)
+        else:
+            events = self._client.analyze(self.page, depth=self.depth)
         stability = self._compute_stability(events)
 
         for e in events:

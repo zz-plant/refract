@@ -27,8 +27,8 @@ built from this tree (`bun run build` at the repository root first, or set
 
 - **Runtime:** Python 3.10+
 - **Package manager:** Hatch
-- **Tests:** pytest
-- **CI:** `.github/workflows/python.yml` at the repository root, on Python 3.10 and 3.12, against the installed wheel and the CLI built from the same commit
+- **Tests:** pytest with coverage; ruff and mypy run in CI
+- **CI:** `.github/workflows/python.yml` at the repository root, on Python 3.10, 3.12, 3.13 and 3.14, against the installed wheel and the CLI built from the same commit
 - **Commit style:** Conventional Commits
 
 ## Domain Boundary

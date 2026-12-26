@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"private": true,
 	"type": "module",
-	"description": "Standalone visualization UI for Refract — load JSONL, render timelines, diffs, citations",
+	"description": "Standalone visualization UI for Refract \u2014 load JSONL, render timelines, diffs, citations",
 	"license": "AGPL-3.0",
 	"repository": {
 		"type": "git",
@@ -22,7 +22,8 @@
 		"lint": "biome check .",
 		"format": "biome format --write .",
 		"assets:check": "bun run scripts/check-assets.ts",
-		"assets:generate": "bun run scripts/generate-scenes.ts"
+		"assets:generate": "bun run scripts/generate-scenes.ts",
+		"test:coverage": "vitest run --coverage"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.12",

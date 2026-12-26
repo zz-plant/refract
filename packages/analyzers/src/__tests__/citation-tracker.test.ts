@@ -310,7 +310,7 @@ describe("extractCitationAnchors", () => {
     const t0 = performance.now();
     const anchor = extractCitationAnchors(wikitext).byKey.get("r")?.[0] ?? "";
     expect(anchor.length).toBeLessThanOrEqual(1000);
-    expect(performance.now() - t0).toBeLessThan(3000);
+    expect(performance.now() - t0).toBeLessThan(process.env.COVERAGE === "1" ? 8000 : 3000);
   });
 
   it("counts the citations that follow each passage", () => {

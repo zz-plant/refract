@@ -1,0 +1,25 @@
+{
+	"$schema": "https://unpkg.com/knip@5/schema.json",
+	"ignoreBinaries": [
+		"rsvg-convert",
+		"mise",
+		"bzip2",
+		"magick"
+	],
+	"ignoreDependencies": [
+		"@secretlint/secretlint-rule-preset-recommend",
+		"@refract-org/persistence",
+		"@refract-org/persistence"
+	],
+	"ignore": [
+		"apps/docs/**",
+		"apps/ui/**",
+		"clients/python/**",
+		"benchmarks/**",
+		"demo-data/**",
+		"observations/**",
+		"examples/**",
+		"skills/**",
+		"docs/**"
+	]
+}

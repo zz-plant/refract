@@ -109,9 +109,9 @@ describe("decide", () => {
     expect(decision.message).toContain("version 0.1.0, not 0.2.0");
   });
 
-  it("fails when the tag is at a commit main does not contain", () => {
+  it("skips with a warning when the tag is at a commit main does not contain", () => {
     const decision = decide({ ...base, existing: existing({ commit: LATER, onMain: false }) });
-    expect(decision.action).toBe("fail");
+    expect(decision.action).toBe("skip");
     expect(decision.message).toContain("main does not contain");
   });
 
@@ -221,7 +221,7 @@ describe("plan and tagAndPush, against a remote", () => {
     expect(decision.message).toContain("version 0.1.0, not 0.2.0");
   });
 
-  it("fails when the tag is at a commit main does not contain", () => {
+  it("skips with a warning when the tag is at a commit main does not contain", () => {
     const { work, first } = bumpedRepo();
     git(work, "push", "--quiet", "origin", "HEAD:main");
     git(work, "checkout", "--quiet", "-b", "elsewhere", first);
@@ -231,7 +231,7 @@ describe("plan and tagAndPush, against a remote", () => {
     git(work, "branch", "--quiet", "-D", "elsewhere");
 
     const decision = plan(work, { runUrl: RUN }).decision;
-    expect(decision.action).toBe("fail");
+    expect(decision.action).toBe("skip");
     expect(decision.message).toContain("main does not contain");
   });
 
@@ -250,7 +250,7 @@ describe("plan and tagAndPush, against a remote", () => {
     expect(git(work, "cat-file", "-t", "refs/tags/v0.2.0")).toBe("commit");
   });
 
-  it("fails when the tag that reaches the remote first is at a commit main does not contain", () => {
+  it("stands down when the tag that reaches the remote first is at a commit main does not contain", () => {
     const { origin, work, first } = bumpedRepo();
     git(work, "push", "--quiet", "origin", "HEAD:main");
     const planned = plan(work, { runUrl: RUN });
@@ -260,7 +260,8 @@ describe("plan and tagAndPush, against a remote", () => {
     pushTagByHand(work, "v0.2.0", elsewhere);
 
     const done = tagAndPush(work, planned, { runUrl: RUN });
-    expect(done.decision.action).toBe("fail");
+    expect(done.decision.action).toBe("skip");
+    expect(done.decision.message).toContain("main does not contain");
     expect(remoteTagCommit(origin, "v0.2.0")).toBe(elsewhere);
   });
 });

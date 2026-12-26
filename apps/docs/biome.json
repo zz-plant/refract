@@ -6,7 +6,14 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**", "!!**/dist", "!!**/.data", "!**/*.md"]
+		"includes": [
+			"**",
+			"!!**/dist",
+			"!!**/coverage",
+			"!!**/.data",
+			"!**/*.md",
+			"!public/.well-known"
+		]
 	},
 	"formatter": {
 		"enabled": true,

@@ -13,6 +13,11 @@ export default defineConfig({
     ],
   },
   test: {
+    env: {
+      // The performance budget allows for v8 instrumentation overhead when the
+      // suite runs under --coverage.
+      COVERAGE: process.argv.includes("--coverage") ? "1" : "",
+    },
     globals: true,
     testTimeout: 30000,
     hookTimeout: 30000,
@@ -28,5 +33,17 @@ export default defineConfig({
     // hook: vitest discards console output from a file whose tests are all
     // skipped, which is every file the gate closes.
     globalSetup: ["./tests/support/global-setup.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text-summary", "lcov"],
+      include: ["packages/*/src/**/*.ts", "scripts/**/*.ts"],
+      exclude: ["**/__tests__/**", "**/dist/**"],
+      thresholds: {
+        statements: 75,
+        branches: 70,
+        functions: 75,
+        lines: 75,
+      },
+    },
   },
 });

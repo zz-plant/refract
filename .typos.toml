@@ -1,0 +1,95 @@
+[files]
+extend-exclude = [
+	"CHANGELOG.md",
+	"docs/examples/**",
+	"benchmarks/**",
+	"apps/docs/public/**",
+	"apps/docs/src/content/docs/api/**",
+	"observations/**",
+	"**/__tests__/fixtures/**",
+	"**/node_modules/**",
+	"**/dist/**",
+	"**/coverage/**",
+	"bun.lock",
+	"uv.lock",
+	"**/*.svg",
+	"**/*.jsonl",
+]
+
+[default.extend-words]
+refract = "refract"
+wikihistory = "wikihistory"
+wikitext = "wikitext"
+mediawiki = "mediawiki"
+wikidata = "wikidata"
+ndjson = "ndjson"
+jsonl = "jsonl"
+mcp = "mcp"
+llms = "llms"
+satteri = "satteri"
+astro = "astro"
+biome = "biome"
+vitest = "vitest"
+tsx = "tsx"
+mjs = "mjs"
+cjs = "cjs"
+reintroduced = "reintroduced"
+dedupe = "dedupe"
+deduped = "deduped"
+untracked = "untracked"
+byline = "byline"
+harv = "harv"
+sfn = "sfn"
+sfnp = "sfnp"
+sfnm = "sfnm"
+harvnb = "harvnb"
+harvtxt = "harvtxt"
+pagefind = "pagefind"
+starlight = "starlight"
+rolldown = "rolldown"
+devcontainer = "devcontainer"
+mise = "mise"
+husky = "husky"
+markdownlint = "markdownlint"
+playwright = "playwright"
+webkit = "webkit"
+lhci = "lhci"
+corepack = "corepack"
+sbom = "sbom"
+sboms = "sboms"
+cosign = "cosign"
+trivy = "trivy"
+ghcr = "ghcr"
+
+Spezial = "Spezial"
+Speciaal = "Speciaal"
+Speciel = "Speciel"
+BaFin = "BaFin"
+Unter = "Unter"
+Ba = "Ba"
+ND = "ND"
+ser = "ser"
+retrys = "retrys"
+unparseable = "unparseable"
+PN = "PN"
+ein = "ein"
+iy = "iy"
+clos = "clos"
+ure = "ure"
+ist = "ist"
+Als = "Als"
+Lage = "Lage"
+Sie = "Sie"
+Tekst = "Tekst"
+als = "als"
+definito = "definito"
+demonstrat = "demonstrat"
+fo = "fo"
+indicat = "indicat"
+lage = "lage"
+mouvement = "mouvement"
+oder = "oder"
+refere = "refere"
+sie = "sie"
+sur = "sur"
+yor = "yor"

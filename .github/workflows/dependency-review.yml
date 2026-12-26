@@ -1,28 +1,39 @@
-name: Dependency review
+name: Dependency audit
+
+# Dependency review through the GitHub dependency graph is unavailable while the
+# org has the graph disabled, so this audits the lockfile directly on every PR
+# that changes a manifest.
 on:
   pull_request:
     paths:
       - bun.lock
       - package.json
+      - packages/*/package.json
+      - apps/*/package.json
+      - clients/python/pyproject.toml
+      - clients/python/uv.lock
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Cancel a superseded pull request run; let every run on main finish.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
+
 jobs:
-  dependency-review:
+  audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # This job has never passed in this repository: the org has the dependency
-    # graph disabled, so the action errors in seconds with "Dependency review
-    # is not supported on this repository" — on every manifest-touching PR
-    # since June, including every dependabot PR, which sat unmergeable behind
-    # it for two months. It cannot be enabled at repo level. Keep the job
-    # running for signal, but non-blocking, until the org enables the
-    # dependency graph (then remove this flag).
-    continue-on-error: true
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/dependency-review-action@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - run: bun install --frozen-lockfile
+      - run: bun audit --audit-level=high
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install --upgrade pip pip-audit uv
+          uv export --frozen --all-extras --no-hashes --no-emit-project --project clients/python --output-file /tmp/refract-py-requirements.txt
+          pip-audit -r /tmp/refract-py-requirements.txt

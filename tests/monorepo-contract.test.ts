@@ -17,7 +17,7 @@ describe("the Bun version", () => {
     );
     expect(versions.length).toBeGreaterThanOrEqual(workflows.length);
     expect(versions.filter(([, version]) => version !== pinned)).toEqual([]);
-    expect(read("Dockerfile").match(/^FROM oven\/bun:(\S+)$/m)?.[1]).toBe(pinned);
+    expect(read("Dockerfile").match(/^FROM oven\/bun:([0-9.]+)(?:@sha256:[0-9a-f]{64})?$/m)?.[1]).toBe(pinned);
   });
 });
 

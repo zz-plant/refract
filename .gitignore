@@ -23,3 +23,10 @@ benchmarks/*.jsonl.partial
 
 # Read from Wikipedia at each site build; never committed (scripts/weekly-changes.ts)
 apps/docs/.data/
+apps/docs/test-results/
+apps/docs/playwright-report/
+apps/docs/.lighthouseci/
+.coverage
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/

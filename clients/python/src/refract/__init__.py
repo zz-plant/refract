@@ -10,10 +10,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 __all__ = [
-    "Refract",
-    "EvidenceEvent",
     "DeterministicFact",
+    "EvidenceEvent",
     "FactProvenance",
+    "Refract",
     "compute_survival_records",
     "to_networkx",
 ]
@@ -54,17 +54,23 @@ def _parse_event(obj: dict) -> EvidenceEvent:
     facts = []
     for f in obj.get("deterministicFacts", []):
         prov = f.get("provenance")
-        provenance = FactProvenance(
-            analyzer=prov.get("analyzer") if prov else None,
-            version=prov.get("version") if prov else None,
-            inputHashes=prov.get("inputHashes") if prov else None,
-            parameters=prov.get("parameters") if prov else None,
-        ) if prov else None
-        facts.append(DeterministicFact(
-            fact=f.get("fact", ""),
-            detail=f.get("detail"),
-            provenance=provenance,
-        ))
+        provenance = (
+            FactProvenance(
+                analyzer=prov.get("analyzer") if prov else None,
+                version=prov.get("version") if prov else None,
+                inputHashes=prov.get("inputHashes") if prov else None,
+                parameters=prov.get("parameters") if prov else None,
+            )
+            if prov
+            else None
+        )
+        facts.append(
+            DeterministicFact(
+                fact=f.get("fact", ""),
+                detail=f.get("detail"),
+                provenance=provenance,
+            )
+        )
     return EvidenceEvent(
         schemaVersion=obj.get("schemaVersion"),
         eventId=obj.get("eventId"),
@@ -107,6 +113,7 @@ def compute_survival_records(events: list[EvidenceEvent]) -> list[dict[str, Any]
     sentence. A span with no removal is right-censored (event_observed 0).
     """
     from datetime import datetime
+
     records = []
     first_seen: dict[str, str] = {}
     for e in sorted(events, key=lambda x: x.timestamp or ""):
@@ -121,25 +128,29 @@ def compute_survival_records(events: list[EvidenceEvent]) -> list[dict[str, Any]
                     t0 = datetime.fromisoformat(start_ts.replace("Z", "+00:00"))
                     t1 = datetime.fromisoformat(e.timestamp.replace("Z", "+00:00"))
                     duration_days = max(0.0, (t1 - t0).total_seconds() / 86400.0)
-                except Exception:
-                    pass
-            records.append({
-                "statement_key": key,
-                "section": e.section,
-                "start_time": start_ts,
-                "end_time": e.timestamp,
-                "duration_days": duration_days,
-                "event_observed": 1,
-            })
+                except ValueError:
+                    duration_days = None
+            records.append(
+                {
+                    "statement_key": key,
+                    "section": e.section,
+                    "start_time": start_ts,
+                    "end_time": e.timestamp,
+                    "duration_days": duration_days,
+                    "event_observed": 1,
+                }
+            )
     for key, start_ts in first_seen.items():
-        records.append({
-            "statement_key": key,
-            "section": key.split("::")[0],
-            "start_time": start_ts,
-            "end_time": None,
-            "duration_days": None,
-            "event_observed": 0,
-        })
+        records.append(
+            {
+                "statement_key": key,
+                "section": key.split("::")[0],
+                "start_time": start_ts,
+                "end_time": None,
+                "duration_days": None,
+                "event_observed": 0,
+            }
+        )
     return records
 
 
@@ -155,6 +166,7 @@ def to_networkx(events: list[EvidenceEvent]) -> Any:
     whole wikitext. Pass brief or detailed events for a graph of transitions.
     """
     import networkx as nx  # type: ignore
+
     G = nx.DiGraph()
     for e in events:
         if e.fromRevisionId and e.toRevisionId:
@@ -167,7 +179,6 @@ def to_networkx(events: list[EvidenceEvent]) -> Any:
 
 class RefractError(Exception):
     """Raised when the Refract CLI returns a non-zero exit code."""
-    pass
 
 
 class Refract:
@@ -207,18 +218,16 @@ class Refract:
         elif self._binary.endswith(".js"):
             cmd = ["node", self._binary, *args]
         try:
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-        except FileNotFoundError:
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+        except FileNotFoundError as err:
             raise RefractError(
                 "The Refract CLI is required but not found.\n"
                 "Install it: npm install -g @refract-org/cli\n"
                 "Or ensure Node.js is installed: https://nodejs.org\n"
                 "Docs: https://zz-plant.github.io/refract/install/"
-            )
+            ) from err
         if result.returncode != 0:
-            raise RefractError(
-                f"refract CLI exited with code {result.returncode}: {result.stderr.strip()}"
-            )
+            raise RefractError(f"refract CLI exited with code {result.returncode}: {result.stderr.strip()}")
         return result.stdout
 
     def analyze(
@@ -252,9 +261,11 @@ class Refract:
                 events.append(_parse_event(json.loads(line)))
         if as_polars:
             import polars as pl  # type: ignore
+
             return pl.DataFrame([_flatten_event(e) for e in events])
         if as_frame:
             import pandas as pd  # type: ignore
+
             return pd.DataFrame([_flatten_event(e) for e in events])
         return events
 
@@ -293,9 +304,11 @@ class Refract:
                     events.append(_parse_event(json.loads(line)))
             if as_polars:
                 import polars as pl  # type: ignore
+
                 return pl.DataFrame([_flatten_event(e) for e in events])
             if as_frame:
                 import pandas as pd
+
                 return pd.DataFrame([_flatten_event(e) for e in events])
             return events
         return stdout

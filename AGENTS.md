@@ -29,6 +29,10 @@ bun run build      # compile the packages, clearing files whose source is gone
 bun run typecheck  # build, then type-check tests/, scripts/ and each package's tests
 bun run lint       # Biome: lint rules, formatting and import order
 bun run test       # build, then every test
+bun run test:coverage # tests with coverage thresholds
+bun run audit      # dependency advisories at high or critical
+bun run lint:md    # Markdown structure checks
+bun run check:unused # unused dependencies and binaries (knip)
 bun run vitest run packages/analyzers/src/__tests__/wording.test.ts   # one file
 ```
 

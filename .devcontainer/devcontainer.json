@@ -1,0 +1,21 @@
+{
+	"name": "Refract",
+	"image": "oven/bun:1.4.5",
+	"features": {
+		"ghcr.io/devcontainers/features/node:1": { "version": "22" },
+		"ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
+		"ghcr.io/devcontainers/features/git:1": {}
+	},
+	"postCreateCommand": "bun install --frozen-lockfile && bun run build",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"biomejs.biome",
+				"astro-build.astro-vscode",
+				"ms-python.python",
+				"charliermarsh.ruff",
+				"ms-playwright.playwright"
+			]
+		}
+	}
+}

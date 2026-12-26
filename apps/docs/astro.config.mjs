@@ -111,6 +111,15 @@ export default defineConfig({
 					tag: "meta",
 					attrs: { name: "format-detection", content: "telephone=no" },
 				},
+				{
+					tag: "link",
+					attrs: {
+						rel: "alternate",
+						type: "application/rss+xml",
+						title: `${SITE_NAME} changelog`,
+						href: `${SITE_URL}feed.xml`,
+					},
+				},
 			],
 			social: [
 				{ icon: "github", label: "GitHub", href: SOURCE_REPOSITORY },

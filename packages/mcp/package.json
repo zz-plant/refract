@@ -3,7 +3,7 @@
   "version": "0.1.14",
   "type": "module",
   "private": false,
-  "description": "MCP server for Refract — exposes deterministic knowledge-change observation as AI agent tools",
+  "description": "MCP server for Refract \u2014 exposes deterministic knowledge-change observation as AI agent tools",
   "license": "AGPL-3.0",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -13,15 +13,33 @@
     "directory": "packages/mcp"
   },
   "homepage": "https://zz-plant.github.io/refract/",
-  "files": ["dist", "src"],
+  "files": [
+    "dist",
+    "src"
+  ],
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@refract-org/evidence-graph": "^0.5.9",
-    "@refract-org/ingestion": "^0.9.0",
-    "@refract-org/analyzers": "^0.10.3"
+    "@refract-org/evidence-graph": "^0.5.9"
   },
-  "devDependencies": {}
+  "devDependencies": {},
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js",
+      "default": "./dist/src/index.js"
+    },
+    "./dist/*": "./dist/*",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

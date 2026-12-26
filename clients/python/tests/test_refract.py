@@ -1,4 +1,5 @@
 """Tests for refract-py."""
+
 import json
 import subprocess
 import sys
@@ -7,15 +8,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from refract import (
+    DeterministicFact,
+    EvidenceEvent,
+    FactProvenance,
     Refract,
     RefractError,
-    EvidenceEvent,
-    DeterministicFact,
-    FactProvenance,
 )
 
-
 # ── Dataclass construction ──────────────────────────────────────────
+
 
 def test_fact_provenance_defaults():
     """FactProvenance with no args has None fields."""
@@ -70,6 +71,7 @@ def test_evidence_event_defaults():
 
 # ── _parse_event ─────────────────────────────────────────────────────
 
+
 def test_parse_event():
     """Test that a raw dict is correctly parsed into typed objects."""
     raw = {
@@ -95,6 +97,7 @@ def test_parse_event():
         ],
     }
     from refract import _parse_event
+
     event = _parse_event(raw)
     assert event.eventType == "revert_detected"
     assert event.schemaVersion == "0.4.0"
@@ -107,6 +110,7 @@ def test_parse_event():
 def test_parse_event_missing_fields():
     """Missing optional fields should use defaults, not crash."""
     from refract import _parse_event
+
     minimal = {"eventType": "sentence_removed"}
     event = _parse_event(minimal)
     assert event.eventType == "sentence_removed"
@@ -119,6 +123,7 @@ def test_parse_event_missing_fields():
 def test_parse_event_empty_facts():
     """Empty deterministicFacts array should parse cleanly."""
     from refract import _parse_event
+
     raw = {
         "eventType": "section_reorganized",
         "fromRevisionId": 1,
@@ -132,6 +137,7 @@ def test_parse_event_empty_facts():
 def test_parse_event_fact_without_provenance():
     """Fact without provenance should have None provenance."""
     from refract import _parse_event
+
     raw = {
         "eventType": "citation_added",
         "fromRevisionId": 1,
@@ -146,6 +152,7 @@ def test_parse_event_fact_without_provenance():
 def test_parse_event_with_model_interpretation():
     """modelInterpretation field should be parsed (set by downstream consumers)."""
     from refract import _parse_event
+
     raw = {
         "eventType": "sentence_modified",
         "fromRevisionId": 1,
@@ -159,31 +166,35 @@ def test_parse_event_with_model_interpretation():
 
 # ── _flatten_event ───────────────────────────────────────────────────
 
+
 def test_flatten():
     """Test that flatten_event produces the correct flat dict."""
-    from refract import _parse_event, _flatten_event
-    event = _parse_event({
-        "eventType": "citation_added",
-        "schemaVersion": "0.4.0",
-        "fromRevisionId": 10,
-        "toRevisionId": 11,
-        "section": "body",
-        "before": "",
-        "after": "https://example.com",
-        "timestamp": "2026-01-01T00:00:00Z",
-        "layer": "observed",
-        "deterministicFacts": [
-            {
-                "fact": "citation_changed",
-                "detail": "type=added",
-                "provenance": {
-                    "analyzer": "citation-tracker",
-                    "version": "0.4.0",
-                    "inputHashes": [],
-                },
-            }
-        ],
-    })
+    from refract import _flatten_event, _parse_event
+
+    event = _parse_event(
+        {
+            "eventType": "citation_added",
+            "schemaVersion": "0.4.0",
+            "fromRevisionId": 10,
+            "toRevisionId": 11,
+            "section": "body",
+            "before": "",
+            "after": "https://example.com",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "layer": "observed",
+            "deterministicFacts": [
+                {
+                    "fact": "citation_changed",
+                    "detail": "type=added",
+                    "provenance": {
+                        "analyzer": "citation-tracker",
+                        "version": "0.4.0",
+                        "inputHashes": [],
+                    },
+                }
+            ],
+        }
+    )
     flat = _flatten_event(event)
     assert flat["event_type"] == "citation_added"
     assert flat["fact"] == "citation_changed"
@@ -192,13 +203,16 @@ def test_flatten():
 
 def test_flatten_no_facts():
     """Event with no deterministicFacts should have empty fact fields."""
-    from refract import _parse_event, _flatten_event
-    event = _parse_event({
-        "eventType": "sentence_removed",
-        "fromRevisionId": 1,
-        "toRevisionId": 2,
-        "deterministicFacts": [],
-    })
+    from refract import _flatten_event, _parse_event
+
+    event = _parse_event(
+        {
+            "eventType": "sentence_removed",
+            "fromRevisionId": 1,
+            "toRevisionId": 2,
+            "deterministicFacts": [],
+        }
+    )
     flat = _flatten_event(event)
     assert flat["fact"] == ""
     assert flat["fact_detail"] == ""
@@ -207,19 +221,23 @@ def test_flatten_no_facts():
 
 def test_flatten_no_provenance():
     """Event with facts but no provenance should have empty analyzer fields."""
-    from refract import _parse_event, _flatten_event
-    event = _parse_event({
-        "eventType": "revert_detected",
-        "fromRevisionId": 1,
-        "toRevisionId": 2,
-        "deterministicFacts": [{"fact": "revert_detected"}],
-    })
+    from refract import _flatten_event, _parse_event
+
+    event = _parse_event(
+        {
+            "eventType": "revert_detected",
+            "fromRevisionId": 1,
+            "toRevisionId": 2,
+            "deterministicFacts": [{"fact": "revert_detected"}],
+        }
+    )
     flat = _flatten_event(event)
     assert flat["fact"] == "revert_detected"
     assert flat["analyzer_name"] == ""
 
 
 # ── RefractError ─────────────────────────────────────────────────────
+
 
 def test_refract_error():
     """RefractError is a proper exception."""
@@ -230,14 +248,13 @@ def test_refract_error():
 
 def test_refract_error_subprocess_message():
     """RefractError preserves the full error message from the CLI."""
-    err = RefractError(
-        "refract CLI exited with code 1: Page not found"
-    )
+    err = RefractError("refract CLI exited with code 1: Page not found")
     assert "code 1" in str(err)
     assert "Page not found" in str(err)
 
 
 # ── _find_binary ─────────────────────────────────────────────────────
+
 
 def test_find_binary_explicit():
     """_find_binary returns the preferred binary if it exists."""
@@ -258,6 +275,7 @@ def test_find_binary_none():
 
 
 # ── Refract CLI wrapper (unit tests, no actual CLI calls) ────────────
+
 
 def test_refract_constructor_default():
     """Refract() with no args finds binary automatically."""
@@ -371,7 +389,7 @@ def test_langchain_loader_accepts_typed_events(monkeypatch):
 
 
 def test_compute_survival_records():
-    from refract import compute_survival_records, EvidenceEvent
+    from refract import EvidenceEvent, compute_survival_records
 
     events = [
         EvidenceEvent(
@@ -402,7 +420,7 @@ def test_compute_survival_records():
 def test_to_networkx():
     pytest = __import__("pytest")
     pytest.importorskip("networkx")
-    from refract import to_networkx, EvidenceEvent, DeterministicFact
+    from refract import DeterministicFact, EvidenceEvent, to_networkx
 
     events = [
         EvidenceEvent(
@@ -410,9 +428,7 @@ def test_to_networkx():
             fromRevisionId=10,
             toRevisionId=20,
             timestamp="2026-01-01T00:00:00Z",
-            deterministicFacts=[
-                DeterministicFact(fact="citation_added", detail="url=https://example.org/study")
-            ],
+            deterministicFacts=[DeterministicFact(fact="citation_added", detail="url=https://example.org/study")],
         )
     ]
 
@@ -422,6 +438,7 @@ def test_to_networkx():
 
 
 # ── refract_eval ────────────────────────────────────────────────────
+
 
 def _write_events(tmp_path, events):
     path = tmp_path / "events.jsonl"
@@ -433,12 +450,23 @@ def test_leakage_benchmark_accepts_a_date_only_cutoff(tmp_path):
     """The documented cutoff is a bare date; event timestamps end in Z."""
     from refract_eval import build_leakage_benchmark
 
-    path = _write_events(tmp_path, [
-        {"eventType": "sentence_first_seen", "after": "A sentence seen before the cutoff.",
-         "timestamp": "2024-05-31T23:59:59Z", "toRevisionId": 1},
-        {"eventType": "sentence_first_seen", "after": "A sentence seen after the cutoff.",
-         "timestamp": "2024-06-01T00:00:01Z", "toRevisionId": 2},
-    ])
+    path = _write_events(
+        tmp_path,
+        [
+            {
+                "eventType": "sentence_first_seen",
+                "after": "A sentence seen before the cutoff.",
+                "timestamp": "2024-05-31T23:59:59Z",
+                "toRevisionId": 1,
+            },
+            {
+                "eventType": "sentence_first_seen",
+                "after": "A sentence seen after the cutoff.",
+                "timestamp": "2024-06-01T00:00:01Z",
+                "toRevisionId": 2,
+            },
+        ],
+    )
 
     records = build_leakage_benchmark(path, cutoff="2024-06-01")
 
@@ -449,10 +477,13 @@ def test_leakage_benchmark_accepts_a_date_only_cutoff(tmp_path):
 def test_recency_benchmark_accepts_a_date_only_knowledge_date(tmp_path):
     from refract_eval import build_recency_benchmark
 
-    path = _write_events(tmp_path, [
-        {"eventType": "sentence_first_seen", "after": "Known.", "timestamp": "2024-05-01T00:00:00Z"},
-        {"eventType": "sentence_modified", "after": "Not yet known.", "timestamp": "2024-07-01T00:00:00Z"},
-    ])
+    path = _write_events(
+        tmp_path,
+        [
+            {"eventType": "sentence_first_seen", "after": "Known.", "timestamp": "2024-05-01T00:00:00Z"},
+            {"eventType": "sentence_modified", "after": "Not yet known.", "timestamp": "2024-07-01T00:00:00Z"},
+        ],
+    )
 
     result = build_recency_benchmark(path, "2024-06-01")
 

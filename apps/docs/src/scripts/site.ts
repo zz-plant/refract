@@ -97,6 +97,8 @@ function enhanceCodeBlocks(): void {
 		if (!figure || !copyArea || copyArea.querySelector(".copy-prompt-btn")) {
 			continue;
 		}
+		// Scrollable code blocks need a keyboard focus target for keyboard users.
+		pre.tabIndex = 0;
 		const language = pre.getAttribute("data-language") ?? "";
 		const button = document.createElement("button");
 		button.type = "button";
@@ -480,4 +482,18 @@ document.addEventListener("click", (event) => {
 	});
 });
 
+function labelSearchButton(): void {
+	const button = document.querySelector<HTMLButtonElement>(
+		"button[data-open-modal]",
+	);
+	if (!button) return;
+	const keys = Array.from(button.querySelectorAll("kbd kbd"), (key) =>
+		(key.textContent ?? "").trim(),
+	)
+		.filter(Boolean)
+		.join(" ");
+	button.setAttribute("aria-label", keys ? `Search ${keys}` : "Search");
+}
+
+labelSearchButton();
 enhanceCodeBlocks();

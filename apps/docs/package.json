@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"private": true,
 	"type": "module",
-	"description": "Public documentation for Refract — the open-source deterministic observation engine for public revision histories",
+	"description": "Public documentation for Refract \u2014 the open-source deterministic observation engine for public revision histories",
 	"license": "CC-BY-4.0",
 	"repository": {
 		"type": "git",
@@ -20,13 +20,19 @@
 		"preview": "astro preview",
 		"test": "vitest run",
 		"lint": "biome check .",
-		"format": "biome format --write ."
+		"format": "biome format --write .",
+		"test:e2e": "bun run build && playwright test",
+		"test:lighthouse": "lhci autorun",
+		"preview:test": "bun scripts/preview.mjs"
 	},
 	"devDependencies": {
 		"@astrojs/markdown-satteri": "0.5.1",
 		"@astrojs/starlight": "0.43.4",
+		"@axe-core/playwright": "^4.14.1",
 		"@biomejs/biome": "^2.6.12",
 		"@expo-google-fonts/roboto": "^0.4.3",
+		"@lhci/cli": "^0.18.0",
+		"@playwright/test": "^1.66.1",
 		"@resvg/resvg-js": "^2.6.2",
 		"astro": "7.5.3",
 		"marked": "^18.4.4",

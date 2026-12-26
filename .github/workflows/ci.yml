@@ -30,8 +30,47 @@ jobs:
       # what a release of this tree would put on npm; the comparison with what
       # npm already has runs in publish.yml, where npm's state is the point.
       - run: bun run ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
 
-# The viewer (apps/ui) and the docs site (apps/docs) have their own path-filtered
-# workflows, viewer.yml and docs-site.yml, so neither can hold up this gate. The
-# viewer's runs whenever evidence-graph or the captured examples change: it
-# type-checks against the engine's EventType and imports the engine's output.
+  cross-platform:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run test
+
+  node-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["20", "22", "24"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: node packages/cli/dist/src/cli.js --version
+      - run: node packages/cli/dist/src/cli.js init --json > /dev/null
