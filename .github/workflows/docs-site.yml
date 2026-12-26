@@ -7,6 +7,7 @@ name: Docs site
 # and on main docs-deploy.yml builds the site on the same paths before
 # deploying it, so a push run here repeated both.
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
