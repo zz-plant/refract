@@ -1,0 +1,29 @@
+---
+import Default from "@astrojs/starlight/components/Footer.astro";
+import { BASE } from "../../site.mjs";
+
+const MCP_CONFIG = JSON.stringify(
+	{
+		mcpServers: {
+			refract: {
+				command: "npx",
+				args: ["-y", "@refract-org/cli", "mcp"],
+			},
+		},
+	},
+	null,
+	2,
+);
+---
+
+<Default />
+<div class="agent-footer not-content">
+	<span class="agent-footer-label">For agents</span>
+	<a href={`${BASE}agents/`}>Agents guide</a>
+	<a href={`${BASE}llms.txt`}>llms.txt</a>
+	<a href={`${BASE}llms-full.txt`}>llms-full.txt</a>
+	<a href={`${BASE}mcp/`}>MCP server</a>
+	<button type="button" class="agent-copy" data-copy-text={MCP_CONFIG}>
+		Copy MCP config
+	</button>
+</div>

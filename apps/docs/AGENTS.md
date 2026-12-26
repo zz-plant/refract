@@ -49,12 +49,15 @@ src/content/docs/             # One Markdown page per URL (title + description f
   index.md                    # Home page (splash template, hero actions)
   tutorials/                  # Tutorials
 src/content.config.ts         # docs collection, plus the core guides from ../../docs
+src/components/               # Starlight overrides: PageFrame + CommandPalette, Footer agent links
+src/scripts/site.ts           # Command palette, copy-as-prompt, copy buttons, shortcut sheet
 src/pages/[guide].astro       # /review/ and /usage/, from docs/review.md and docs/usage.md
 src/pages/this-week.astro     # /this-week/, a week's changes on ten Wikipedia pages, from .data/weekly-changes.json
+src/pages/palette-index.json.ts # Palette index: actions, CLI commands, MCP tools, events, pages
 src/pages/*.ts                # social-card.png, core-onboarding.svg, pluto-events.ndjson, sitemap.xml, llms.txt, llms-full.txt
 src/llms.ts                   # Every page's title and Markdown, links made absolute
 src/route-data.ts             # JSON-LD, og:type, escaped titles
-src/styles/custom.css         # Theme tokens and home page cards
+src/styles/custom.css         # Theme tokens, home page cards, palette and agent surfaces
 public/                       # Diagrams, screenshots, icons, notebook (served as-is)
 tests/                        # Vitest; tests/build.ts builds the site once first
 ```

@@ -1,0 +1,3 @@
+### Added
+- **The docs site has a command palette, copy-as-agent-prompt buttons and an agents guide.** Press Cmd+K (or Ctrl+K) on any page to jump to pages, CLI commands, MCP tools, event types and actions; every code block has a Copy prompt button; and a new `/agents/` page lists the machine-readable docs and MCP connection steps.
+- **The browser viewer has keyboard navigation and event copy actions.** Use `j`/`k` or the arrow keys to move through events, `g`/`G` for the first or last, `c` to copy the selected event as JSON, `p` to copy it as an agent prompt, and `?` for the shortcut list. The diff panel also has Copy JSON, Copy prompt and Copy link buttons.

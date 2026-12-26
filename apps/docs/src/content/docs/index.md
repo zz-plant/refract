@@ -14,6 +14,12 @@ hero:
       variant: secondary
 ---
 
+<div class="status-chips not-content">
+  <span>deterministic</span>
+  <span>no API key</span>
+  <span>runs locally</span>
+</div>
+
 ## Start with one change
 
 On 24 August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet. Wikipedia's Pluto article went through 43 revisions in under an hour that afternoon. Here's how the first sentence changed along the way:
@@ -96,6 +102,18 @@ npx @refract-org/cli@0.14.1 claim "Pluto" --text "ninth and smallest" --from 715
   <div class="column-card out-of-scope">
     <h4>How to read the results</h4>
     <p>“First seen” means first in the revisions you analyzed, so a shorter range can miss an earlier appearance. New wording doesn't prove there was a dispute, and a citation doesn't prove that the source backs up the sentence. Matching hashes show that an export is consistent with itself. They don't show that it's complete, or who made it. Details such as the export time can differ between two runs that find the same changes.</p>
+  </div>
+</div>
+
+## For agents
+
+<div class="agent-callout not-content">
+  <p>Agents can read this site as text, call Refract over MCP, and copy any code block as a prompt.</p>
+  <div class="agent-links">
+    <a href="agents/">Agents guide</a>
+    <a href="llms.txt">llms.txt</a>
+    <a href="llms-full.txt">llms-full.txt</a>
+    <a href="mcp/">MCP server</a>
   </div>
 </div>
 

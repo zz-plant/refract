@@ -24,7 +24,8 @@ package's `mcp` command. `@refract-org/mcp` is a library you can't run on its ow
 the npm package called just `refract` is an unrelated project, so `npx refract mcp`
 runs someone else's code.
 
-### Claude Code
+Use this configuration in Claude Code, VS Code, Cursor, GitHub Copilot, Claude
+Desktop, or any MCP client that starts stdio servers:
 
 ```json
 {
@@ -37,37 +38,27 @@ runs someone else's code.
 }
 ```
 
-Then prompt Claude Code:
+### Verify the connection
+
+Restart the client and ask it to list Refract's tools. A working connection
+lists the eight tools in [Available tools](#available-tools): `analyze`,
+`claim`, `export`, `cron`, `classify`, `get_statement_history`, `snapshot`, and
+`review`.
+
+To check the package from a terminal, start the server by hand:
+
+```bash
+npx -y @refract-org/cli@0.14.1 mcp
+```
+
+It writes `Refract MCP server starting...` to stderr and waits for MCP messages
+on stdio. Press Ctrl+C to stop.
+
+Then prompt the agent:
 
 > "Analyze the Wikipedia page for Bitcoin and tell me when the most controversial edits happened."
 
-Claude Code calls Refract's MCP tools to fetch the analysis, reads the structured events, and summarizes the findings.
-
-### VS Code / Cursor / GitHub Copilot
-
-```json
-{
-  "mcpServers": {
-    "refract": {
-      "command": "npx",
-      "args": ["-y", "@refract-org/cli", "mcp"]
-    }
-  }
-}
-```
-
-### Claude Desktop
-
-```json
-{
-  "mcpServers": {
-    "refract": {
-      "command": "npx",
-      "args": ["-y", "@refract-org/cli", "mcp"]
-    }
-  }
-}
-```
+The agent calls Refract's MCP tools to fetch the analysis, reads the structured events, and summarizes the findings.
 
 ## Tutorial: Ask an AI agent about claim history
 

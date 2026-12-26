@@ -1,0 +1,55 @@
+---
+---
+
+<div class="cmd-hint" aria-hidden="true">
+	<kbd>⌘K</kbd> commands <span>·</span> <kbd>/</kbd> search <span>·</span> <kbd>?</kbd> shortcuts
+</div>
+
+<dialog class="cmd-palette" id="command-palette" aria-label="Command palette">
+	<div class="cmd-box">
+		<div class="cmd-input-row">
+			<span class="cmd-glyph" aria-hidden="true">›</span>
+			<input
+				id="command-palette-input"
+				type="text"
+				placeholder="Search pages, commands, actions…"
+				autocomplete="off"
+				spellcheck="false"
+				aria-label="Search pages, commands and actions"
+			/>
+			<kbd>esc</kbd>
+		</div>
+		<div
+			class="cmd-results"
+			id="command-palette-results"
+			role="listbox"
+			aria-label="Results"
+		></div>
+		<div class="cmd-footer">
+			<span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+			<span><kbd>↵</kbd> run</span>
+			<span class="cmd-footer-brand">Refract</span>
+		</div>
+	</div>
+</dialog>
+
+<dialog class="shortcut-dialog" id="shortcut-dialog" aria-label="Keyboard shortcuts">
+	<div class="shortcut-box">
+		<div class="shortcut-head">
+			<span>Keyboard shortcuts</span>
+			<button type="button" class="shortcut-close" aria-label="Close shortcuts">esc</button>
+		</div>
+		<dl class="shortcut-list">
+			<div><dt><kbd>⌘</kbd><kbd>K</kbd> / <kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>Command palette</dd></div>
+			<div><dt><kbd>/</kbd></dt><dd>Search</dd></div>
+			<div><dt><kbd>?</kbd></dt><dd>This list</dd></div>
+			<div><dt><kbd>Esc</kbd></dt><dd>Close</dd></div>
+		</dl>
+	</div>
+</dialog>
+
+<div class="site-toast" id="site-toast" role="status" aria-live="polite"></div>
+
+<script>
+	import "../scripts/site.ts";
+</script>

@@ -1,0 +1,11 @@
+---
+import Default from "@astrojs/starlight/components/PageFrame.astro";
+import CommandPalette from "./CommandPalette.astro";
+---
+
+<Default>
+	<Fragment slot="header"><slot name="header" /></Fragment>
+	<Fragment slot="sidebar"><slot name="sidebar" /></Fragment>
+	<slot />
+</Default>
+<CommandPalette />

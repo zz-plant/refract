@@ -5,7 +5,7 @@ import { marked } from "marked";
 import { describe, expect, it } from "vitest";
 import { rewriteLink } from "../links.mjs";
 import { rewriteLinks } from "../llms.mjs";
-import { BASE, CORE_ASSETS, CORE_GUIDES } from "../site.mjs";
+import { BASE, CORE_ASSETS, CORE_GUIDES, GENERATED_FILES } from "../site.mjs";
 import {
 	DIST_DIR,
 	DOCS_DIR,
@@ -80,7 +80,10 @@ function checkLink(
 	}
 	const file = join(PUBLIC_DIR, sitePath);
 	return {
-		isValid: existsSync(file) || sitePath in CORE_ASSETS,
+		isValid:
+			existsSync(file) ||
+			sitePath in CORE_ASSETS ||
+			GENERATED_FILES.includes(sitePath),
 		resolvedPath: file,
 	};
 }

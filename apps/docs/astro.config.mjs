@@ -91,6 +91,10 @@ export default defineConfig({
 			editLink: { baseUrl: `${SOURCE_REPOSITORY}/edit/main/apps/docs/` },
 			customCss: ["./src/styles/custom.css"],
 			routeMiddleware: "./src/route-data.ts",
+			components: {
+				PageFrame: "./src/components/PageFrame.astro",
+				Footer: "./src/components/Footer.astro",
+			},
 			sidebar: [
 				{
 					label: "Getting started",
@@ -130,6 +134,7 @@ export default defineConfig({
 					items: [
 						page("Integrations overview", "integrations"),
 						page("Downstream integration", "downstream"),
+						page("Agents guide", "agents"),
 						page("MCP / AI agents", "mcp"),
 						page("Python SDK", "python-sdk"),
 						page("Refract UI", "visualizer"),

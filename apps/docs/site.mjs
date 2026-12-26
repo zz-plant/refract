@@ -24,6 +24,9 @@ export const CORE_ASSETS = {
 	"pluto-events.ndjson": "docs/examples/pluto-events.ndjson",
 };
 
+// Files the site generates at its root rather than storing in public/.
+export const GENERATED_FILES = ["llms.txt", "llms-full.txt"];
+
 // The home page's "Try it in your browser" link: the hosted viewer opened on
 // the captured Pluto events above, resolved from viewer/ to the site root.
 export const PLUTO_VIEWER_LINK = "viewer/?src=../pluto-events.ndjson";

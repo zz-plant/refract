@@ -52,6 +52,10 @@ export const LLMS_SECTIONS = [
 		heading: "AI agents",
 		entries: [
 			{
+				page: "agents",
+				note: "agent-readable docs, the MCP server and copyable prompts for code blocks",
+			},
+			{
 				page: "mcp",
 				note: "`refract mcp` starts a stdio MCP server; client configuration for Claude Code, VS Code, Cursor, GitHub Copilot and Claude Desktop, and the parameters of each tool",
 			},
