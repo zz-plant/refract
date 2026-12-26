@@ -1,6 +1,6 @@
 // Per-concept reference pages: every event type, CLI command and MCP tool has
 // its own stable URL, listed in the sitemap and in llms.txt / llms-full.txt.
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

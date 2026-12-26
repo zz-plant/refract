@@ -5,7 +5,11 @@ description: "Open a file of exported changes in your browser and look through t
 
 Open a file of exported changes in your browser and look through them as a timeline, with diffs and charts. The file stays in your browser, and nothing is uploaded. Evidence bundles and saved review reports are in other formats and won't open here.
 
-![Refract UI: timeline, word-level diff, and citation panels](assets/refract-ui-screenshot.png)
+<picture>
+  <source srcset="assets/refract-ui-screenshot.avif" type="image/avif">
+  <source srcset="assets/refract-ui-screenshot.webp" type="image/webp">
+  <img src="assets/refract-ui-screenshot.png" alt="Refract UI: timeline, word-level diff, and citation panels" width="1265" height="2483" loading="lazy" decoding="async">
+</picture>
 
 ## Open the viewer
 

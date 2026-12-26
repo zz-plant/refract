@@ -157,6 +157,22 @@ export function siteLinks({ docsDir, repoDir }) {
 			: rewriteLink(node.url, source.pageDir);
 		if (url !== node.url) ctx.setField(node, "url", url);
 	}
+	function rewriteHtmlUrls(value, resolve) {
+		return value
+			.replace(/\bsrcset="([^"]*)"/g, (_, srcset) => {
+				const rewritten = srcset
+					.split(",")
+					.map((candidate) => {
+						const [url, ...descriptor] = candidate.trim().split(/\s+/);
+						return [resolve(url), ...descriptor].join(" ");
+					})
+					.join(", ");
+				return `srcset="${rewritten}"`;
+			})
+			.replace(/\b(src|href)="([^"]*)"/g, (_, attr, url) => {
+				return `${attr}="${resolve(url)}"`;
+			});
+	}
 	return {
 		name: "refract-site-links",
 		before(root, ctx) {
@@ -171,6 +187,16 @@ export function siteLinks({ docsDir, repoDir }) {
 				? rewriteCanonicalImage(node.url, source.guide)
 				: rewriteLink(node.url, source.pageDir);
 			if (url !== node.url) ctx.setField(node, "url", url);
+		},
+		html(node, ctx) {
+			const source = sourceOf(ctx);
+			if (!source) return;
+			const resolve = (url) =>
+				source.guide
+					? rewriteCanonicalImage(url, source.guide)
+					: rewriteLink(url, source.pageDir);
+			const value = rewriteHtmlUrls(node.value, resolve);
+			if (value !== node.value) ctx.setField(node, "value", value);
 		},
 	};
 }

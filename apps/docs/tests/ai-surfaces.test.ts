@@ -156,3 +156,56 @@ describe("agent surfaces", () => {
 		expect(mcp).not.toContain("### Claude Desktop");
 	});
 });
+
+describe("Apple platform support", () => {
+	it("sets iPhone metadata and a safe-area viewport on every page", async () => {
+		const html = await readFile(
+			join(DIST_DIR, "quickstart/index.html"),
+			"utf-8",
+		);
+		expect(html).toContain(
+			'<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"',
+		);
+		expect(html).toContain('<meta name="color-scheme" content="dark light"');
+		expect(html).toContain(
+			'<meta name="theme-color" content="#07090f" media="(prefers-color-scheme: dark)"',
+		);
+		expect(html).toContain(
+			'<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"',
+		);
+		expect(html).toContain(
+			'<meta name="apple-mobile-web-app-title" content="Refract"',
+		);
+		expect(html).toContain('closedby="any"');
+	});
+
+	it("ships modern CSS for view transitions, touch, motion and transparency", async () => {
+		const files = await findFiles(join(DIST_DIR, "_astro"), ".css");
+		const css = (
+			await Promise.all(files.map((file) => readFile(file, "utf-8")))
+		).join("\n");
+		expect(css).toContain("@view-transition");
+		expect(css).toMatch(/prefers-reduced-motion/);
+		expect(css).toMatch(/prefers-reduced-transparency/);
+		expect(css).toMatch(/pointer:\s*coarse/);
+		expect(css).toMatch(/safe-area-inset/);
+		expect(css).toMatch(/text-wrap/);
+	});
+
+	it("serves the screenshot as AVIF and WebP with PNG fallback", async () => {
+		const html = await readFile(
+			join(DIST_DIR, "visualizer/index.html"),
+			"utf-8",
+		);
+		expect(html).toContain("/refract/assets/refract-ui-screenshot.avif");
+		expect(html).toContain("/refract/assets/refract-ui-screenshot.webp");
+		expect(html).toContain('loading="lazy"');
+		for (const file of [
+			"refract-ui-screenshot.avif",
+			"refract-ui-screenshot.webp",
+			"refract-ui-screenshot.png",
+		]) {
+			expect(existsSync(join(DIST_DIR, "assets", file)), file).toBe(true);
+		}
+	});
+});

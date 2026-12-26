@@ -1,0 +1,2 @@
+### Changed
+- **The docs site and browser viewer are tuned for iPhone and modern Safari.** Pages declare light and dark theme colors, paint under the notch with safe-area insets, respect reduced motion and reduced transparency, enlarge touch targets and form controls, and use 16px inputs so iOS Safari does not zoom the page. The docs site enables cross-document view transitions and balanced heading wrapping; the viewer installs as a standalone web app and its screenshot is served as AVIF or WebP with a PNG fallback.

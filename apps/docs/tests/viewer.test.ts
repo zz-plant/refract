@@ -61,3 +61,34 @@ describe("Viewer", () => {
 		}
 	});
 });
+
+describe("Viewer iPhone support", () => {
+	it("declares standalone web-app metadata and safe-area viewport", async () => {
+		const html = await readFile(join(viewerDist, "index.html"), "utf-8");
+		expect(html).toContain(
+			'content="width=device-width, initial-scale=1.0, viewport-fit=cover"',
+		);
+		expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"');
+		expect(html).toContain(
+			'name="apple-mobile-web-app-status-bar-style" content="black-translucent"',
+		);
+		expect(html).toContain('closedby="any"');
+		const manifest = JSON.parse(
+			await readFile(join(viewerDist, "site.webmanifest"), "utf-8"),
+		) as { display: string; scope: string };
+		expect(manifest.display).toBe("standalone");
+		expect(manifest.scope).toBe("./");
+	});
+
+	it("ships touch, safe-area, motion and transparency CSS", async () => {
+		const files = await findFiles(join(viewerDist, "assets"), ".css");
+		const css = (
+			await Promise.all(files.map((file) => readFile(file, "utf-8")))
+		).join("\n");
+		expect(css).toMatch(/safe-area-inset/);
+		expect(css).toMatch(/pointer:\s*coarse/);
+		expect(css).toMatch(/prefers-reduced-motion/);
+		expect(css).toMatch(/prefers-reduced-transparency/);
+		expect(css).toContain("100dvh");
+	});
+});

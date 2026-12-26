@@ -112,6 +112,14 @@ export const onRequest = defineRouteMiddleware(({ locals }) => {
 	const ogType = find("meta", "property", "og:type");
 	if (url === SITE_URL && ogType?.attrs) ogType.attrs.content = "website";
 
+	// Let the page paint under the notch and home indicator; the custom CSS
+	// keeps fixed controls inside the safe area.
+	const viewport = find("meta", "name", "viewport");
+	if (viewport?.attrs) {
+		viewport.attrs.content =
+			"width=device-width, initial-scale=1, viewport-fit=cover";
+	}
+
 	const label = currentLabel(sidebar as SidebarEntry[]) ?? title;
 	// "<" is escaped so no title can close the script element early.
 	head.push({

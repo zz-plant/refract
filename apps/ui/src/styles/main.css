@@ -960,3 +960,126 @@ dialog#shortcut-help::backdrop {
 	opacity: 1;
 	transform: translate(-50%, 0);
 }
+
+/* ── Apple platform polish ── */
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	color-scheme: dark;
+}
+
+body {
+	min-height: 100vh;
+	padding-left: env(safe-area-inset-left);
+	padding-right: env(safe-area-inset-right);
+}
+
+@supports (height: 100dvh) {
+	body {
+		min-height: 100dvh;
+	}
+}
+
+#app {
+	padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+button,
+select,
+a {
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+}
+
+#app-header h1 {
+	text-wrap: balance;
+}
+
+#panel-timeline {
+	max-height: 80vh;
+	overscroll-behavior: contain;
+}
+
+@supports (height: 100dvh) {
+	#panel-timeline {
+		max-height: 80dvh;
+	}
+}
+
+#keyboard-hint {
+	bottom: calc(0.75rem + env(safe-area-inset-bottom));
+	right: calc(1rem + env(safe-area-inset-right));
+}
+
+#viewer-toast {
+	bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+dialog#shortcut-help {
+	max-height: calc(100vh - 2rem);
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+@supports (height: 100dvh) {
+	dialog#shortcut-help {
+		max-height: calc(100dvh - 2rem);
+	}
+}
+
+@media (max-width: 720px) {
+	html {
+		font-size: 15px;
+	}
+}
+
+/* Touch screens: 16px form controls stop iOS Safari from zooming on focus, and
+   44px targets match the iPhone touch guidelines. */
+@media (pointer: coarse) {
+	button,
+	select {
+		min-height: 44px;
+		font-size: 16px;
+	}
+
+	.filter-tag {
+		min-height: 40px;
+	}
+
+	.timeline-item {
+		padding-block: 0.7rem;
+	}
+
+	.diff-action-btn {
+		min-height: 40px;
+		padding: 0.4rem 0.7rem;
+	}
+
+	#shortcut-help .shortcut-close {
+		min-height: 40px;
+		min-width: 40px;
+		font-size: 0.85rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
+
+	#viewer-toast {
+		transform: translate(-50%, 0);
+	}
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	dialog#shortcut-help::backdrop {
+		backdrop-filter: none;
+		background: rgba(3, 5, 10, 0.85);
+	}
+}

@@ -79,6 +79,38 @@ export default defineConfig({
 					tag: "meta",
 					attrs: { property: "og:image:alt", content: SOCIAL_CARD.alt },
 				},
+				{
+					tag: "meta",
+					attrs: { name: "color-scheme", content: "dark light" },
+				},
+				{
+					tag: "meta",
+					attrs: {
+						name: "theme-color",
+						content: "#07090f",
+						media: "(prefers-color-scheme: dark)",
+					},
+				},
+				{
+					tag: "meta",
+					attrs: {
+						name: "theme-color",
+						content: "#ffffff",
+						media: "(prefers-color-scheme: light)",
+					},
+				},
+				{
+					tag: "meta",
+					attrs: { name: "apple-mobile-web-app-title", content: SITE_NAME },
+				},
+				{
+					tag: "meta",
+					attrs: { name: "application-name", content: SITE_NAME },
+				},
+				{
+					tag: "meta",
+					attrs: { name: "format-detection", content: "telephone=no" },
+				},
 			],
 			social: [
 				{ icon: "github", label: "GitHub", href: SOURCE_REPOSITORY },
