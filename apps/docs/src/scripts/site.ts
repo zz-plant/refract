@@ -487,11 +487,20 @@ function labelSearchButton(): void {
 		"button[data-open-modal]",
 	);
 	if (!button) return;
-	// The label must contain the visible text (Search + its shortcut), or axe's
-	// label-content-name-mismatch fails; on mobile the text is hidden.
-	const visible = (button.innerText ?? "").replace(/\s+/g, " ").trim();
-	button.setAttribute("aria-label", visible || "Search");
+	const label = button.querySelector<HTMLElement>("span[aria-hidden='true']");
+	// On desktop let the visible "Search" text and shortcut name the button, so
+	// the accessible name always matches the visible text; on mobile the text is
+	// hidden, so keep an explicit label.
+	if (window.matchMedia("(min-width: 50rem)").matches) {
+		button.removeAttribute("aria-label");
+		label?.removeAttribute("aria-hidden");
+	} else {
+		button.setAttribute("aria-label", "Search");
+		label?.setAttribute("aria-hidden", "true");
+	}
 }
-
 labelSearchButton();
+window
+	.matchMedia("(min-width: 50rem)")
+	.addEventListener("change", labelSearchButton);
 enhanceCodeBlocks();
