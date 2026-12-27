@@ -140,6 +140,14 @@ A number for `options` is the window in hours.
 function findRevertedStates(metadata: readonly RevisionMetadata[], options?: number | RevertedStateOptions): Set<number>;
 ```
 
+### getRunTraceId
+
+The trace ID currently attached to requests, if any.
+
+```ts
+function getRunTraceId(): string | null;
+```
+
 ### hasRunEventListeners
 
 Whether anything is listening, so a caller can skip building an event nobody reads.
@@ -331,6 +339,14 @@ DEFAULT_USER_AGENT.
 
 ```ts
 function setDefaultUserAgent(userAgent: string | undefined): void;
+```
+
+### setRunTraceId
+
+Sets the trace ID sent as `X-Refract-Trace-Id` on requests in this process, or clears it.
+
+```ts
+function setRunTraceId(traceId: string | null): void;
 ```
 
 ### setWikimediaRequestsPerMinute

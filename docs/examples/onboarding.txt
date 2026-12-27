@@ -1,5 +1,5 @@
 
-  Refract is a git log for Wikipedia.
+  Refract is a git log for public knowledge.
   Here's an example you can read offline: five versions of a page about a
   made-up library. The dates, revision numbers, and link are made up too.
 
@@ -20,7 +20,7 @@
     After:  The library provides free printing for all registered members
     The same sentence was put back the next day.
 
-  Real Wikipedia pages go through the same analysis. The sample text is in
+  Live wiki pages go through the same analysis. The sample text is in
   packages/cli/src/onboarding-sample.ts in the Refract repository.
 
   Get these changes as data (still offline):

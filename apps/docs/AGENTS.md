@@ -102,7 +102,7 @@ Without that file the page says it has nothing to show. The tests build it from
 - Reference packages as `@refract-org/<name>`.
 - Reference the CLI as `refract` (`wikihistory` works as a backward-compat alias).
 - Use `refract` as the command name in all code examples.
-- Lead with "git log for Wikipedia". "Deterministic observation engine" is the technical description, for pages about how it works.
+- Lead with "git log for public knowledge". "Deterministic observation engine" is the technical description, for pages about how it works.
 - L1/L2/L3 references are legacy — prefer "deterministic" / "observation layer".
 
 ## Adding a page

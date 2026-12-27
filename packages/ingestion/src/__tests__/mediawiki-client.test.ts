@@ -6,6 +6,7 @@ import {
   retryAfterMs,
   selectLongitudinalRevisions,
 } from "../mediawiki-client.js";
+import { setRunTraceId } from "../run-events.js";
 import {
   DEFAULT_USER_AGENT,
   defaultUserAgent,
@@ -757,5 +758,17 @@ describe("MediaWikiClient requests in flight", () => {
     slowWiki();
     const client = new MediaWikiClient({ ...unlimitedRate });
     expect(await client.fetchSections([1], 0)).toEqual(new Map([[1, "r1"]]));
+  });
+});
+
+describe("trace context", () => {
+  it("sends the active run trace ID on wiki requests and clears it", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(revisionsPage([1])));
+    vi.stubGlobal("fetch", fetchMock);
+    setRunTraceId("0123456789abcdef0123456789abcdef");
+    const client = new MediaWikiClient({ apiUrl: "https://example.test/w/api.php", minDelayMs: 0 });
+    await client.fetchRevisions("Test");
+    expect(fetchMock.mock.calls[0][1].headers["X-Refract-Trace-Id"]).toBe("0123456789abcdef0123456789abcdef");
+    setRunTraceId(null);
   });
 });

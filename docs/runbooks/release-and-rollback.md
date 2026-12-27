@@ -1,0 +1,87 @@
+# Release, rollback and game-day checklist
+
+Refract publishes packages, a multi-arch container and a static docs site. Keep
+this checklist next to a release or an incident.
+
+## Docs site rollback
+
+1. The site is a GitHub Pages artifact built from `main` by
+   `.github/workflows/docs-deploy.yml`. To roll back, revert the bad commit on
+   `main` (or restore the last good tree) and let the workflow rebuild.
+2. For a quick check before reverting, run the same smoke checks locally:
+   `bun run test` in `apps/docs`, then `bun run test:e2e` and
+   `bun run test:lighthouse`.
+3. The deploy job verifies the live URLs after publishing; `uptime.yml` repeats
+   the check daily. A failed smoke check does not undo the deploy — revert and
+   redeploy.
+4. Hashed JS/CSS assets are immutable; HTML, `llms.txt`, `palette-index.json`
+   and `feed.xml` are the files to check when a stale cache is suspected.
+
+## npm package rollback
+
+1. Published versions are immutable. Do not `npm unpublish` a version that
+   dependents may resolve; deprecate it instead:
+   `npm deprecate @refract-org/<pkg>@<version> "reason; use <version> or later"`.
+2. Publish a patch from `main` through `.github/workflows/publish.yml`. The
+   workflow uses OIDC trusted publishing and `--provenance`, waits for registry
+   readback in dependency order, and skips versions already published.
+3. Verify the release locally with `bun scripts/check-release.ts --registry --pack`.
+4. GitHub attestations are attached to the release tarballs and container
+   digests; keep the tag and digest in the incident note.
+
+## Container rollback
+
+1. Pull the previous immutable version tag (or digest) instead of retagging
+   `latest` by hand.
+2. If a rollback tag is required, point it at the previous digest with
+   `docker buildx imagetools create --tag ghcr.io/zz-plant/refract/cli:rollback <previous-digest>`.
+3. Verify the digest signature with `cosign verify` before shifting traffic.
+
+## Stale-cache and game-day drill
+
+Run this before a release or after an edge change:
+
+```bash
+bun run ci
+bun run --cwd apps/docs test:e2e
+bun run --cwd apps/docs test:lighthouse
+curl -fsS https://zz-plant.github.io/refract/ >/dev/null
+curl -fsS https://zz-plant.github.io/refract/llms.txt >/dev/null
+curl -fsS https://zz-plant.github.io/refract/viewer/ >/dev/null
+```
+
+- Confirm the live site serves the expected commit's `palette-index.json`,
+  `feed.xml`, `security.txt` and `mcp/server-card.json`.
+- Confirm the previous Docker digest still starts:
+  `docker run --rm ghcr.io/zz-plant/refract/cli:<previous-tag> --version`.
+- Record the commit, workflow run URL and digest in the release note.
+
+## Schema and state migrations
+
+SQLite cache changes are additive and checked before `ALTER TABLE`; keep a copy
+of the cache database before an upgrade if rollback matters. Schema versions are
+documented in `SCHEMA_VERSIONING.md` and the compatibility matrix in
+`COMPATIBILITY.md`. New event types bump `EVENT_SCHEMA_VERSION`; readers should
+ignore unknown event types until they upgrade.
+
+## Live previews, canary and rollback workflows
+
+- **Pull request previews:** `.github/workflows/docs-preview.yml` builds the site
+  with the preview base (`SITE_BASE=/`, `VIEWER_BASE=/viewer/`) and, when
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set, deploys a Cloudflare
+  Pages preview and comments its URL on the PR. Set `CLOUDFLARE_PAGES_PROJECT`
+  (default `refract-docs`) to use another project. Without credentials it still
+  builds and notes the PR artifact uploaded by Docs site.
+- **Canary:** run Docs preview by `workflow_dispatch` with a `ref` input; it
+  deploys that ref to the `canary` Pages branch for a live check before merging.
+- **Instant rollback:** run **Roll back docs site** (`docs-rollback.yml`) with
+  the good commit SHA and a reason. It builds that commit, deploys it to GitHub
+  Pages and runs the same smoke checks as a normal deploy.
+- **RUM and errors:** the docs client sends Web Vitals (LCP, CLS) and page errors
+  only when the `REFRACT_RUM_ENDPOINT` repository variable is set; the optional
+  `workers/rum` collector writes one line per event to Workers Logs and stores
+  nothing. Deploy it with the RUM worker workflow and set the variable to its
+  URL. No cookies, IDs or page text are collected.
+- **Trace context:** every CLI run receipt has a `traceId`, and wiki requests in
+  that run carry `X-Refract-Trace-Id: <traceId>`. Use it to correlate a receipt
+  with wiki request logs or proxy traces.

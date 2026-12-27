@@ -10,9 +10,12 @@
 			"**",
 			"!!**/dist",
 			"!!**/coverage",
+			"!!**/test-results",
+			"!!**/playwright-report",
 			"!!**/.data",
 			"!**/*.md",
-			"!public/.well-known"
+			"!public/.well-known",
+			"!public/mcp/server-card.json"
 		]
 	},
 	"formatter": {

@@ -14,7 +14,7 @@ import { DATA_PAGES, DIST_DIR, pageSlugs, renderedPathForSlug } from "./site";
 
 const SITE_URL = "https://zz-plant.github.io/refract/";
 const SITE_DESCRIPTION =
-	"A git log for Wikipedia: see how a page's sentences, citations, and structure changed, revision by revision, as data you can check.";
+	"A git log for public knowledge: see how a page's sentences, citations, and structure changed, revision by revision, as data you can check.";
 // Pages that use the site description: the home page by design, and pages with
 // no prose paragraph to describe them (the build logs these).
 const SITE_DESCRIPTION_PAGES = ["glossary", "index"];
