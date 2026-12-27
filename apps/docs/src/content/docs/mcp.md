@@ -48,7 +48,7 @@ lists the eight tools in [Available tools](#available-tools): `analyze`,
 To check the package from a terminal, start the server by hand:
 
 ```bash
-npx -y @refract-org/cli@0.14.1 mcp
+npx -y @refract-org/cli@0.15.0 mcp
 ```
 
 It writes `Refract MCP server starting...` to stderr and waits for MCP messages

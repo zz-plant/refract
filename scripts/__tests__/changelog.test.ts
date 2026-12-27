@@ -6,8 +6,10 @@ const fixed = parseEntry("a.md", "### Fixed\n- **One** (#1).\n");
 const both = parseEntry("b.md", "Read this first.\n\n### Added\n- **Two** (#2).\n\n### Fixed\n- **Three** (#2).\n");
 
 describe("the files waiting in changelog/", () => {
-  it.each(waitingFiles("."))("%s can go into a release", (path) => {
-    expect(() => parseEntry(path, readFileSync(path, "utf8"))).not.toThrow();
+  it("contains only files that can go into a release", () => {
+    for (const path of waitingFiles(".")) {
+      expect(() => parseEntry(path, readFileSync(path, "utf8")), path).not.toThrow();
+    }
   });
 });
 

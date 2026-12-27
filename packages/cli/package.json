@@ -1,6 +1,6 @@
 {
   "name": "@refract-org/cli",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "mcpName": "io.github.zz-plant/refract",
   "type": "module",
   "private": false,
@@ -30,14 +30,14 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@refract-org/mcp": "^0.1.14",
-    "@refract-org/ingestion": "^0.9.0",
-    "@refract-org/analyzers": "^0.10.3",
-    "@refract-org/evidence-graph": "^0.5.9",
+    "@refract-org/mcp": "^0.1.15",
+    "@refract-org/ingestion": "^0.10.0",
+    "@refract-org/analyzers": "^0.11.0",
+    "@refract-org/evidence-graph": "^0.6.0",
     "commander": "^15.1.0"
   },
   "optionalDependencies": {
-    "@refract-org/eval": "^0.2.4",
+    "@refract-org/eval": "^0.3.0",
     "parquetjs-lite": "^0.8.7"
   },
   "devDependencies": {},

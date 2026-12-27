@@ -1,6 +1,6 @@
 {
   "name": "@refract-org/persistence",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "private": true,
   "description": "Local SQLite persistence for Refract observation cache and claim storage",
@@ -25,7 +25,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@refract-org/evidence-graph": "^0.5.4"
+    "@refract-org/evidence-graph": "^0.6.0"
   },
   "devDependencies": {},
   "sideEffects": false,

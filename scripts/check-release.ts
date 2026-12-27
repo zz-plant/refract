@@ -253,6 +253,7 @@ export const DOC_VERSION_PINS: ReadonlyArray<{ path: string; pattern: RegExp }> 
     pattern: new RegExp(`(?<=This walkthrough uses CLI version )${VERSION}`, "g"),
   },
   { path: "apps/docs/src/content/docs/index.md", pattern: installed },
+  { path: "apps/docs/src/content/docs/mcp.md", pattern: installed },
   { path: "apps/docs/src/content/docs/cli.md", pattern: new RegExp(`(?<=The tables describe CLI )${VERSION}`, "g") },
   {
     path: "apps/docs/src/content/docs/tutorials/model-evaluation.md",

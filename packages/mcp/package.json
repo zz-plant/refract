@@ -1,6 +1,6 @@
 {
   "name": "@refract-org/mcp",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "type": "module",
   "private": false,
   "description": "MCP server for Refract \u2014 exposes deterministic knowledge-change observation as AI agent tools",
@@ -22,7 +22,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@refract-org/evidence-graph": "^0.5.9"
+    "@refract-org/evidence-graph": "^0.6.0"
   },
   "devDependencies": {},
   "sideEffects": false,

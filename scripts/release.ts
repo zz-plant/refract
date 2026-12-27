@@ -71,6 +71,7 @@ setVersion("packages/cli/src/version.ts", /(REFRACT_VERSION = ")[^"]+(")/);
 setVersion("server.json", /("version":\s*")[^"]+(",\s*"websiteUrl")/);
 setVersion("server.json", /("identifier":\s*"@refract-org\/cli",\s*"version":\s*")[^"]+(")/);
 setVersion(".well-known/mcp/server-card.json", /("version":\s*")[^"]+(")/);
+setVersion("apps/docs/public/mcp/server-card.json", /("version":\s*")[^"]+(")/);
 
 // The pages that tell a reader which CLI to install, or which one they describe.
 for (const { path, pattern } of DOC_VERSION_PINS) {
@@ -90,7 +91,7 @@ await $`bun run build`;
 await $`bun scripts/capture-review.ts`;
 
 const tag = `v${next}`;
-await $`git add package.json CHANGELOG.md changelog packages/cli/package.json packages/cli/src/version.ts server.json .well-known/mcp/server-card.json docs/examples/review.md docs/examples/review.json docs/examples/review-citations.md ${docPaths}`;
+await $`git add package.json CHANGELOG.md changelog packages/cli/package.json packages/cli/src/version.ts server.json .well-known/mcp/server-card.json apps/docs/public/mcp/server-card.json docs/examples/review.md docs/examples/review.json docs/examples/review-citations.md ${docPaths}`;
 await $`git commit -m "chore: release ${tag}"`;
 
 console.log(`\nCommitted ${tag}. Merging this commit to main releases it: publish.yml tags`);
