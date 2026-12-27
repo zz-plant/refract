@@ -29,6 +29,9 @@ this checklist next to a release or an incident.
 4. GitHub attestations are attached to the release tarballs, standalone CLI
    binaries and container digests; each release also attaches `SHA256SUMS` for
    the macOS/Linux/Windows binaries. Keep the tag and digest in the incident note.
+   The Homebrew tap at `zz-plant/homebrew-tap` refreshes `Formula/refract.rb` from
+   the latest release daily and can be run on demand from its `Update formula`
+   workflow.
 5. Every standalone binary is built and smoke-tested on its native runner before
    upload. Optional code signing uses repository secrets:
    - macOS: `MACOS_CERTIFICATE` (base64 `.p12`), `MACOS_CERTIFICATE_PASSWORD`,

@@ -33,6 +33,16 @@ last acknowledged report. Refract returns structured events; the agent reads
 them and decides what they mean. The [MCP tutorial](tutorials/mcp-agent.md) walks
 through the full flow.
 
+## Install the skill
+
+Refract also ships an agent skill in [`skills/refract`](https://github.com/zz-plant/refract/tree/main/skills/refract). Install it with the skills CLI:
+
+```bash
+npx skills add zz-plant/refract -g
+```
+
+Or copy it by hand: `cp -R skills/refract ~/.claude/skills/`.
+
 ## Copy a block as a prompt
 
 Every code block has a Copy prompt button beside Copy. It copies the block
