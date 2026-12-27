@@ -48,10 +48,11 @@ this checklist next to a release or an incident.
    the same tag using PyPI trusted publishing (`skip-existing: true`). Before the
    first publish, add a pending trusted publisher on PyPI for project
    `refract-py`: owner `zz-plant`, repository `refract`, workflow filename
-   `python-publish.yml`, environment `pypi`. The upload can then be run from
-   `main` with `gh workflow run python-publish.yml --ref main`, or on the next
-   release tag. If a tag only changes JS packages, the upload skips existing
-   files.
+   `python-publish.yml`, environment `pypi`. Then set the repository variable
+   `PYPI_PUBLISH=true` (`gh variable set PYPI_PUBLISH --body true`); until it is
+   `true`, the Python job is skipped. Run the first upload from `main` with
+   `gh workflow run python-publish.yml --ref main`, or let the next release tag
+   run it. If a tag only changes JS packages, the upload skips existing files.
 
 ## Container rollback
 
