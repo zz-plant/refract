@@ -2,7 +2,22 @@
 
 The tools behind `refract mcp`. With them, an AI agent can look up how a page on Wikipedia or another MediaWiki wiki changed, with the revision ID for each change.
 
-This package is a library with no executable. To connect an agent, run the server from the CLI package:
+The package ships the tools, prompts and protocol helpers behind `refract mcp`, plus a
+`refract-mcp` launcher. The launcher runs the server from an installed `@refract-org/cli`
+when one is available, and otherwise fetches the CLI through npx:
+
+```json
+{
+  "mcpServers": {
+    "refract": {
+      "command": "npx",
+      "args": ["-y", "@refract-org/mcp"]
+    }
+  }
+}
+```
+
+To pin a CLI version, use `@refract-org/cli` directly:
 
 ```json
 {

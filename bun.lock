@@ -59,20 +59,22 @@
     },
     "packages/cli": {
       "name": "@refract-org/cli",
-      "version": "0.14.1",
+      "version": "0.15.0",
       "bin": {
         "refract": "dist/src/cli.js",
+        "refract-mcp": "dist/src/mcp-bin.js",
         "wikihistory": "dist/src/cli.js",
       },
       "dependencies": {
         "@refract-org/analyzers": "^0.11.0",
         "@refract-org/evidence-graph": "^0.6.0",
         "@refract-org/ingestion": "^0.10.0",
-        "@refract-org/mcp": "^0.1.15",
+        "@refract-org/mcp": "^0.1.16",
         "commander": "^15.1.0",
       },
       "optionalDependencies": {
         "@refract-org/eval": "^0.3.0",
+        "@refract-org/persistence": "^0.1.2",
         "parquetjs-lite": "^0.8.7",
       },
     },
@@ -96,9 +98,15 @@
     },
     "packages/mcp": {
       "name": "@refract-org/mcp",
-      "version": "0.1.15",
+      "version": "0.1.16",
+      "bin": {
+        "refract-mcp": "dist/src/bin.js",
+      },
       "dependencies": {
         "@refract-org/evidence-graph": "^0.6.0",
+      },
+      "devDependencies": {
+        "@refract-org/cli": "^0.15.0",
       },
     },
     "packages/persistence": {

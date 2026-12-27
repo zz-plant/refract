@@ -28,6 +28,16 @@
     "@refract-org/evidence-graph": "^0.6.0"
   },
   "devDependencies": {},
+  "keywords": [
+    "mediawiki",
+    "wikipedia",
+    "api-client",
+    "revision-history",
+    "ingestion",
+    "event-stream",
+    "wikitext",
+    "xml-dump"
+  ],
   "sideEffects": false,
   "engines": {
     "node": ">=20.0.0"

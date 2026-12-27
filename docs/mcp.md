@@ -20,8 +20,22 @@ For HTTP, set `REFRACT_MCP_TOKEN` to require `Authorization: Bearer <token>` on 
 
 Use `@refract-org/cli` in the config, since the server is that package's `mcp`
 command. The npm package called just `refract` is an unrelated project, so
-`npx refract mcp` downloads and runs someone else's code. `@refract-org/mcp` is
-a library you can't run on its own.
+`npx refract mcp` downloads and runs someone else's code.
+
+`@refract-org/mcp` also ships a `refract-mcp` launcher that runs the same server:
+it uses an installed `@refract-org/cli` when one is available and otherwise
+fetches it through npx. Prefer `@refract-org/cli` when you want to pin a version.
+
+```json
+{
+  "mcpServers": {
+    "refract": {
+      "command": "npx",
+      "args": ["-y", "@refract-org/mcp"]
+    }
+  }
+}
+```
 
 ### Claude Desktop
 

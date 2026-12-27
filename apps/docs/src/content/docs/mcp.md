@@ -22,9 +22,10 @@ For remote or containerized clients, `refract mcp --http 3000` serves stateless 
 ## Connecting AI coding agents
 
 Use `@refract-org/cli` in your client's configuration, since the server is that
-package's `mcp` command. `@refract-org/mcp` is a library you can't run on its own, and
-the npm package called just `refract` is an unrelated project, so `npx refract mcp`
-runs someone else's code.
+package's `mcp` command. The npm package called just `refract` is an unrelated
+project, so `npx refract mcp` runs someone else's code. `@refract-org/mcp` also
+ships a `refract-mcp` launcher that runs the same server (using an installed
+`@refract-org/cli` when available, otherwise fetching it through npx).
 
 Use this configuration in Claude Code, VS Code, Cursor, GitHub Copilot, Claude
 Desktop, or any MCP client that starts stdio servers:

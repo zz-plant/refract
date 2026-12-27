@@ -12,7 +12,7 @@
     "url": "git+https://github.com/zz-plant/refract.git",
     "directory": "packages/persistence"
   },
-  "homepage": "https://github.com/zz-plant/refract#readme",
+  "homepage": "https://zz-plant.github.io/refract/",
   "bugs": {
     "url": "https://github.com/zz-plant/refract/issues"
   },
@@ -28,6 +28,15 @@
     "@refract-org/evidence-graph": "^0.6.0"
   },
   "devDependencies": {},
+  "keywords": [
+    "sqlite",
+    "cache",
+    "persistence",
+    "wikipedia",
+    "revision-history",
+    "provenance",
+    "knowledge-change"
+  ],
   "sideEffects": false,
   "engines": {
     "node": ">=22.5.0"
