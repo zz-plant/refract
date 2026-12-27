@@ -2,7 +2,7 @@
 title: "A git log for public knowledge"
 template: splash
 hero:
-  tagline: "<p>See how a page's sentences, citations, and structure changed, revision by revision, with the source behind every change. Point it at a MediaWiki wiki, an XML dump, Wayback snapshots, a Git history, or a folder of dated copies — or pass in any versioned text.</p><p>It runs on your own computer, with no API key or AI model.</p>"
+  tagline: "<p>See how a page's sentences, citations, and structure changed, revision by revision, with the source behind every change. Point it at a MediaWiki wiki, an XML dump, Wayback snapshots, a Git history, or a folder of dated copies — or pass in any versioned text.</p><p>Refract is the open observation layer between revision histories and the people and systems that depend on them. It runs on your own computer, with no API key or AI model.</p>"
   image:
     html: '<figure class="hero-log" data-hero-log><div class="hero-log-head"><span class="hero-log-live" aria-hidden="true"></span><figcaption>Pluto · first sentence · 24 Aug 2006 UTC</figcaption><span class="hero-log-count">43 revisions / 1 h</span></div><div class="hero-log-stage" aria-live="polite"><p class="hero-log-sentence" data-hero-sentence>Pluto <del>was until recently considered</del> <ins>is widely considered</ins> the ninth…</p><div class="hero-log-meta"><time data-hero-time>14:09 UTC</time><a data-hero-link href="https://en.wikipedia.org/w/index.php?diff=71597482&amp;oldid=71597389">view diff ↗</a></div></div><div class="hero-log-track" role="group" aria-label="Pluto first sentence revisions"><button type="button" class="hero-log-point" aria-pressed="false" data-hero-point data-time="13:39 UTC" data-sentence="Pluto <strong>is</strong> the ninth and smallest of the traditional planets of the Solar system, though its status as a planet has been disputed…" data-link="https://en.wikipedia.org/w/index.php?oldid=71593043"><span class="hero-log-time">13:39</span><span class="hero-log-label">is</span></button><button type="button" class="hero-log-point" aria-pressed="false" data-hero-point data-time="13:41 UTC" data-sentence="Pluto <del>is</del> <ins>was until recently considered</ins> the ninth and smallest of the traditional planets of the Solar system…" data-link="https://en.wikipedia.org/w/index.php?diff=71593296&amp;oldid=71593165"><span class="hero-log-time">13:41</span><span class="hero-log-label">was</span></button><button type="button" class="hero-log-point" aria-pressed="true" data-hero-point data-time="14:09 UTC" data-sentence="Pluto <del>was until recently considered</del> <ins>is widely considered</ins> the ninth…" data-link="https://en.wikipedia.org/w/index.php?diff=71597482&amp;oldid=71597389"><span class="hero-log-time">14:09</span><span class="hero-log-label">is widely</span></button><button type="button" class="hero-log-point" aria-pressed="false" data-hero-point data-time="14:37 UTC" data-sentence="Pluto <del>is widely considered</del> <ins>was considered</ins> the ninth and smallest of the planets of the Solar system…" data-link="https://en.wikipedia.org/w/index.php?diff=71601937&amp;oldid=71601076"><span class="hero-log-time">14:37</span><span class="hero-log-label">was</span></button></div><p class="hero-log-note">4 of 43 revisions in one hour. <a href="#start-with-one-change">Full table</a> · Text by Wikipedia contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a></p></figure>'
 
@@ -22,9 +22,36 @@ hero:
   <span>any versioned text</span>
   <span>27 event types</span>
   <span>8 MCP tools</span>
-  <span>5 export formats</span>
+  <span>6 export formats</span>
   <span>verifiable bundles</span>
 </div>
+
+## What it is, and why it exists
+
+<div class="positioning-grid not-content">
+  <div class="positioning-card">
+    <h3>What it is</h3>
+    <p>An open, deterministic observation engine for versioned public knowledge. It turns revision histories into typed events with the revision pair, section, timestamp and facts behind every change — the same inputs and version give the same output, byte for byte.</p>
+  </div>
+  <div class="positioning-card">
+    <h3>The problem</h3>
+    <p>Public knowledge changes constantly, but the record is trapped in raw diffs. Page history shows one edit at a time; editor analytics show statistics; current-page APIs hide the past. A reusable, machine-readable account of what changed is missing, so every team rebuilds scrapers and diff parsers and answers about change are hard to audit.</p>
+  </div>
+  <div class="positioning-card">
+    <h3>Where it fits</h3>
+    <p>Between sources and consumers. Refract reads MediaWiki APIs, XML dumps, Wayback, Git and dated copies, and feeds researchers, reviewers, RAG and agent pipelines, model evaluations, and domain applications such as NextConsensus and ism.wiki. It observes change; truth, importance and action belong downstream.</p>
+  </div>
+  <div class="positioning-card">
+    <h3>Why it matters</h3>
+    <p>Without a shared, reproducible record, the public trail behind a claim is hard to check, RAG systems cannot tell stable text from contested text, evaluations cannot measure what was public at a cutoff, and silent removals go unnoticed. Refract gives that layer to everyone, in the open.</p>
+  </div>
+  <div class="positioning-card">
+    <h3>Why it is hard to replace</h3>
+    <p>The value is accumulated correctness: real wikitext and MediaWiki edge cases across languages, 27 versioned event types with stable identities, byte-reproducible output, verifiable bundles, privacy-preserving defaults, and a boundary downstream products can trust. A closed replacement would also ask people to trust a record they cannot inspect.</p>
+  </div>
+</div>
+
+[Read the full case for Refract →](why-refract.md)
 
 ## Start with one change
 
@@ -73,12 +100,12 @@ npx @refract-org/cli@0.15.0 claim "Pluto" --text "ninth and smallest" --from 715
     <p>Export a bundle with a SHA-256 hash, a replay manifest with a Merkle root, inclusion proofs, or an Ed25519-signed manifest. <a href="bundle-manifest.md">Bundle formats</a>.</p>
   </div>
   <div class="feature-card">
-    <h3>Five export formats</h3>
+    <h3>Six export formats</h3>
     <p>JSON, NDJSON, CSV, HTML, Parquet or SQLite, ready for a notebook, a SQL query, or the browser viewer. <a href="cli.md#refract-export">Export options</a>.</p>
   </div>
   <div class="feature-card">
     <h3>Built for agents</h3>
-    <p><code>refract mcp</code> starts a stdio MCP server with eight tools for agents. No API key. <a href="mcp.md">MCP setup</a>.</p>
+    <p><code>refract mcp</code> starts a stdio or Streamable HTTP MCP server with eight tools for agents. No API key. <a href="mcp.md">MCP setup</a>.</p>
   </div>
   <div class="feature-card">
     <h3>No editor names</h3>

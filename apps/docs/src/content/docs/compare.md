@@ -5,6 +5,8 @@ description: "This page compares tools for reading a Wikipedia article's history
 
 This page compares tools for reading a Wikipedia article's history: the built-in page history, XTools, WikiBlame, Who Wrote That? and Refract.
 
+Refract is not a better page-history viewer; it is the observation layer beneath one. It turns a revision history into typed, reproducible events with provenance, and leaves editor attribution, statistics, truth and importance to the tools or applications that use it. For the wider problem and where Refract fits, see [Why Refract?](why-refract.md).
+
 Each one is good for something different:
 
 - the page history lists every edit with its editor, timestamp, edit summary and diff;

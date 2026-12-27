@@ -78,10 +78,21 @@ describe("docs claim audit e2e", () => {
 		expect(html.match(/class="feature-card"/g) ?? []).toHaveLength(8);
 		expect(html.match(/class="usecase-card"/g) ?? []).toHaveLength(4);
 		expect(html.match(/class="column-card /g) ?? []).toHaveLength(2);
+		expect(html.match(/class="positioning-card"/g) ?? []).toHaveLength(5);
+		for (const heading of [
+			"What it is",
+			"The problem",
+			"Where it fits",
+			"Why it matters",
+			"Why it is hard to replace",
+		]) {
+			expect(html).toContain(heading);
+		}
 		expect(css).toContain(".features-grid");
 		expect(css).toContain("grid-template-columns");
 		expect(css).toContain(".usecase-grid");
 		expect(css).toContain(".split-columns");
+		expect(css).toContain(".positioning-grid");
 	});
 
 	it("backs numeric CLI command claims with the CLI reference", async () => {
