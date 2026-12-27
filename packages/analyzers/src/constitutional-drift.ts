@@ -71,7 +71,7 @@ export function isBot(rev: Revision, metadata?: Map<number, RevisionMetadata>): 
 /** A revision's editor rights level from metadata, or null when the metadata has none. */
 export function rightsLevel(rev: Revision, metadata?: Map<number, RevisionMetadata>): string | null {
   const m = metadata?.get(rev.revId);
-  if (m && m.rightsLevel) return m.rightsLevel;
+  if (m?.rightsLevel) return m.rightsLevel;
   return null;
 }
 

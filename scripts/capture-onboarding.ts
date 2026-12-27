@@ -54,7 +54,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 530" role=
 const artifacts = {
   "onboarding.txt": transcript,
   "sample-events.ndjson": ndjson,
-  "review-events.ndjson": removals.map((event) => JSON.stringify(event)).join("\n") + "\n",
+  "review-events.ndjson": `${removals.map((event) => JSON.stringify(event)).join("\n")}\n`,
   "onboarding.svg": svg,
 };
 

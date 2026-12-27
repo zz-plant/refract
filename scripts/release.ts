@@ -54,7 +54,7 @@ writeFileSync("CHANGELOG.md", addRelease(changelog, next, date, entries));
 for (const path of changes) rmSync(path);
 
 pkg.version = next;
-writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+writeFileSync("package.json", `${JSON.stringify(pkg, null, 2)}\n`);
 
 // The CLI's own manifest, the version it stamps into --version and every
 // manifest, and the MCP registry entry all follow the project version.

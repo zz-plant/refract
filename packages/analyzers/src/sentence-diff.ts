@@ -197,8 +197,8 @@ export function diffSentences(
             const bWords = beforePrepared[idx].words;
             const bLen = bWords.size;
             if (bLen < minB || bLen > maxB) continue;
-            const minAB = afterLen < bLen ? afterLen : bLen;
-            const maxAB = afterLen > bLen ? afterLen : bLen;
+            const minAB = Math.min(afterLen, bLen);
+            const maxAB = Math.max(afterLen, bLen);
             if (minAB < bestRatio * maxAB - 1e-12) continue;
             const ratio = wordSetOverlapRatio(bWords, afterWords);
             if (ratio > bestRatio || (ratio === bestRatio && (bestMatchIdx < 0 || idx < bestMatchIdx))) {

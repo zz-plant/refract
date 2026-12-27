@@ -43,7 +43,7 @@ async function getPersistence(): Promise<{
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       throw new Error(
-        `Caching needs @refract-org/persistence installed (${reason}).\n` + "Run without --cache to skip caching.",
+        `Caching needs @refract-org/persistence installed (${reason}).\nRun without --cache to skip caching.`,
       );
     }
   }
