@@ -21,13 +21,26 @@ jobs:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
       # A re-run finds the release it made the first time. --verify-tag stops gh
-      # from creating a missing tag at the default branch's head.
+      # from creating a missing tag at the default branch's head. The release
+      # body is the CHANGELOG.md section the release commit wrote; --generate-notes
+      # stays as a fallback for a tag whose changelog section is missing.
       - run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "The $TAG release already exists"
           else
-            gh release create "$TAG" --generate-notes --verify-tag
+            version="${TAG#v}"
+            if notes="$(bun scripts/changelog.ts --release "$version")"; then
+              printf '%s\n' "$notes" > "$RUNNER_TEMP/release-notes.md"
+              gh release create "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md" --verify-tag
+            else
+              gh release create "$TAG" --generate-notes --verify-tag
+            fi
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

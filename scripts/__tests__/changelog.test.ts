@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addRelease, mergeEntries, parseEntry, waitingFiles } from "../changelog.js";
+import { addRelease, mergeEntries, parseEntry, releaseNotes, waitingFiles } from "../changelog.js";
 
 const fixed = parseEntry("a.md", "### Fixed\n- **One** (#1).\n");
 const both = parseEntry("b.md", "Read this first.\n\n### Added\n- **Two** (#2).\n\n### Fixed\n- **Three** (#2).\n");
@@ -29,6 +29,21 @@ describe("mergeEntries", () => {
     expect(mergeEntries([fixed, both])).toBe(
       "Read this first.\n\n### Added\n- **Two** (#2).\n\n### Fixed\n- **One** (#1).\n- **Three** (#2).",
     );
+  });
+});
+
+describe("releaseNotes", () => {
+  const changelog =
+    "# Changelog\n\n## 0.2.0 (2026-02-02)\n\n### Added\n- **New.**\n\n## 0.1.0 (2026-01-01)\n\n### Fixed\n- **Old.**\n";
+
+  it("returns one version's section without its heading", () => {
+    expect(releaseNotes(changelog, "0.2.0")).toBe("### Added\n- **New.**");
+    expect(releaseNotes(changelog, "0.1.0")).toBe("### Fixed\n- **Old.**");
+  });
+
+  it("returns undefined for a missing version and does not match a prefix", () => {
+    expect(releaseNotes(changelog, "0.2")).toBeUndefined();
+    expect(releaseNotes(changelog, "0.3.0")).toBeUndefined();
   });
 });
 

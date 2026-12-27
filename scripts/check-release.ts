@@ -274,6 +274,18 @@ export const DOC_VERSION_PINS: ReadonlyArray<{ path: string; pattern: RegExp }> 
   { path: "clients/python/README.md", pattern: installed },
 ];
 
+/** CITATION.cff has to name the CLI version this tree would publish. */
+export function checkCitationVersion(workspaces: Workspace[], root = ROOT): Finding[] {
+  const cliVersion = workspaces.find((w) => w.manifest.name === "@refract-org/cli")?.manifest.version;
+  if (!cliVersion) return [];
+  const path = join(root, "CITATION.cff");
+  if (!existsSync(path)) return [];
+  const text = readFileSync(path, "utf-8");
+  const version = /^version:\s*"?([^"\s]+)"?/m.exec(text)?.[1];
+  if (version === cliVersion) return [];
+  return [{ pkg: "CITATION.cff", message: `version is ${version ?? "(missing)"}, cli is ${cliVersion}` }];
+}
+
 /** Every documentation pin has to name the CLI version this tree would publish. */
 export function checkDocVersionPins(workspaces: Workspace[], root = ROOT, pins = DOC_VERSION_PINS): Finding[] {
   const cliVersion = workspaces.find((w) => w.manifest.name === "@refract-org/cli")?.manifest.version;
@@ -492,6 +504,7 @@ async function main() {
   const serverJson = readJson<unknown>(join(ROOT, "server.json"));
   const findings = checkManifests(workspaces, serverJson);
   findings.push(...checkCliVersionConstant(workspaces));
+  findings.push(...checkCitationVersion(workspaces));
   findings.push(...checkDocVersionPins(workspaces));
   // The MCP server card advertises the same package; it carried 0.5.7 too.
   const card = readJson<{ version?: string }>(join(ROOT, ".well-known", "mcp", "server-card.json"));

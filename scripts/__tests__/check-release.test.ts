@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   caretSatisfies,
+  checkCitationVersion,
   checkCliVersionConstant,
   checkDocVersionPins,
   checkManifests,
@@ -159,6 +160,21 @@ describe("diffTrees", () => {
       writeFileSync(join(local, "__tests__", "x.test.ts"), "new\n");
 
       expect(diffTrees(published, local)).toEqual(["gone.ts (removed here)", "index.ts", "stream.ts (new here)"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("checkCitationVersion", () => {
+  it("fails when CITATION.cff names another version", () => {
+    const root = mkdtempSync(join(tmpdir(), "check-release-test-"));
+    try {
+      writeFileSync(join(root, "CITATION.cff"), 'title: "Refract"\nversion: 0.5.16\ndate-released: 2026-09-25\n');
+      const cli = [ws("packages/cli", 0, "@refract-org/cli", "0.5.15")];
+      expect(checkCitationVersion(cli, root)[0].message).toContain("version is 0.5.16");
+      writeFileSync(join(root, "CITATION.cff"), 'title: "Refract"\nversion: 0.5.15\ndate-released: 2026-09-25\n');
+      expect(checkCitationVersion(cli, root)).toEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

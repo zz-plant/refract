@@ -43,9 +43,14 @@ jobs:
         working-directory: clients/python
         run: |
           python -m venv "$RUNNER_TEMP/check-env"
-          "$RUNNER_TEMP/check-env/bin/python" -m pip install dist/*.whl
-          cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/check-env/bin/python" -c "import refract, refract_eval, refract_langchain"
+          PY="$RUNNER_TEMP/check-env/bin/python"
+          WHEEL="$PWD/$(ls dist/*.whl)"
+          "$PY" -m pip install "$WHEEL"
+          (cd "$RUNNER_TEMP" && "$PY" -c "import refract, refract_eval")
+          # refract_langchain is optional and imports langchain_core, so install
+          # the extras it needs before checking it.
+          "$PY" -m pip install langchain-core pandas
+          (cd "$RUNNER_TEMP" && "$PY" -c "import refract, refract_eval, refract_langchain")
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
