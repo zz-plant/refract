@@ -8,8 +8,10 @@ Use Refract from Python. The SDK runs the CLI for you and gives you the changes 
 ## Install
 
 ```bash
-pip install refract-py
+pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
 ```
+
+`pip install refract-py` is the target once the PyPI trusted publisher is registered and a release is published; install from the repository until then.
 
 Requires the Refract CLI (the SDK calls it via subprocess). Pick one:
 

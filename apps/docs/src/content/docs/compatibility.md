@@ -53,7 +53,7 @@ The browser viewer opens NDJSON, JSONL, JSON arrays, evidence bundles and verifi
 ## Tools and integrations
 
 - **MCP:** `refract mcp` serves stdio JSON-RPC; `refract mcp --http <port>` serves stateless Streamable HTTP at `/mcp`. Protocol versions 2024-11-05 through 2025-11-25 are negotiated. It exposes tools, JSON Schema resources and two prompts. `REFRACT_MCP_TOKEN` gates HTTP requests with a bearer token, and `/.well-known/oauth-protected-resource` advertises the resource metadata for an OAuth gateway. Sampling is available on stdio only.
-- **Python:** `refract-py` has synchronous (`Refract`) and asynchronous (`AsyncRefract`) clients, publishes to PyPI on release tags, and can use a standalone binary through `REFRACT_BINARY`.
+- **Python:** `refract-py` has synchronous (`Refract`) and asynchronous (`AsyncRefract`) clients, can use a standalone binary through `REFRACT_BINARY`, and is set up to publish to PyPI on release tags once the trusted publisher is registered. Until then, install from git (`pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"`).
 - **JavaScript/TypeScript:** `@refract-org/evidence-graph`, `ingestion`, `analyzers`, `mcp`, `eval`, `cli` and `persistence` on npm.
 - **Data tools:** DuckDB and pandas read NDJSON or flattened CSV directly; Parquet export is available through the CLI.
 - **Install channels:** npm, Bun, Homebrew (`brew install zz-plant/tap/refract` on macOS/Linux), standalone binaries, Docker, and the `scripts/install.sh` (macOS/Linux) and `scripts/install.ps1` (Windows) download scripts. Winget and apt/rpm packages are not published yet.

@@ -5,8 +5,10 @@ Use [Refract](https://github.com/zz-plant/refract) from Python. This package run
 ## Install
 
 ```bash
-pip install refract-py
+pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
 ```
+
+Once the PyPI trusted publisher is registered and a release is published, `pip install refract-py` will work too.
 
 That installs the adapter; it still needs the Refract CLI. Pick one:
 
@@ -16,16 +18,10 @@ That installs the adapter; it still needs the Refract CLI. Pick one:
 
 Python 3.10+ is required. The adapter uses `REFRACT_BINARY` when set, then looks for `refract` on PATH, then falls back to `npx @refract-org/cli`, which may download the CLI. Install the CLI explicitly when you need a controlled version. Fetching source histories requires network access. The wheel is tested on Linux, macOS and Windows.
 
-If the package is not on PyPI in your environment yet, install from the repository:
+For pandas, install pandas alongside the adapter:
 
 ```bash
-pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
-```
-
-For pandas, include the optional dependency:
-
-```bash
-pip install "refract-py[dataframe]"
+pip install pandas
 ```
 
 ## Async use
@@ -83,7 +79,7 @@ events = r.export("Bitcoin", format="ndjson", **bounds)
 The wheel ships two more modules. `refract_langchain` loads events as LangChain documents:
 
 ```bash
-pip install "refract-py[langchain]"
+pip install langchain-core
 ```
 
 ```python
