@@ -97,7 +97,7 @@ describe("review tool", () => {
     globalThis.fetch = (async () => {
       throw new Error("source unreachable");
     }) as typeof fetch;
-    let result: Record<string, any>;
+    let result: { pages: Array<{ status: string }>; acknowledgment?: Record<string, unknown> };
     try {
       result = await call("review", { pages: ["Earth"], api: FAKE_API, stateDir });
     } finally {

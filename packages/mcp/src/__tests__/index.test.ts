@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { CLIENT_OPENING, driveStdioServer } from "../../../../tests/support/mcp-stdio.js";
 import { handleToolCall, type McpServerOptions, revisionIdParam, runMcpServer } from "../index.js";
@@ -7,6 +8,15 @@ const options: McpServerOptions = { analyze: vi.fn(), claim: vi.fn(), exportData
 const run = () => runMcpServer(options);
 
 describe("mcp stdio transport", () => {
+  it("reports the package version in serverInfo", async () => {
+    const replies = await driveStdioServer(run, CLIENT_OPENING);
+    const init = replies.find((reply) => reply.id === 1) as {
+      result?: { serverInfo?: { name?: string; version?: string } };
+    };
+    const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
+    expect(init.result?.serverInfo).toEqual({ name: "refract-mcp", version: pkg.version });
+  });
+
   it("answers requests and stays silent on notifications/initialized", async () => {
     const replies = await driveStdioServer(run, CLIENT_OPENING);
 
