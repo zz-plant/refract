@@ -51,6 +51,8 @@ jobs:
       - run: bun run lint
       - run: bun run test
       - run: bun run build
+        env:
+          PUBLIC_RUM_ENDPOINT: ${{ vars.REFRACT_RUM_ENDPOINT }}
       - run: bunx playwright install --with-deps chromium webkit
       - run: bun run test:e2e
       - name: Lighthouse CI

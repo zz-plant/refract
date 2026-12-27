@@ -63,3 +63,25 @@ of the cache database before an upgrade if rollback matters. Schema versions are
 documented in `SCHEMA_VERSIONING.md` and the compatibility matrix in
 `COMPATIBILITY.md`. New event types bump `EVENT_SCHEMA_VERSION`; readers should
 ignore unknown event types until they upgrade.
+
+## Live previews, canary and rollback workflows
+
+- **Pull request previews:** `.github/workflows/docs-preview.yml` builds the site
+  with the preview base (`SITE_BASE=/`, `VIEWER_BASE=/viewer/`) and, when
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set, deploys a Cloudflare
+  Pages preview and comments its URL on the PR. Set `CLOUDFLARE_PAGES_PROJECT`
+  (default `refract-docs`) to use another project. Without credentials it still
+  builds and notes the PR artifact uploaded by Docs site.
+- **Canary:** run Docs preview by `workflow_dispatch` with a `ref` input; it
+  deploys that ref to the `canary` Pages branch for a live check before merging.
+- **Instant rollback:** run **Roll back docs site** (`docs-rollback.yml`) with
+  the good commit SHA and a reason. It builds that commit, deploys it to GitHub
+  Pages and runs the same smoke checks as a normal deploy.
+- **RUM and errors:** the docs client sends Web Vitals (LCP, CLS) and page errors
+  only when the `REFRACT_RUM_ENDPOINT` repository variable is set; the optional
+  `workers/rum` collector writes one line per event to Workers Logs and stores
+  nothing. Deploy it with the RUM worker workflow and set the variable to its
+  URL. No cookies, IDs or page text are collected.
+- **Trace context:** every CLI run receipt has a `traceId`, and wiki requests in
+  that run carry `X-Refract-Trace-Id: <traceId>`. Use it to correlate a receipt
+  with wiki request logs or proxy traces.

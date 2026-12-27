@@ -6,7 +6,9 @@
 		"mcp": "packages/cli/src/commands/mcp.ts",
 		"docs": "apps/docs/src/content/docs/index.md",
 		"viewer": "apps/ui/src/main.ts",
-		"agent_skill": "skills/refract/SKILL.md"
+		"agent_skill": "skills/refract/SKILL.md",
+		"rum_worker": "workers/rum/src/index.ts",
+		"rum_client": "apps/docs/src/scripts/rum.ts"
 	},
 	"packages": {
 		"evidence-graph": "packages/evidence-graph",
@@ -37,7 +39,10 @@
 		"dependency_audit": ".github/workflows/dependency-review.yml",
 		"codeql": ".github/workflows/codeql.yml",
 		"typos": ".github/workflows/typos.yml",
-		"uptime": ".github/workflows/uptime.yml"
+		"uptime": ".github/workflows/uptime.yml",
+		"docs_preview": ".github/workflows/docs-preview.yml",
+		"docs_rollback": ".github/workflows/docs-rollback.yml",
+		"rum_worker": ".github/workflows/rum-worker.yml"
 	},
 	"commands": {
 		"setup": "bun run setup",

@@ -1,0 +1,81 @@
+name: Roll back docs site
+
+# Deploys a chosen commit's docs build to GitHub Pages. Use it to restore a
+# known-good version without reverting main first; the source commit is built
+# and smoke-checked exactly as a normal deploy.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit SHA to deploy
+        required: true
+        type: string
+      reason:
+        description: Why this rollback is running
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+        working-directory: apps/docs
+        env:
+          PUBLIC_RUM_ENDPOINT: ${{ vars.REFRACT_RUM_ENDPOINT }}
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/docs/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Smoke-check deployed site
+        run: |
+          for url in \
+            https://zz-plant.github.io/refract/ \
+            https://zz-plant.github.io/refract/llms.txt \
+            https://zz-plant.github.io/refract/palette-index.json \
+            https://zz-plant.github.io/refract/viewer/ \
+            https://zz-plant.github.io/refract/feed.xml \
+            https://zz-plant.github.io/refract/security.txt \
+            https://zz-plant.github.io/refract/mcp/server-card.json
+          do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --retry 5 --retry-delay 5 "$url")
+            echo "$code $url"
+            if [ "$code" -lt 200 ] || [ "$code" -ge 400 ]; then
+              echo "::error::$url returned $code"
+              exit 1
+            fi
+          done
+      - name: Note rollback
+        run: |
+          echo "Rolled back docs to ${{ inputs.commit }}${REASON:+: $REASON}" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          REASON: ${{ inputs.reason }}

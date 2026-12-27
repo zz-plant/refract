@@ -1,6 +1,7 @@
 // Site-wide client primitives: the command palette, copy-as-agent-prompt on
 // code blocks, copy buttons, and the keyboard shortcut sheet.
 import { BASE } from "../../site.mjs";
+import { startRum } from "./rum";
 
 interface PaletteItem {
 	kind: string;
@@ -540,6 +541,7 @@ function labelSearchButton(): void {
 		label?.setAttribute("aria-hidden", "true");
 	}
 }
+startRum();
 enhanceHeroLog();
 labelSearchButton();
 window

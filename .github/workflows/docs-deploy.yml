@@ -58,6 +58,8 @@ jobs:
         timeout-minutes: 15
       - run: bun run build
         working-directory: apps/docs
+        env:
+          PUBLIC_RUM_ENDPOINT: ${{ vars.REFRACT_RUM_ENDPOINT }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

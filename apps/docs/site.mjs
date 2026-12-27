@@ -1,9 +1,10 @@
 // Facts about the published site, shared by the Astro config, the routes that
 // render engine files, and the tests.
 
-export const SITE_URL = "https://zz-plant.github.io/refract/";
+export const SITE_URL =
+	process.env.SITE_URL ?? "https://zz-plant.github.io/refract/";
 // GitHub Pages serves this repository's site under /refract/.
-export const BASE = "/refract/";
+export const BASE = process.env.SITE_BASE ?? "/refract/";
 export const SITE_NAME = "Refract";
 export const SITE_DESCRIPTION =
 	"A git log for public knowledge: see how a page's sentences, citations, and structure changed, revision by revision, as data you can check.";
