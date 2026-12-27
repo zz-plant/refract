@@ -56,7 +56,7 @@ The browser viewer opens NDJSON, JSONL, JSON arrays, evidence bundles and verifi
 - **Python:** `refract-py` has synchronous (`Refract`) and asynchronous (`AsyncRefract`) clients, publishes to PyPI on release tags, and can use a standalone binary through `REFRACT_BINARY`.
 - **JavaScript/TypeScript:** `@refract-org/evidence-graph`, `ingestion`, `analyzers`, `mcp`, `eval`, `cli` and `persistence` on npm.
 - **Data tools:** DuckDB and pandas read NDJSON or flattened CSV directly; Parquet export is available through the CLI.
-- **Install channels:** npm, Bun, standalone binaries, Docker, and the `scripts/install.sh` (macOS/Linux) and `scripts/install.ps1` (Windows) download scripts. Homebrew, winget and apt/rpm packages are not published yet.
+- **Install channels:** npm, Bun, Homebrew (`brew install zz-plant/tap/refract` on macOS/Linux), standalone binaries, Docker, and the `scripts/install.sh` (macOS/Linux) and `scripts/install.ps1` (Windows) download scripts. Winget and apt/rpm packages are not published yet.
 
 ## Package version matrix
 
