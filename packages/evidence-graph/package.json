@@ -18,7 +18,8 @@
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "schemas"
   ],
   "scripts": {
     "build": "tsc",
@@ -38,6 +39,7 @@
     },
     "./dist/*": "./dist/*",
     "./src/*": "./src/*",
+    "./schemas/*": "./schemas/*",
     "./package.json": "./package.json"
   },
   "publishConfig": {

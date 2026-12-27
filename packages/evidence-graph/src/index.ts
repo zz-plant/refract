@@ -54,6 +54,7 @@ export {
   verifyMerkleProof,
   verifyVerificationBundle,
 } from "./replay-manifest.js";
+export { SCHEMA_FILES } from "./schema-files.js";
 export type {
   ClaimIdentity,
   ClaimLineage,
@@ -90,7 +91,7 @@ export type {
   QuantitativeFinding,
   SourceAttribution,
 } from "./schemas/evidence.js";
-export { EVENT_SCHEMA_VERSION } from "./schemas/evidence.js";
+export { EVENT_SCHEMA_VERSION, EVENT_TYPES } from "./schemas/evidence.js";
 export type {
   ClaimLedger,
   ClaimLedgerEntry,
