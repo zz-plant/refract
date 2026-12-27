@@ -1,6 +1,6 @@
 {
   "name": "@refract-org/ingestion",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "type": "module",
   "private": false,
   "description": "Multi-source ingestion adapters for fetching revisions, diffs, and entity histories from Wikipedia, and other knowledge repositories",
@@ -25,7 +25,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@refract-org/evidence-graph": "^0.6.0"
+    "@refract-org/evidence-graph": "^0.6.1"
   },
   "devDependencies": {},
   "keywords": [

@@ -49,12 +49,12 @@
     },
     "packages/analyzers": {
       "name": "@refract-org/analyzers",
-      "version": "0.11.0",
+      "version": "0.11.1",
       "dependencies": {
-        "@refract-org/evidence-graph": "^0.6.0",
+        "@refract-org/evidence-graph": "^0.6.1",
       },
       "devDependencies": {
-        "@refract-org/ingestion": "^0.10.0",
+        "@refract-org/ingestion": "^0.10.1",
       },
     },
     "packages/cli": {
@@ -66,9 +66,9 @@
         "wikihistory": "dist/src/cli.js",
       },
       "dependencies": {
-        "@refract-org/analyzers": "^0.11.0",
-        "@refract-org/evidence-graph": "^0.6.0",
-        "@refract-org/ingestion": "^0.10.0",
+        "@refract-org/analyzers": "^0.11.1",
+        "@refract-org/evidence-graph": "^0.6.1",
+        "@refract-org/ingestion": "^0.10.1",
         "@refract-org/mcp": "^0.1.16",
         "commander": "^15.1.0",
       },
@@ -82,18 +82,18 @@
       "name": "@refract-org/eval",
       "version": "0.3.0",
       "dependencies": {
-        "@refract-org/evidence-graph": "^0.6.0",
+        "@refract-org/evidence-graph": "^0.6.1",
       },
     },
     "packages/evidence-graph": {
       "name": "@refract-org/evidence-graph",
-      "version": "0.6.0",
+      "version": "0.6.1",
     },
     "packages/ingestion": {
       "name": "@refract-org/ingestion",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "dependencies": {
-        "@refract-org/evidence-graph": "^0.6.0",
+        "@refract-org/evidence-graph": "^0.6.1",
       },
     },
     "packages/mcp": {
@@ -103,7 +103,7 @@
         "refract-mcp": "dist/src/bin.js",
       },
       "dependencies": {
-        "@refract-org/evidence-graph": "^0.6.0",
+        "@refract-org/evidence-graph": "^0.6.1",
       },
       "devDependencies": {
         "@refract-org/cli": "^0.15.0",
@@ -113,7 +113,7 @@
       "name": "@refract-org/persistence",
       "version": "0.1.2",
       "dependencies": {
-        "@refract-org/evidence-graph": "^0.6.0",
+        "@refract-org/evidence-graph": "^0.6.1",
       },
     },
   },
