@@ -130,7 +130,7 @@ command line can show up in process listings; see
 [security considerations](./security.md).
 
 Refract reads any MediaWiki wiki through its API. The live API contract workflow exercises
-Wikipedia plus Fandom, Miraheze, Arch Wiki, NixOS Wiki and Wikidata on a schedule. Interactive
+Wikipedia plus Fandom, Arch Wiki, NixOS Wiki and Wikidata on a schedule. Interactive
 sign-in is not supported: there is no browser OAuth flow, cookie login, bot-password form or
 2FA prompt. For a wiki that requires those, use an API token, basic auth, gateway headers or
 OAuth 2 client credentials as in the table above.

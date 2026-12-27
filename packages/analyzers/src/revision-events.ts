@@ -165,7 +165,7 @@ export function createRevisionEventStepper(options: RevisionStreamOptions = {}):
       if (rev.contentAvailable === false) {
         lastContentHash = undefined;
       } else {
-        const contentHash = createHash("sha1").update(rev.content).digest("hex");
+        const contentHash = createHash("sha1").update(rev.content).digest("hex"); // codeql[js/weak-crypto] content identity, not security
         const earlier = latestWithContentHash.get(contentHash);
         if (earlier !== undefined && contentHash !== lastContentHash) {
           restoredRevisionId = earlier;

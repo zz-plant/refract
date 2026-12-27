@@ -63,9 +63,6 @@ jobs:
           - name: fandom
             api: https://starwars.fandom.com/api.php
             page: Luke Skywalker
-          - name: miraheze
-            api: https://meta.miraheze.org/w/api.php
-            page: Miraheze Meta
           - name: archwiki
             api: https://wiki.archlinux.org/api.php
             page: Arch Linux

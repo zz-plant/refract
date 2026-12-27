@@ -741,7 +741,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
    * download counts as in flight. Waits between attempts hold no turn.
    */
   private send(url: string, headers: Record<string, string>): Promise<Response> {
-    const request = () => fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+    const request = () => fetch(url, { headers, signal: AbortSignal.timeout(30000) }); // codeql[js/request-forgery] operator-chosen wiki URL
     if (!this.concurrency) return request();
     return this.concurrency.run(async () => {
       const response = await request();

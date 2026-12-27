@@ -115,6 +115,7 @@ export class OpenAICompatibleProvider implements InferenceProvider {
       // Built only for a model call: the prompt reads fields the default rule
       // treats as optional, and threw on `classify activity_spike --input '{}'`.
       const prompt = buildInferencePrompt(boundary, input);
+      // codeql[js/request-forgery] operator-chosen endpoint
       const response = await fetch(this.endpoint, {
         method: "POST",
         headers: {
