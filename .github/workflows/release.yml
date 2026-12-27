@@ -32,15 +32,50 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # Each binary is built and smoke-tested on its own operating system and
+  # architecture, so a cross-compiled target can never ship without having run.
+  # macOS signing/notarization and Windows Authenticode run when the repository
+  # has the corresponding secrets; see docs/runbooks/release-and-rollback.md.
   binaries:
     needs: release
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: darwin-arm64
+            artifact: refract-darwin-arm64
+          # Intel macOS runner; replace with macos-latest + Rosetta if GitHub retires this label.
+          - os: macos-15-intel
+            target: darwin-x64
+            artifact: refract-darwin-x64
+          - os: ubuntu-latest
+            target: linux-x64
+            artifact: refract-linux-x64
+          - os: ubuntu-24.04-arm
+            target: linux-arm64
+            artifact: refract-linux-arm64
+          - os: windows-latest
+            target: windows-x64
+            artifact: refract-windows-x64.exe
+    runs-on: ${{ matrix.os }}
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
+      contents: read
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
+      ARTIFACT: ${{ matrix.artifact }}
+      # Mapped at job level so the signing steps can test whether they are configured.
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+      MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+      MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+      MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,25 +85,70 @@ jobs:
           bun-version: "1.5.0"
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - name: Build standalone binaries
+      - name: Build standalone binary for ${{ matrix.target }}
         run: |
           set -euo pipefail
           mkdir -p dist-bin
-          while read -r target artifact; do
-            echo "::group::Building $artifact ($target)"
-            bun build --compile --minify --target="$target" packages/cli/src/cli.ts --outfile "dist-bin/$artifact"
-            echo "::endgroup::"
-          done <<'TARGETS'
-          bun-darwin-arm64 refract-darwin-arm64
-          bun-darwin-x64 refract-darwin-x64
-          bun-linux-x64 refract-linux-x64
-          bun-linux-arm64 refract-linux-arm64
-          bun-windows-x64 refract-windows-x64.exe
-          TARGETS
-      - name: Smoke-test Linux x64 binary
+          bun build --compile --minify packages/cli/src/cli.ts --outfile "dist-bin/$ARTIFACT"
+      - name: Smoke-test the binary
         run: |
-          ./dist-bin/refract-linux-x64 --version
-          ./dist-bin/refract-linux-x64 init --json >/dev/null
+          set -euo pipefail
+          BIN="dist-bin/$ARTIFACT"
+          if [ "$RUNNER_OS" != "Windows" ]; then chmod +x "$BIN"; BIN="./$BIN"; fi
+          "$BIN" --version
+          "$BIN" init --json > /dev/null
+      - name: Sign and notarize macOS binary
+        if: runner.os == 'macOS' && env.MACOS_CERTIFICATE != ''
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$MACOS_CERTIFICATE_PASSWORD" "$KEYCHAIN"
+          security default-keychain -s "$KEYCHAIN"
+          security unlock-keychain -p "$MACOS_CERTIFICATE_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$MACOS_CERTIFICATE_PASSWORD" "$KEYCHAIN"
+          codesign --force --options runtime --timestamp --sign "$MACOS_SIGNING_IDENTITY" "dist-bin/$ARTIFACT"
+          codesign --verify --strict --verbose=2 "dist-bin/$ARTIFACT"
+          ditto -c -k --keepParent "dist-bin/$ARTIFACT" "$RUNNER_TEMP/$ARTIFACT.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/$ARTIFACT.zip" \
+            --apple-id "$MACOS_NOTARY_APPLE_ID" \
+            --team-id "$MACOS_NOTARY_TEAM_ID" \
+            --password "$MACOS_NOTARY_PASSWORD" --wait
+      - name: Sign Windows binary
+        if: runner.os == 'Windows' && env.WINDOWS_CERTIFICATE != ''
+        shell: pwsh
+        run: |
+          $pfxPath = Join-Path $env:RUNNER_TEMP "cert.pfx"
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
+            /f $pfxPath /p $env:WINDOWS_CERTIFICATE_PASSWORD "dist-bin\$env:ARTIFACT"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: binary-${{ matrix.artifact }}
+          path: dist-bin/${{ matrix.artifact }}
+          if-no-files-found: error
+
+  publish-binaries:
+    needs: [release, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: binary-*
+          path: dist-bin
+          merge-multiple: true
+      - name: List binaries
+        run: ls -l dist-bin
       - name: Attest binaries
         uses: actions/attest-build-provenance@v2
         with:

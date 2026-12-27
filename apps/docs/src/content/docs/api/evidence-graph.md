@@ -299,6 +299,14 @@ Current event schema version. Bump when EventType gains or loses members.
 const EVENT_SCHEMA_VERSION = "0.6.0";
 ```
 
+### EVENT_TYPES
+
+Every event type this schema version can emit, in the order the type union lists them.
+
+```ts
+const EVENT_TYPES: readonly ["sentence_first_seen", "sentence_removed", "sentence_modified", "sentence_reintroduced", "citation_added", "citation_removed", "citation_replaced", "template_added", "template_removed", "revert_detected", "section_reorganized", "lead_promotion", "lead_demotion", "page_moved", "wikilink_added", "wikilink_removed", "category_added", "category_removed", "protection_changed", "revision_hidden", "talk_page_correlated", "talk_thread_opened", "talk_thread_archived", "talk_reply_added", "template_parameter_changed", "edit_cluster_detected", "talk_activity_spike"];
+```
+
 ### REVISABLE_DELEGATION_SCHEMA_VERSION
 
 Turning evidence events into STD-07 discrepancy records, without deciding
@@ -331,6 +339,14 @@ The address of the revisable delegation record standard (STD-07) that Delegation
 
 ```ts
 const REVISABLE_DELEGATION_STANDARD_URL = "https://ethotechnics.org/standards/std-07-revisable-delegation-record";
+```
+
+### SCHEMA_FILES
+
+The published JSON Schema files, keyed by contract name, for runtime consumers such as MCP resources.
+
+```ts
+const SCHEMA_FILES: Readonly<Record<string, string>>;
 ```
 
 ## Interfaces and types
@@ -759,7 +775,7 @@ type EditMagnitude = "minor" | "moderate" | "major";
 ### EventType
 
 ```ts
-type EventType = "sentence_first_seen" | "sentence_removed" | "sentence_modified" | "sentence_reintroduced" | "citation_added" | "citation_removed" | "citation_replaced" | "template_added" | "template_removed" | "revert_detected" | "section_reorganized" | "lead_promotion" | "lead_demotion" | "page_moved" | "wikilink_added" | "wikilink_removed" | "category_added" | "category_removed" | "protection_changed" | "revision_hidden" | "talk_page_correlated" | "talk_thread_opened" | "talk_thread_archived" | "talk_reply_added" | "template_parameter_changed" | "edit_cluster_detected" | "talk_activity_spike";
+type EventType = (typeof EVENT_TYPES)[number];
 ```
 
 ### EvidenceEvent

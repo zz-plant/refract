@@ -63,7 +63,7 @@ Each package has an `AGENTS.md` with its own rules. Read it before you change th
 - **packages/analyzers**: Deterministic analyzers (sections, citations, templates, reverts, semantic enrichment)
 - **packages/cli**: CLI tool (`refract` command)
 - **packages/mcp**: MCP tool definitions and server
-- **packages/persistence**: SQLite storage (bun:sqlite). Not published
+- **packages/persistence**: SQLite storage (node:sqlite; Node 22.5+ or Bun). Published; optional dependency of the CLI for `--cache`
 - **packages/eval**: Evaluation harness
 - **apps/docs**: Public documentation site (CC-BY-4.0), published to https://zz-plant.github.io/refract/ by `docs-deploy.yml`. Private workspace; `bun run lint|test|build` from its directory; CI is `docs-site.yml`.
 - **apps/ui**: Browser-only file viewer. Private workspace that imports evidence-graph's event types as types only; CI is `viewer.yml`, which also runs on evidence-graph and `docs/examples` changes.
@@ -72,6 +72,7 @@ Each package has an `AGENTS.md` with its own rules. Read it before you change th
 Other places to know:
 
 - `docs/contributor-recipes.md`: every file to change for a new event type, flag, command, MCP tool or analyzer
+- `apps/docs/src/content/docs/compatibility.md`: platform, runtime, format and tool compatibility (linked from Install); `COMPATIBILITY.md` is the package version matrix
 - `repo-map.json`: machine-readable entrypoints, packages, workflows, commands and invariants
 - `docs/runbooks/release-and-rollback.md`: rollback, stale-cache and game-day checklist
 - `docs/examples/`: output captured from the code, rewritten by `bun run fix`

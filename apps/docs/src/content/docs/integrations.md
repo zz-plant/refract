@@ -23,7 +23,7 @@ Refract's output is standard NDJSON, so it works with anything that reads JSON. 
 | Tool | How | Docs |
 |---|---|---|
 | **DuckDB** | Query NDJSON directly: `SELECT * FROM 'events.jsonl'` | [Analytics](analytics.md) |
-| **SQLite** | `@refract-org/persistence` wraps `bun:sqlite`. Stores revisions and claim records locally; it has no event table. | [SDK](sdk.md) |
+| **SQLite** | `@refract-org/persistence` uses `node:sqlite` (Node 22.5+ or Bun). Stores revisions, claims, checkpoints and events with FTS5 search. | [SDK](sdk.md) |
 | **PostgreSQL / D1** | Reference DDL with indexes for production ingestion. | [Downstream](downstream.md#production-ingestion) |
 | **ClickHouse** | Columnar analytics on event streams. Query NDJSON via `file()` table function. | [Downstream](downstream.md#complementary-technologies) |
 
@@ -45,7 +45,7 @@ Refract's output is standard NDJSON, so it works with anything that reads JSON. 
 | **Retrieval quality scoring** | `refract_eval.score_retrieval_quality()` — score passages by stability | [RAG tutorial](tutorials/rag-provenance.md) |
 | **Provenance hallucination** | `refract_eval.check_provenance()` — verify if a source ever existed | [Model evaluation tutorial](tutorials/model-evaluation.md) |
 | **Benchmark submission** | Standard 10-page benchmark, submission format, reproducibility requirements | [BENCHMARK.md](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md) |
-| **Colab notebook** | Ready-to-run notebook — `pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"` and go | [notebooks/model-evaluation.ipynb](notebooks/model-evaluation.ipynb) |
+| **Colab notebook** | Ready-to-run notebook — `pip install refract-py` (plus the CLI) and go | [notebooks/model-evaluation.ipynb](notebooks/model-evaluation.ipynb) |
 
 ### Notebooks and visualization
 

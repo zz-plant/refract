@@ -28,6 +28,10 @@ With `--since`, the results are also saved under `~/.wikihistory/observations`, 
 `--cache-dir`, to compare the next run against. They don't include everything that went
 into the run, so keep the revisions yourself if you need to rebuild it later.
 
+`--cache` stores revisions in SQLite under `~/.wikihistory/refract.db` (or `--cache-dir`).
+It needs Node.js 22.5+ or Bun, because `@refract-org/persistence` uses `node:sqlite`; Node 20
+can run every other command but not `--cache`.
+
 With `--cache`, a fixed range is reused only when both ends and everything between them
 are saved. An open range always checks the wiki, and a partly saved range is never
 quietly widened or shortened. Pages from a custom `--api` skip the cache, so different
@@ -125,6 +129,12 @@ so set those variables only for a wiki that expects them. Credentials you pass o
 command line can show up in process listings; see
 [security considerations](./security.md).
 
+Refract reads any MediaWiki wiki through its API. The live API contract workflow exercises
+Wikipedia plus Fandom, Miraheze, Arch Wiki, NixOS Wiki and Wikidata on a schedule. Interactive
+sign-in is not supported: there is no browser OAuth flow, cookie login, bot-password form or
+2FA prompt. For a wiki that requires those, use an API token, basic auth, gateway headers or
+OAuth 2 client credentials as in the table above.
+
 ## Signing in to Wikimedia
 
 Wikimedia allows 200 requests a minute if you're not signed in, and 2,000 for a signed-in
@@ -163,7 +173,9 @@ refract export guidance --snapshots ~/captures --format ndjson
 ```
 
 Each commit that changed the file, or each dated copy, counts as a revision. HTML and
-Markdown are converted first, so headings become sections. Plain text is read as it is. Name each saved copy by its date
+Markdown are converted first, so headings become sections. Plain text is read as it is.
+PDF, DOCX, Confluence, Notion and Google Docs revision histories are not supported; convert
+them to one of these formats or export dated snapshots first. Name each saved copy by its date
 (`2026-01-15T10-30-00Z.html`): a file whose name has no date is dated by its
 modification time, which a copy does not keep. `--wayback` reads the Internet
 Archive's copies of a web page instead. See the

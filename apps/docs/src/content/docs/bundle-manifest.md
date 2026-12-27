@@ -24,7 +24,7 @@ refract export "Earth" --bundle > earth-bundle.json
 }
 ```
 
-Use bundles to pass events together with the revisions they were derived from.
+Use bundles to pass events together with the revisions they were derived from. The browser viewer accepts both `refract-evidence-bundle/v1` and `refract-verification-bundle/v1` files, labels the integrity value each carries, and rejects unknown `format` values instead of guessing. JSON Schema for both bundles, the replay manifest, events, run receipts and review reports is published in `@refract-org/evidence-graph/schemas/*.json` (also served as MCP resources).
 
 ## Replay manifest (`--manifest`)
 

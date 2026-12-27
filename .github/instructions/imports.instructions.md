@@ -22,7 +22,7 @@ Relative paths with `.js` extension. No `.ts` extension in imports.
 ## Built-ins
 ```ts
 import { createHash } from "node:crypto";
-import { Database } from "bun:sqlite";
+import { DatabaseSync } from "node:sqlite";
 ```
 
 ## Forbidden

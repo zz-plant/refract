@@ -514,6 +514,16 @@ function countKeywordMentions(wikitext: string, phrases: string[]): {
 };
 ```
 
+### createActorCohortAnnotator
+
+Build the actor-cohort annotator once for a run's revisions. Streaming callers
+use it to attach identical `actorCohort` metadata to event batches without
+rebuilding the revision and pseudonym maps for every batch.
+
+```ts
+function createActorCohortAnnotator(revisions: readonly Revision[]): (events: EvidenceEvent[]) => void;
+```
+
 ### createRevisionEventStepper
 
 Create an incremental revision-event stepper that processes one chronological
@@ -824,7 +834,9 @@ the sentence before each surviving marker is the anchor. Markers inside a
 template or comment are removed with it, so those references have none.
 
 ```ts
-function extractCitationAnchors(wikitext: string): CitationAnchors;
+function extractCitationAnchors(wikitext: string, options?: {
+    strippedProse?: string;
+}): CitationAnchors;
 ```
 
 ### extractCitationIdentifiers
@@ -1171,7 +1183,9 @@ function parseCloseOutcome(summary: string, isMoveProcess?: boolean): CloseOutco
 Extract the sections, citations, wikilinks, categories and templates the diffs compare.
 
 ```ts
-function parseContent(wikitext: string): ParsedContent;
+function parseContent(wikitext: string, options?: {
+    byteOffsets?: boolean;
+}): ParsedContent;
 ```
 
 ### parseTalkThreads
@@ -1762,6 +1776,8 @@ interface CitationAnchors {
     citationsPerAnchor: Map<string, number>;
     /** The page's prose, normalized as anchors are, to check whether an anchor is still there. */
     normalizedProse: string;
+    /** Each anchor's normalized text, so callers do not normalize it again. */
+    normalizedByAnchor?: Map<string, string>;
 }
 ```
 
@@ -2723,7 +2739,10 @@ interface Rewording {
 
 ```ts
 interface SectionDiffer {
-    extractSections(wikitext: string): Section[];
+    /** Extract sections. Pass `{ byteOffsets: false }` to skip the UTF-8 byte-offset pass when only titles/content are needed. */
+    extractSections(wikitext: string, options?: {
+        byteOffsets?: boolean;
+    }): Section[];
     diffSections(before: Section[], after: Section[], options?: {
         renameDetection?: "exact" | "similarity" | "none";
         similarityThreshold?: number;

@@ -327,3 +327,13 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.guard.outputs.tag }}
+
+  python:
+    needs: guard
+    if: needs.guard.outputs.tagged_here == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/python-publish.yml
+    with:
+      tag: ${{ needs.guard.outputs.tag }}

@@ -258,8 +258,8 @@ def test_refract_error_subprocess_message():
 
 def test_find_binary_explicit():
     """_find_binary returns the preferred binary if it exists."""
-    binary = Refract._find_binary("python3")
-    assert binary == "python3"  # python3 exists on all test platforms
+    binary = Refract._find_binary(sys.executable)
+    assert binary == sys.executable
 
 
 def test_find_binary_nonexistent():
@@ -284,9 +284,9 @@ def test_refract_constructor_default():
 
 
 def test_refract_constructor_explicit():
-    """Refract(binary='echo') uses the explicit path."""
-    r = Refract(binary="echo")
-    assert r._binary == "echo"
+    """Refract(binary=...) uses the explicit path."""
+    r = Refract(binary=sys.executable)
+    assert r._binary == sys.executable
 
 
 def test_refract_constructor_explicit_js_path(tmp_path):
@@ -489,3 +489,76 @@ def test_recency_benchmark_accepts_a_date_only_knowledge_date(tmp_path):
 
     assert result["claims_known"] == 1
     assert [c["claim"] for c in result["not_yet_known"]] == ["Not yet known."]
+
+
+# ── AsyncRefract and binary discovery ───────────────────────────────
+
+
+def test_find_binary_reads_refract_binary_env(monkeypatch, tmp_path):
+    """REFRACT_BINARY selects a standalone binary without touching PATH."""
+    from refract import Refract
+
+    binary = tmp_path / "refract-standalone"
+    binary.write_text("#!/bin/sh\n")
+    binary.chmod(0o755)
+    monkeypatch.setenv("REFRACT_BINARY", str(binary))
+
+    assert Refract._find_binary(None) == str(binary)
+
+
+def test_find_binary_rejects_missing_refract_binary_env(monkeypatch):
+    """A bad REFRACT_BINARY fails with a clear message instead of falling back."""
+    import pytest
+
+    from refract import Refract, RefractError
+
+    monkeypatch.setenv("REFRACT_BINARY", "/nonexistent/refract-binary")
+    with pytest.raises(RefractError, match="REFRACT_BINARY"):
+        Refract._find_binary(None)
+
+
+def test_async_analyze_parses_ndjson(monkeypatch):
+    """AsyncRefract.analyze parses NDJSON and passes the same flags as the sync client."""
+    import asyncio
+
+    from refract import AsyncRefract
+
+    raw_event = {
+        "eventType": "sentence_first_seen",
+        "fromRevisionId": 1,
+        "toRevisionId": 2,
+        "after": "A sentence.",
+        "deterministicFacts": [],
+    }
+    captured = {}
+
+    async def fake_run(self, args):
+        captured["args"] = args
+        return json.dumps(raw_event) + "\n"
+
+    monkeypatch.setattr(AsyncRefract, "_run", fake_run)
+    events = asyncio.run(AsyncRefract(binary="echo").analyze("Earth", depth="brief", since="2024-01-01"))
+
+    assert captured["args"] == ["analyze", "Earth", "--depth", "brief", "--json", "--since", "2024-01-01"]
+    assert len(events) == 1
+    assert events[0].eventType == "sentence_first_seen"
+    assert events[0].toRevisionId == 2
+
+
+def test_async_export_returns_text_for_non_ndjson(monkeypatch):
+    """AsyncRefract.export returns raw output for formats that are not event lists."""
+    import asyncio
+
+    from refract import AsyncRefract
+
+    captured = {}
+
+    async def fake_run(self, args):
+        captured["args"] = args
+        return "event_type,section\nsentence_first_seen,Lead\n"
+
+    monkeypatch.setattr(AsyncRefract, "_run", fake_run)
+    result = asyncio.run(AsyncRefract(binary="echo").export("Earth", format="csv", flatten=True))
+
+    assert captured["args"] == ["export", "Earth", "--format", "csv", "--flatten"]
+    assert result.startswith("event_type,section")

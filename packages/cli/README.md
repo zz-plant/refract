@@ -27,7 +27,7 @@ refract init
 | `linksearch <domain>` | List pages that link to a domain, one title per line, for `--pages-file` |
 | `snapshot <page> --at <date>` | Show page state at or before a date |
 | `drift <page>` | Show constitutional-drift signals over a page's revision history |
-| `export <page> --format <format>` | Export analysis as json, csv, ndjson, parquet, or html; `--pages-file` exports many pages as NDJSON |
+| `export <page> --format <format>` | Export analysis as json, csv, ndjson, parquet, sqlite, or html; `--pages-file` exports many pages as NDJSON |
 | `verify <bundle>` | Check a verification bundle's events, manifest hash, Merkle root, and proofs |
 | `delegation <page>` | Write STD-07 discrepancy records for another system to read |
 | `visualize <page>` | Print the evidence graph as a Mermaid or DOT diagram |
@@ -38,12 +38,12 @@ refract init
 | `diff --wiki-a <url> --wiki-b <url> <topic>` | Cross-wiki comparison of a topic |
 | `eval` | Run evaluation harness against benchmark pages |
 | `classify <boundary>` | Make one judgment call, such as whether an edit is a revert, with the default rule or a model you choose |
-| `mcp` | Start Model Context Protocol server |
+| `mcp` | Start Model Context Protocol server (stdio, or Streamable HTTP with `--http <port>`) |
 
 ### Options
 
 - `--depth brief|detailed|forensic` — analysis depth
-- `--cache` — cache revisions in local SQLite (needs Bun and `@refract-org/persistence`, which is not published; from a source checkout only)
+- `--cache` — cache revisions in local SQLite (needs Node.js 22.5+ or Bun; uses the published `@refract-org/persistence` optional dependency)
 - `--from <revId>`, `--to <revId>` — scope to revision range
 - `--pages-file <path>` — batch analyze multiple pages
 - `--bundle` — export as evidence bundle with a SHA-256 hash of its contents (not signed)

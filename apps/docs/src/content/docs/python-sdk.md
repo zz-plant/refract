@@ -8,18 +8,20 @@ Use Refract from Python. The SDK runs the CLI for you and gives you the changes 
 ## Install
 
 ```bash
-pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"  # not on PyPI
+pip install refract-py
 ```
 
-Requires the Refract CLI (the SDK calls it via subprocess):
+Requires the Refract CLI (the SDK calls it via subprocess). Pick one:
 
 ```bash
 npm install -g @refract-org/cli
+# or download a standalone binary (no Node.js needed) and point REFRACT_BINARY at it
+export REFRACT_BINARY=/path/to/refract
 ```
 
-`npx @refract-org/cli` is used as a fallback if `refract` is not on PATH.
-`Refract(binary=...)` takes the path to a particular CLI instead; a path ending in
-`.js` is run with `node`.
+The client uses `REFRACT_BINARY` when set, then `refract` on PATH, then falls back to
+`npx @refract-org/cli`. `Refract(binary=...)` takes the path to a particular CLI instead;
+a path ending in `.js` is run with `node`. The wheel is tested on Linux, macOS and Windows.
 
 ## Quick start
 
@@ -76,6 +78,30 @@ df = r.analyze("Bitcoin", depth="forensic", as_frame=True, **bounds)
 
 A page with no revisions returns an empty list. `RefractError` is raised when the CLI
 exits non-zero, for example on revision bounds in the wrong order.
+
+### `AsyncRefract`
+
+`AsyncRefract` takes the same constructor arguments and exposes async `analyze` and
+`export` methods with the same parameters and return types. It runs the CLI with
+`asyncio.create_subprocess_exec`, so several pages can be analyzed concurrently:
+
+```python
+import asyncio
+from refract import AsyncRefract
+
+async def main():
+    client = AsyncRefract()
+    results = await asyncio.gather(
+        client.analyze("Bitcoin", depth="brief"),
+        client.analyze("Ethereum", depth="brief"),
+    )
+    print([len(events) for events in results])
+
+asyncio.run(main())
+```
+
+The 120-second timeout kills the CLI process and raises `asyncio.TimeoutError`; the
+synchronous client still raises `subprocess.TimeoutExpired`.
 
 The client has no `claim` method. To follow one statement, use the CLI's
 `refract claim "Bitcoin" --text "…"`, or filter events on `before` and `after`.

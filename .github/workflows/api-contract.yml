@@ -49,3 +49,53 @@ jobs:
       - run: bun run build
       - name: Test the client against Wikipedia
         run: bun run test:live
+
+  # The client claims to read any MediaWiki wiki, not just Wikipedia. Exercise
+  # the CLI end to end against one wiki of each common flavour so a Wikipedia-only
+  # assumption in parsing or namespaces shows up here instead of in a user report.
+  other-wikis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: fandom
+            api: https://starwars.fandom.com/api.php
+            page: Luke Skywalker
+          - name: miraheze
+            api: https://meta.miraheze.org/w/api.php
+            page: Miraheze Meta
+          - name: archwiki
+            api: https://wiki.archlinux.org/api.php
+            page: Arch Linux
+          - name: nixos-wiki
+            api: https://wiki.nixos.org/w/api.php
+            page: NixOS
+          - name: wikidata
+            api: https://www.wikidata.org/w/api.php
+            page: Q42
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Analyze ${{ matrix.name }} with the built CLI
+        env:
+          API: ${{ matrix.api }}
+          PAGE: ${{ matrix.page }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/${{ matrix.name }}.ndjson"
+          node packages/cli/dist/src/cli.js analyze "$PAGE" \
+            --api "$API" --depth brief --json \
+            --user-agent "RefractAPIContract/1.0 (https://github.com/zz-plant/refract)" > "$out"
+          test -s "$out"
+          node -e '
+            const fs = require("node:fs");
+            const lines = fs.readFileSync(process.argv[1], "utf8").trim().split("\n").filter(Boolean);
+            for (const line of lines) JSON.parse(line);
+            console.log(process.argv[2] + ": " + lines.length + " events");
+          ' "$out" "${{ matrix.name }}"

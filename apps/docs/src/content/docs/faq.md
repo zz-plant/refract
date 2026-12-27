@@ -17,7 +17,7 @@ If you see `429 Too Many Requests`, wait a few minutes and try again. Wikimedia 
 
 **Add your contact details.** Wikimedia's [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy) asks for the contact of whoever is running a tool. Set yours with `--user-agent` or `REFRACT_USER_AGENT` ([global options](cli.md#global-options)). Otherwise the CLI sends Refract's.
 
-**Fetching less.** `-c` / `--cache` saves you from fetching the same revisions twice. It needs `@refract-org/persistence`, which is only available from a source checkout.
+**Fetching less.** `-c` / `--cache` saves you from fetching the same revisions twice. It needs Node.js 22.5+ or Bun (for `node:sqlite`); the published `@refract-org/persistence` package is an optional dependency of the CLI.
 
 ## "Page too large" errors
 
@@ -115,10 +115,11 @@ This prints a count of events for each page. For the events themselves, run `ana
 
 ### Cache behavior
 
-With `-c` under Bun in a source checkout, revisions are saved in `~/.wikihistory/refract.db`
-by default. Under Node, `-c` prints `Cache write failed` and the run carries on without a
-cache. Each revision takes about 2–10 KB of disk space, so a page with 500 revisions uses
-about 5 MB. The cache stays until you clear it with `rm -rf ~/.wikihistory/`.
+With `-c` on Node.js 22.5+ or Bun, revisions are saved in `~/.wikihistory/refract.db`
+by default. Node.js 20 has no built-in SQLite, so `-c` reports that caching needs Node
+22.5+ or Bun and the run carries on without a cache. Each revision takes about 2–10 KB of
+disk space, so a page with 500 revisions uses about 5 MB. The cache stays until you clear
+it with `rm -rf ~/.wikihistory/`.
 
 ### API rate limits
 

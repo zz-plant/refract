@@ -6,6 +6,9 @@ export interface LoadedRemoteBundle {
 	sourceUrl?: string;
 	manifestHash?: string;
 	merkleRoot?: string;
+	bundleHash?: string;
+	pageTitle?: string;
+	bundleFormat?: "evidence" | "verification";
 }
 
 /**
@@ -39,11 +42,16 @@ export interface ParsedEventsResult {
 	events: EvidenceEvent[];
 	manifestHash?: string;
 	merkleRoot?: string;
+	bundleHash?: string;
+	pageTitle?: string;
+	bundleFormat?: "evidence" | "verification";
 }
 
 /**
- * Parse an exported Refract file in NDJSON/JSONL, JSON array, or
- * `refract-verification-bundle/v1` (`{ events: [...], manifest: {...} }`) format.
+ * Parse an exported Refract file in NDJSON/JSONL, JSON array, or either bundle
+ * format: `refract-verification-bundle/v1` (`{ events, manifest, proofs }`) or
+ * `refract-evidence-bundle/v1` (`{ outputEvents, inputRevisions, bundleHash }`).
+ * The two carry different integrity claims, so they stay distinct here.
  */
 export function parseEventsPayloadWithMeta(text: string): ParsedEventsResult {
 	const trimmed = text.trim();
@@ -55,34 +63,69 @@ export function parseEventsPayloadWithMeta(text: string): ParsedEventsResult {
 			if (Array.isArray(parsed)) {
 				return { events: parsed as EvidenceEvent[] };
 			}
+			if (parsed && typeof parsed === "object") {
+				const bundle = parsed as Record<string, unknown>;
+				if (bundle.format === "refract-evidence-bundle/v1") {
+					if (!Array.isArray(bundle.outputEvents)) {
+						throw new Error("Evidence bundle has no outputEvents array");
+					}
+					return {
+						events: bundle.outputEvents as EvidenceEvent[],
+						bundleHash:
+							typeof bundle.bundleHash === "string"
+								? bundle.bundleHash
+								: undefined,
+						pageTitle:
+							typeof bundle.pageTitle === "string"
+								? bundle.pageTitle
+								: undefined,
+						bundleFormat: "evidence",
+					};
+				}
+				if (
+					typeof bundle.format === "string" &&
+					bundle.format !== "refract-verification-bundle/v1"
+				) {
+					throw new Error(
+						`Unsupported Refract bundle format: ${bundle.format}`,
+					);
+				}
+				if (Array.isArray(bundle.events)) {
+					const manifest = bundle.manifest as
+						| { manifestHash?: unknown; merkleRoot?: unknown }
+						| undefined;
+					return {
+						events: bundle.events as EvidenceEvent[],
+						manifestHash:
+							typeof manifest?.manifestHash === "string"
+								? manifest.manifestHash
+								: undefined,
+						merkleRoot:
+							typeof manifest?.merkleRoot === "string"
+								? manifest.merkleRoot
+								: undefined,
+						bundleFormat: "verification",
+					};
+				}
+				// Single JSON object line (1-line NDJSON)
+				if ("eventType" in bundle) {
+					return { events: [bundle as unknown as EvidenceEvent] };
+				}
+			}
+		} catch (err) {
+			// Re-throw explicit format errors; malformed JSON falls through to the line parser.
 			if (
-				parsed &&
-				typeof parsed === "object" &&
-				"events" in parsed &&
-				Array.isArray((parsed as { events: unknown }).events)
+				err instanceof Error &&
+				err.message.startsWith("Unsupported Refract bundle format")
 			) {
-				const bundle = parsed as {
-					events: EvidenceEvent[];
-					manifest?: { manifestHash?: string; merkleRoot?: string };
-				};
-				return {
-					events: bundle.events,
-					manifestHash:
-						typeof bundle.manifest?.manifestHash === "string"
-							? bundle.manifest.manifestHash
-							: undefined,
-					merkleRoot:
-						typeof bundle.manifest?.merkleRoot === "string"
-							? bundle.manifest.merkleRoot
-							: undefined,
-				};
+				throw err;
 			}
-			// Single JSON object line (1-line NDJSON)
-			if (parsed && typeof parsed === "object" && "eventType" in parsed) {
-				return { events: [parsed as EvidenceEvent] };
+			if (
+				err instanceof Error &&
+				err.message === "Evidence bundle has no outputEvents array"
+			) {
+				throw err;
 			}
-		} catch {
-			// Fall through to NDJSON line-by-line parsing
 		}
 	}
 
@@ -127,9 +170,14 @@ export async function loadFromQueryParams(
 	if (!resp.ok) {
 		throw new Error(`HTTP ${resp.status} loading ${srcUrl}`);
 	}
-	const { events, manifestHash, merkleRoot } = parseEventsPayloadWithMeta(
-		await resp.text(),
-	);
+	const {
+		events,
+		manifestHash,
+		merkleRoot,
+		bundleHash,
+		pageTitle,
+		bundleFormat,
+	} = parseEventsPayloadWithMeta(await resp.text());
 
 	let markers: ExternalTimelineMarker[] = [];
 	const markersUrl = validateSafeBundleUrl(params.get("markers"), baseHref);
@@ -146,5 +194,8 @@ export async function loadFromQueryParams(
 		sourceUrl: srcUrl,
 		...(manifestHash ? { manifestHash } : {}),
 		...(merkleRoot ? { merkleRoot } : {}),
+		...(bundleHash ? { bundleHash } : {}),
+		...(pageTitle ? { pageTitle } : {}),
+		...(bundleFormat ? { bundleFormat } : {}),
 	};
 }

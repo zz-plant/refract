@@ -5,17 +5,49 @@ Use [Refract](https://github.com/zz-plant/refract) from Python. This package run
 ## Install
 
 ```bash
-pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
-npm install -g @refract-org/cli@0.15.0
+pip install refract-py
 ```
 
-Python 3.10+ and Node.js 20+ are required. The adapter looks for `refract` on PATH, then falls back to `npx @refract-org/cli`, which may download the CLI. Install the CLI explicitly when you need a controlled version. Fetching source histories requires network access.
+That installs the adapter; it still needs the Refract CLI. Pick one:
+
+- `npm install -g @refract-org/cli@0.15.0` (Node.js 20+; pin the version you want)
+- a standalone binary from the [GitHub releases](https://github.com/zz-plant/refract/releases) (macOS, Linux, Windows; no Node.js needed)
+- set `REFRACT_BINARY=/path/to/refract` or pass `Refract(binary="/path/to/refract")`
+
+Python 3.10+ is required. The adapter uses `REFRACT_BINARY` when set, then looks for `refract` on PATH, then falls back to `npx @refract-org/cli`, which may download the CLI. Install the CLI explicitly when you need a controlled version. Fetching source histories requires network access. The wheel is tested on Linux, macOS and Windows.
+
+If the package is not on PyPI in your environment yet, install from the repository:
+
+```bash
+pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
+```
 
 For pandas, include the optional dependency:
 
 ```bash
-pip install "refract-py[dataframe] @ git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
+pip install "refract-py[dataframe]"
 ```
+
+## Async use
+
+`AsyncRefract` has the same methods and arguments as `Refract`, but runs the CLI with `asyncio.create_subprocess_exec` so several pages can be analyzed at once:
+
+```python
+import asyncio
+from refract import AsyncRefract
+
+async def main():
+    client = AsyncRefract()
+    pages = await asyncio.gather(
+        client.analyze("Bitcoin", depth="brief"),
+        client.analyze("Ethereum", depth="brief"),
+    )
+    print([len(events) for events in pages])
+
+asyncio.run(main())
+```
+
+A call still has a 120-second timeout, raising `asyncio.TimeoutError` after killing the CLI process. `subprocess.TimeoutExpired` remains the sync timeout.
 
 ## Inspect a bounded history
 
@@ -51,7 +83,7 @@ events = r.export("Bitcoin", format="ndjson", **bounds)
 The wheel ships two more modules. `refract_langchain` loads events as LangChain documents:
 
 ```bash
-pip install "refract-py[langchain] @ git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
+pip install "refract-py[langchain]"
 ```
 
 ```python
@@ -90,7 +122,7 @@ python -m pytest tests/ -v
 hatch build
 ```
 
-Build the core CLI at the repository root before running contract tests, or set `REFRACT_CLI` to a built `cli.js`. CI tests the installed wheel on Python 3.10 and 3.12 against the CLI built from the same commit.
+Build the core CLI at the repository root before running contract tests, or set `REFRACT_CLI` to a built `cli.js`. CI tests the installed wheel on Python 3.10, 3.12, 3.13 and 3.14 on Linux, and on Python 3.12 on macOS and Windows, against the CLI built from the same commit.
 
 ## License
 

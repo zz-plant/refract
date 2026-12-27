@@ -38,7 +38,7 @@ refract analyze [page] [options]
 | `--since <ts>` | — | Analyze revisions from this ISO timestamp. The first revision in the window is not diffed against the one before it. |
 | `-j, --json` | off | Print events as JSON, one per line (NDJSON), instead of the interactive view |
 | `--brief-limit <n>` | `20` | Revisions read at `brief` depth: the latest N |
-| `-c, --cache` | off | Cache revisions in SQLite (`~/.wikihistory/refract.db`). Needs Bun and `@refract-org/persistence`, which is only available from a source checkout. |
+| `-c, --cache` | off | Cache revisions in SQLite (`~/.wikihistory/refract.db`). Needs Node.js 22.5+ or Bun and the published `@refract-org/persistence` optional dependency. |
 | `--pages-file <path>` | — | Batch file of page titles (one per line). Prints a total, not the events. |
 | `--batch-concurrency <n>` | `3` | Pages analyzed at once with `--pages-file` |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
@@ -469,7 +469,7 @@ refract export <page> [options]
 | Flag | Default | Description |
 |---|---|---|
 | `page` | required unless `--pages-file` | Page title |
-| `-f, --format <fmt>` | `json` | Output format: `json`, `csv`, `ndjson`, `html`, `parquet` |
+| `-f, --format <fmt>` | `json` | Output format: `json`, `csv`, `ndjson`, `html`, `parquet`, `sqlite` (`sqlite` needs Node.js 22.5+ or Bun and writes an `events` table with FTS5) |
 | `--bundle` | off | Export as evidence bundle with a SHA-256 hash of its contents (not signed). See [bundle format](bundle-manifest.md). |
 | `--manifest` | off | Export as replay manifest with all hashes. See [manifest format](bundle-manifest.md). |
 | `--proof` | off | Export as self-contained verification bundle with Merkle inclusion proofs. |
@@ -573,7 +573,7 @@ refract explore <page> [options]
 | `--to <revId>` | — | End revision ID |
 | `--since <ts>` | — | Start timestamp |
 | `--depth <d>` | `detailed` | Analysis depth: `brief`, `detailed`, `forensic` |
-| `-c, --cache` | off | Reuse a continuous fixed range from the local cache. Needs Bun and `@refract-org/persistence`. |
+| `-c, --cache` | off | Reuse a continuous fixed range from the local cache. Needs Node.js 22.5+ or Bun. |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 
 Also accepts the [analyzer options](#analyzer-options).
@@ -623,6 +623,11 @@ refract mcp
 ```
 
 Reference page: [refract mcp](cli/mcp.md).
+
+| Flag | Default | Description |
+|---|---|---|
+| `--http <port>` | — | Serve Streamable HTTP on this port instead of stdio |
+| `--host <host>` | — | Host to bind for --http (default 127.0.0.1) |
 
 ## `refract stream`
 
@@ -674,6 +679,7 @@ These options apply to most commands:
 | `--progress <format>` | Print each step on stderr as it happens, on every command: `text` or `ndjson`. Also read from `REFRACT_PROGRESS`. See [Watching a run](#watching-a-run) |
 | `--progress-file <path>` | Append each step to this file as NDJSON. Also read from `REFRACT_PROGRESS_FILE` |
 | `--receipt <path>` | Write a run receipt to this file, or one file per run into this directory. Also read from `REFRACT_RECEIPT` |
+| `--no-account-classes` | Skip the list=users lookup that adds account classes and ages to events (or REFRACT_ACCOUNT_CLASSES=off) |
 
 Wikimedia's [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy)
 asks whoever runs a client to name it and give a URL or an email. Refract sends what you

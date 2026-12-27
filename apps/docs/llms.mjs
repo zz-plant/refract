@@ -8,7 +8,7 @@ const ORIGIN = new URL(SITE_URL).origin;
 // What llms.txt says under the summary, before the sections.
 const DETAILS = [
 	"Refract reads the revision history of a page on Wikipedia or any other MediaWiki wiki and reports what changed between revisions: sentences, citations, templates, sections, links and categories. Each change is an event with the IDs of the revisions it came from. The same revisions, analyzer versions and configuration produce the same events. Refract runs locally, with no API key or model. Whether a change is true or important is left to the reader.",
-	"Use it from the command line (`refract`, in the npm package `@refract-org/cli`), from an MCP client (`refract mcp`, over stdio), or from the `@refract-org/*` packages. The unscoped npm package `refract` is an unrelated project: run `npx @refract-org/cli`, never `npx refract`.",
+	"Use it from the command line (`refract`, in the npm package `@refract-org/cli`), from an MCP client (`refract mcp` over stdio or `refract mcp --http <port>` over Streamable HTTP), or from the `@refract-org/*` packages. The unscoped npm package `refract` is an unrelated project: run `npx @refract-org/cli`, never `npx refract`.",
 ];
 
 // The pages an agent needs, by section. A page entry names its slug and links
@@ -23,7 +23,11 @@ export const LLMS_SECTIONS = [
 			},
 			{
 				page: "install",
-				note: "run with npx and no install, install globally with npm or Bun, build from source, or use Docker",
+				note: "run with npx and no install, install globally with npm or Bun, use a standalone binary or Docker, or install the Python package",
+			},
+			{
+				page: "compatibility",
+				note: "supported platforms, runtimes, input sources, output formats, MCP transports and package versions",
 			},
 			{
 				page: "demo",
@@ -57,7 +61,7 @@ export const LLMS_SECTIONS = [
 			},
 			{
 				page: "mcp",
-				note: "`refract mcp` starts a stdio MCP server; client configuration for Claude Code, VS Code, Cursor, GitHub Copilot and Claude Desktop, and the parameters of each tool",
+				note: "`refract mcp` starts a stdio MCP server and `refract mcp --http <port>` a Streamable HTTP server; client configuration, bearer-token auth, schema resources, prompts and the parameters of each tool",
 			},
 			{
 				page: "tutorials/mcp-agent",

@@ -17,6 +17,8 @@ refract mcp
 
 This starts a stdio server that any MCP client can connect to (`wikihistory mcp` also works).
 
+For remote or containerized clients, `refract mcp --http 3000` serves stateless Streamable HTTP at `http://127.0.0.1:3000/mcp` instead (use `--host 0.0.0.0` to bind another address). Set `REFRACT_MCP_TOKEN` to require `Authorization: Bearer <token>` on every request, and see [Protocol](#protocol) for the endpoints and protocol versions.
+
 ## Connecting AI coding agents
 
 Use `@refract-org/cli` in your client's configuration, since the server is that
@@ -62,9 +64,11 @@ The agent calls Refract's MCP tools to fetch the analysis, reads the structured 
 
 ## Permissions and data boundaries
 
-The MCP server is a local stdio process: it opens no port, has no login, and
-runs with the permissions of the user who started it. It does not edit wiki
-pages.
+With stdio, the MCP server is a local stdio process: it opens no port, has no
+login, and runs with the permissions of the user who started it. With `--http`,
+it binds `127.0.0.1` by default and listens on the port you pass; set
+`REFRACT_MCP_TOKEN` before binding a non-loopback host. Either way it does not
+edit wiki pages, and sampling is offered on stdio only.
 
 | Tool | Reads | Writes | Network or model |
 |---|---|---|---|
@@ -236,11 +240,17 @@ Reference page: [review](mcp/tools/review.md).
 
 ## Protocol
 
-- **Transport:** stdio (stdin for requests, stdout for responses)
-- **Format:** JSON-RPC 2.0 (protocol version `2025-06-18`)
-- **Capabilities:** `tools`, `sampling`
-- **Initialization:** Send `tools/list` to discover tools, `tools/call` to invoke
-- **Progress:** a `tools/call` whose `params._meta` holds a `progressToken` gets a `notifications/progress` for each step while it runs (a batch of revisions fetched, a retry and its wait, a long wait for a request slot, a page started or done), with the step in `message` and a `progress` count that rises by one each time. A call without a token gets none.
+- **Transports:** stdio (stdin for requests, stdout for responses) and Streamable HTTP (`POST /mcp`).
+- **Protocol versions:** negotiates `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05`, echoing the client's version when supported and otherwise offering `2025-11-25`.
+- **Format:** JSON-RPC 2.0. Notifications (no `id`) get no response; over HTTP they return `202` with an empty body, and batch arrays are rejected.
+- **Capabilities:** `tools`, `resources`, `prompts`, plus `sampling` on stdio.
+- **Initialization:** Send `tools/list` to discover tools, `tools/call` to invoke, `resources/list` and `resources/read` for the published JSON Schemas under `refract://schemas/`, and `prompts/list` and `prompts/get` for the `review-page` and `trace-statement` prompts. `ping` returns `{}`.
+- **HTTP details:** JSON responses by default, or one SSE `message` event when the client sends `Accept: text/event-stream` without `application/json`. `GET /mcp` returns `405`, `DELETE /mcp` returns `204`, and an unsupported `MCP-Protocol-Version` header returns `400`. Set `REFRACT_MCP_TOKEN` for a bearer token gate; `/.well-known/oauth-protected-resource` advertises metadata for an OAuth gateway configured with `REFRACT_MCP_AUTHORIZATION_SERVER`. `REFRACT_MCP_CORS_ORIGIN` enables CORS for one browser origin.
+- **Progress:** on stdio, a `tools/call` whose `params._meta` holds a `progressToken` gets a `notifications/progress` for each step while it runs (a batch of revisions fetched, a retry and its wait, a long wait for a request slot, a page started or done), with the step in `message` and a `progress` count that rises by one each time. A call without a token gets none. HTTP calls do not emit progress notifications.
+
+### Schema resources
+
+The server publishes the generated JSON Schema files as resources: `refract://schemas/evidence-event`, `refract://schemas/evidence-bundle`, `refract://schemas/verification-bundle`, `refract://schemas/replay-manifest`, `refract://schemas/run-receipt` and `refract://schemas/review-report` (MIME type `application/schema+json`).
 
 ## Validation
 

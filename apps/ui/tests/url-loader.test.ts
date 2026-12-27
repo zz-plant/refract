@@ -130,5 +130,51 @@ describe("UrlLoader", () => {
 		);
 		expect(loaded?.manifestHash).toBe("1ea7229e3700d278");
 		expect(loaded?.merkleRoot).toBe("6aac2d6e94ccd089");
+		expect(loaded?.bundleFormat).toBe("verification");
+	});
+
+	it("parses refract-evidence-bundle/v1 and keeps its hash and page title", async () => {
+		const mockFetch = vi.fn(async () => {
+			return new Response(
+				JSON.stringify({
+					format: "refract-evidence-bundle/v1",
+					pageTitle: "Earth",
+					bundleHash: "abc123",
+					inputRevisions: [{ revId: 1 }, { revId: 2 }],
+					outputEvents: [
+						{
+							eventType: "citation_removed",
+							fromRevisionId: 1,
+							toRevisionId: 2,
+							section: "(lead)",
+							before: "<ref>x</ref>",
+							after: "",
+							deterministicFacts: [],
+							layer: "observed",
+							timestamp: "2026-01-01T00:00:00Z",
+						},
+					],
+				}),
+				{ status: 200 },
+			);
+		});
+
+		const loaded = await loadFromQueryParams(
+			"?src=https://example.org/evidence-bundle.json",
+			"https://zz-plant.github.io/refract/viewer/",
+			mockFetch as unknown as typeof fetch,
+		);
+		expect(loaded?.events).toHaveLength(1);
+		expect(loaded?.bundleHash).toBe("abc123");
+		expect(loaded?.pageTitle).toBe("Earth");
+		expect(loaded?.bundleFormat).toBe("evidence");
+	});
+
+	it("rejects an unknown bundle format instead of reading it as NDJSON", () => {
+		expect(() =>
+			parseEventsPayload(
+				JSON.stringify({ format: "refract-future-bundle/v9", events: [] }),
+			),
+		).toThrow("Unsupported Refract bundle format");
 	});
 });
