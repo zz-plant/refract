@@ -1,6 +1,4 @@
 import type { Command } from "commander";
-import { runClaim, runClaimBatch } from "../commands/claim.js";
-import { runField, runFieldBatch } from "../commands/field.js";
 import { red } from "../render.js";
 import { parseRevisionId } from "../revision-option.js";
 import {
@@ -27,7 +25,7 @@ export function addFollowCommands(program: Command): void {
     .option("-j, --json", "print the result as JSON instead of text")
     .option("--sample <n>", "read n revisions spread across the history instead of consecutive ones", parseInt)
     .option("--locate", "where revisions were skipped, find the exact edit that made each change")
-    .option("-c, --cache", "cache revisions in SQLite; needs Bun and a source checkout");
+    .option("-c, --cache", "cache revisions in SQLite; needs Node.js 22.5+ or Bun");
   withGlobal(claimCmd);
   withRevisionSource(claimCmd);
   claimCmd.action(async (page, opts) => {
@@ -36,7 +34,7 @@ export function addFollowCommands(program: Command): void {
       console.error(red("Error: --text is required: give the sentence or phrase to look for"));
       process.exit(1);
     }
-    const source = sourceOrExit(opts);
+    const source = await sourceOrExit(opts);
     const titles = batchTitles("claim", page, opts);
     if (titles && (opts.locate || opts.sample !== undefined)) {
       console.error(
@@ -44,6 +42,7 @@ export function addFollowCommands(program: Command): void {
       );
       process.exit(1);
     }
+    const { runClaim, runClaimBatch } = await import("../commands/claim.js");
     if (titles) {
       const { failed } = await runClaimBatch(
         titles,
@@ -91,9 +90,10 @@ export function addFollowCommands(program: Command): void {
       console.error(red("Error: --param is required: give the field to follow, such as result"));
       process.exit(1);
     }
-    const source = sourceOrExit(opts);
+    const source = await sourceOrExit(opts);
     const query = { param, template: opts.template as string | undefined };
     const titles = batchTitles("field", page, opts);
+    const { runField, runFieldBatch } = await import("../commands/field.js");
     if (titles) {
       const { failed } = await runFieldBatch(
         titles,

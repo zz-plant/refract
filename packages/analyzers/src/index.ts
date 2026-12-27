@@ -1,7 +1,8 @@
 import type { Revision, Section, SectionChange } from "@refract-org/evidence-graph";
 
 export interface SectionDiffer {
-  extractSections(wikitext: string): Section[];
+  /** Extract sections. Pass `{ byteOffsets: false }` to skip the UTF-8 byte-offset pass when only titles/content are needed. */
+  extractSections(wikitext: string, options?: { byteOffsets?: boolean }): Section[];
   diffSections(
     before: Section[],
     after: Section[],
@@ -132,7 +133,12 @@ export {
 export type { EditClusterOptions } from "./edit-cluster-detector.js";
 export { detectEditClusters } from "./edit-cluster-detector.js";
 export { detectEditorialSignals } from "./editorial-signals.js";
-export { annotateActorCohorts, annotateEvents, buildActorSessionPseudonyms } from "./event-annotations.js";
+export {
+  annotateActorCohorts,
+  annotateEvents,
+  buildActorSessionPseudonyms,
+  createActorCohortAnnotator,
+} from "./event-annotations.js";
 export type { HeuristicKind, HeuristicOptions, UserMetadata } from "./heuristic-classifier.js";
 export { classifyHeuristic } from "./heuristic-classifier.js";
 export type { RevisionHidingOptions, VisibilityLogRecord } from "./hidden-revisions.js";

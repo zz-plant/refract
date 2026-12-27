@@ -297,24 +297,31 @@ export function removeTemplates(text: string, replacement: string): string {
   const parts: string[] = [];
   const marks: number[] = [];
   let from = 0;
-  let i = 0;
-  while (i < text.length - 1) {
-    const opens = text[i] === "{" && text[i + 1] === "{";
-    const closes = !opens && marks.length > 0 && text[i] === "}" && text[i + 1] === "}";
-    if (!opens && !closes) {
-      i++;
-      continue;
-    }
-    if (i > from) parts.push(text.slice(from, i));
-    if (opens) {
+  let nextOpen = text.indexOf("{{");
+  let nextClose = text.indexOf("}}");
+  while (nextOpen >= 0 || (marks.length > 0 && nextClose >= 0)) {
+    if (nextOpen >= 0 && (nextClose < 0 || nextOpen < nextClose)) {
+      if (nextOpen > from) parts.push(text.slice(from, nextOpen));
       marks.push(parts.length);
       parts.push("{{");
+      const pos = nextOpen + 2;
+      nextOpen = text.indexOf("{{", pos);
+      if (nextClose >= 0 && nextClose < pos) nextClose = text.indexOf("}}", pos);
+      from = pos;
+    } else if (marks.length === 0) {
+      // A closer with no opener is ordinary text; skip it without copying.
+      const pos = nextClose + 2;
+      nextClose = text.indexOf("}}", pos);
+      if (nextOpen >= 0 && nextOpen < pos) nextOpen = text.indexOf("{{", pos);
     } else {
+      if (nextClose > from) parts.push(text.slice(from, nextClose));
       parts.length = marks.pop() as number;
       if (replacement) parts.push(replacement);
+      const pos = nextClose + 2;
+      nextClose = text.indexOf("}}", pos);
+      if (nextOpen >= 0 && nextOpen < pos) nextOpen = text.indexOf("{{", pos);
+      from = pos;
     }
-    i += 2;
-    from = i;
   }
   if (from < text.length) parts.push(text.slice(from));
   return parts.join("");
@@ -372,18 +379,29 @@ function removeFileLinks(text: string): string {
   if (!text.includes("[[")) return text;
   const openers: number[] = [];
   const ranges: Array<[number, number]> = [];
-  for (let i = 0; i < text.length - 1; i++) {
-    const ch = text.charCodeAt(i);
-    if (ch === 91 && text.charCodeAt(i + 1) === 91) {
-      openers.push(i);
-      i++;
-    } else if (ch === 93 && text.charCodeAt(i + 1) === 93 && openers.length > 0) {
-      const open = openers.pop() as number;
-      const colon = text.indexOf(":", open + 2);
-      if (colon >= 0 && colon < open + 24 && FILE_LINK_OPENER.test(text.slice(open, open + 24))) {
-        ranges.push([open, i]);
+  let nextOpen = text.indexOf("[[");
+  let nextClose = text.indexOf("]]");
+  while (nextOpen >= 0 || nextClose >= 0) {
+    if (nextOpen >= 0 && (nextClose < 0 || nextOpen < nextClose)) {
+      openers.push(nextOpen);
+      const pos = nextOpen + 2;
+      nextOpen = text.indexOf("[[", pos);
+      if (nextClose >= 0 && nextClose < pos) nextClose = text.indexOf("]]", pos);
+    } else if (openers.length > 0) {
+      const start = openers.pop() as number;
+      const colon = text.indexOf(":", start + 2);
+      if (colon >= 0 && colon < start + 24 && FILE_LINK_OPENER.test(text.slice(start, start + 24))) {
+        ranges.push([start, nextClose]);
       }
-      i++;
+      const pos = nextClose + 2;
+      nextClose = text.indexOf("]]", pos);
+      if (nextOpen >= 0 && nextOpen < pos) nextOpen = text.indexOf("[[", pos);
+    } else {
+      // An unmatched closer advances by one character, so overlapping "]]]"
+      // is scanned as the original loop scanned it.
+      const pos = nextClose + 1;
+      nextClose = text.indexOf("]]", pos);
+      if (nextOpen >= 0 && nextOpen < pos) nextOpen = text.indexOf("[[", pos);
     }
   }
   if (ranges.length === 0) return text;

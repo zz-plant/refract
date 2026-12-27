@@ -288,8 +288,17 @@ describe("extractCitationAnchors", () => {
   });
 
   it("lists every sentence a reused named reference follows", () => {
-    const { byKey } = extractCitationAnchors('One.<ref name="a">x</ref> Two.<ref name="a"/>');
+    const { byKey, normalizedByAnchor } = extractCitationAnchors('One.<ref name="a">x</ref> Two.<ref name="a"/>');
     expect(byKey.get("a")).toEqual(["One.", "Two."]);
+    expect(normalizedByAnchor?.get("One.")).toBe("one.");
+    expect(normalizedByAnchor?.get("Two.")).toBe("two.");
+  });
+
+  it("reuses pre-stripped prose when a page has no references", () => {
+    const strippedProse = "No references here.";
+    const anchors = extractCitationAnchors("No references here.", { strippedProse });
+    expect(anchors.byKey.size).toBe(0);
+    expect(anchors.normalizedProse).toBe("no references here.");
   });
 
   it("anchors a reference in mid-sentence to the text before it", () => {

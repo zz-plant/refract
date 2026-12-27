@@ -10,25 +10,40 @@ const HEADER_REGEX = /^(=+)([^=]+)\1$/;
  * chosen rename detection.
  */
 export const sectionDiffer: SectionDiffer = {
-  extractSections(wikitext: string): Section[] {
+  extractSections(wikitext: string, options?: { byteOffsets?: boolean }): Section[] {
     const sections: Section[] = [];
     const lines = wikitext.split("\n");
+    const includeByteOffsets = options?.byteOffsets !== false;
 
-    // Pre-compute byte offsets of each line from a single TextEncoder pass
-    const bytes = TEXT_ENCODER.encode(wikitext);
-    const lineByteOffsets = [0];
-    for (let i = 0, lineIdx = 0; i < bytes.length; i++) {
-      if (bytes[i] === 0x0a) {
-        lineByteOffsets[++lineIdx] = i + 1;
-      }
+    // Character offsets index `wikitext.slice`, which counts UTF-16 code units;
+    // byte offsets (when asked for) are a separate pass for `Section.byteOffset`.
+    const lineCharOffsets = new Array<number>(lines.length);
+    let charOffset = 0;
+    for (let i = 0; i < lines.length; i++) {
+      lineCharOffsets[i] = charOffset;
+      charOffset += lines[i].length + 1;
     }
-    while (lineByteOffsets.length <= lines.length) {
-      lineByteOffsets.push(bytes.length);
+
+    let lineByteOffsets: number[] | undefined;
+    let byteLength = 0;
+    if (includeByteOffsets) {
+      const bytes = TEXT_ENCODER.encode(wikitext);
+      byteLength = bytes.length;
+      lineByteOffsets = new Array<number>(lines.length).fill(byteLength);
+      lineByteOffsets[0] = 0;
+      let lineIdx = 0;
+      for (let i = 0; i < bytes.length; i++) {
+        if (bytes[i] === 0x0a && lineIdx + 1 < lines.length) {
+          lineIdx++;
+          lineByteOffsets[lineIdx] = i + 1;
+        }
+      }
     }
 
     const headerMatches: Array<{
       index: number;
-      offset: number;
+      charOffset: number;
+      byteOffset: number;
       level: number;
       title: string;
     }> = [];
@@ -40,7 +55,8 @@ export const sectionDiffer: SectionDiffer = {
       if (match) {
         headerMatches.push({
           index: i,
-          offset: lineByteOffsets[i],
+          charOffset: lineCharOffsets[i],
+          byteOffset: includeByteOffsets ? (lineByteOffsets?.[i] ?? byteLength) : 0,
           level: match[1].length,
           title: match[2].trim(),
         });
@@ -57,7 +73,7 @@ export const sectionDiffer: SectionDiffer = {
       return sections;
     }
 
-    const leadEnd = headerMatches[0].offset;
+    const leadEnd = headerMatches[0].charOffset;
     const leadContent = wikitext.slice(0, leadEnd).trim();
     if (leadContent) {
       sections.push({
@@ -70,15 +86,15 @@ export const sectionDiffer: SectionDiffer = {
 
     for (let i = 0; i < headerMatches.length; i++) {
       const header = headerMatches[i];
-      const nextOffset = i + 1 < headerMatches.length ? headerMatches[i + 1].offset : bytes.length;
-      const headerEnd = lineByteOffsets[header.index + 1] ?? bytes.length;
+      const nextOffset = i + 1 < headerMatches.length ? headerMatches[i + 1].charOffset : wikitext.length;
+      const headerEnd = lineCharOffsets[header.index + 1] ?? wikitext.length;
       const content = wikitext.slice(headerEnd, nextOffset).trim();
 
       sections.push({
         title: header.title,
         level: header.level,
         content,
-        byteOffset: header.offset,
+        byteOffset: header.byteOffset,
       });
     }
 

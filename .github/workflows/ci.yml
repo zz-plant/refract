@@ -35,6 +35,9 @@ jobs:
       # what a release of this tree would put on npm; the comparison with what
       # npm already has runs in publish.yml, where npm's state is the point.
       - run: bun run ci
+        env:
+          # check:static builds before the suite; don't compile a second time in globalSetup.
+          REFRACT_SKIP_BUILD: "1"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -59,6 +62,8 @@ jobs:
       - run: bun run typecheck
       - run: bun run lint
       - run: bun run test
+        env:
+          REFRACT_SKIP_BUILD: "1"
 
   node-runtime:
     runs-on: ubuntu-latest
@@ -79,3 +84,32 @@ jobs:
       - run: bun run build
       - run: node packages/cli/dist/src/cli.js --version
       - run: node packages/cli/dist/src/cli.js init --json > /dev/null
+      # Offline commands run on every supported Node version; the full suite runs under Bun.
+      - name: Smoke-test offline analysis and export on Node
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/refract-snapshots"
+          mkdir -p "$dir"
+          printf '# Policy\n\nThe rule applies to all staff.\n' > "$dir/2026-01-01T00-00-00Z.md"
+          printf '# Policy\n\nThe rule applies to all staff and contractors.\n' > "$dir/2026-01-02T00-00-00Z.md"
+          node packages/cli/dist/src/cli.js analyze "Policy" --snapshots "$dir" --depth brief --json > /dev/null
+          node packages/cli/dist/src/cli.js export "Policy" --snapshots "$dir" --format ndjson > /dev/null
+      # node:sqlite ships with Node 22.5+, so the cache is exercised there and under Bun.
+      - name: Smoke-test SQLite cache on Node 22+
+        if: matrix.node-version != '20'
+        run: |
+          node --input-type=module -e '
+            import { mkdtempSync, rmSync } from "node:fs";
+            import { tmpdir } from "node:os";
+            import { join } from "node:path";
+            import { Persistence } from "./packages/persistence/dist/src/index.js";
+            const dir = mkdtempSync(join(tmpdir(), "refract-node-cache-"));
+            try {
+              const db = new Persistence({ dbPath: join(dir, "cache.db") });
+              db.insertRevisions([{ revId: 1, pageId: 1, pageTitle: "Policy", timestamp: "2026-01-01T00:00:00Z", comment: "", content: "A", size: 1, minor: false }]);
+              if (db.getRevisions("Policy").length !== 1) throw new Error("cache round-trip failed");
+              db.close();
+            } finally {
+              rmSync(dir, { recursive: true, force: true });
+            }
+          '

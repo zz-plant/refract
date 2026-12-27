@@ -5,6 +5,9 @@ import { toDelegationNdjson, toDiscrepancyStream } from "@refract-org/evidence-g
 import type { AuthConfig } from "@refract-org/ingestion";
 
 import { runAnalyze } from "./analyze.js";
+import { DelegationInputError, isWhenRule, WHEN_RULES, type WhenRule } from "./delegation-options.js";
+
+export { DelegationInputError, isWhenRule, WHEN_RULES, type WhenRule };
 
 /**
  * Writing a stream of STD-07 discrepancy records for another system to read.
@@ -27,20 +30,6 @@ import { runAnalyze } from "./analyze.js";
  * against that expectation" — and it is still a choice someone made rather than
  * a behaviour that arrived switched on.
  */
-
-export const WHEN_RULES = {
-  weakening: "the edit weakened the claim's certainty",
-  strengthening: "the edit strengthened the claim's certainty",
-  "direction-changed": "the edit moved certainty in either direction",
-  "citation-removed": "a citation was removed",
-  any: "every event on this page",
-} as const;
-
-export type WhenRule = keyof typeof WHEN_RULES;
-
-export function isWhenRule(value: string): value is WhenRule {
-  return Object.hasOwn(WHEN_RULES, value);
-}
 
 /** The predicate each rule names, over fields the event already carries. */
 export function matchesRule(event: EvidenceEvent, rule: WhenRule): boolean {
@@ -70,8 +59,6 @@ export interface DelegationOptions {
   /** Fixed timestamp, so re-running over unchanged revisions rewrites the same bytes. */
   recordedAt?: string;
 }
-
-export class DelegationInputError extends Error {}
 
 export async function runDelegation(pageTitle: string, options: DelegationOptions): Promise<void> {
   const subject = options.subject?.trim();

@@ -42,6 +42,16 @@ function accountFacts(rev: Revision): Pick<ActorCohortSummary, "actorClass" | "a
  * `revertedAccountAge`; cluster events carry neither. No name is attached.
  */
 export function annotateActorCohorts(events: EvidenceEvent[], revisions: readonly Revision[]): EvidenceEvent[] {
+  createActorCohortAnnotator(revisions)(events);
+  return events;
+}
+
+/**
+ * Build the actor-cohort annotator once for a run's revisions. Streaming callers
+ * use it to attach identical `actorCohort` metadata to event batches without
+ * rebuilding the revision and pseudonym maps for every batch.
+ */
+export function createActorCohortAnnotator(revisions: readonly Revision[]): (events: EvidenceEvent[]) => void {
   const withTs = revisions.map((rev) => ({ rev, ts: new Date(rev.timestamp).getTime() }));
   withTs.sort((a, b) => a.ts - b.ts);
 
@@ -55,74 +65,74 @@ export function annotateActorCohorts(events: EvidenceEvent[], revisions: readonl
       pseudonyms.set(entry.rev.user, `Actor_${nextIndex++}`);
     }
   }
-  if (pseudonyms.size === 0) return events;
+  if (pseudonyms.size === 0) return () => {};
 
-  for (const event of events) {
-    const toEntry = byRevId.get(event.toRevisionId);
-    const fromEntry = byRevId.get(event.fromRevisionId);
-    const toRev = toEntry?.rev;
-    const fromRev = fromEntry?.rev;
-    const actorPseudonym = toRev?.user ? pseudonyms.get(toRev.user) : undefined;
-    const fromPseudonym = fromRev?.user ? pseudonyms.get(fromRev.user) : undefined;
+  return (events: EvidenceEvent[]) => {
+    for (const event of events) {
+      const toEntry = byRevId.get(event.toRevisionId);
+      const fromEntry = byRevId.get(event.fromRevisionId);
+      const toRev = toEntry?.rev;
+      const fromRev = fromEntry?.rev;
+      const actorPseudonym = toRev?.user ? pseudonyms.get(toRev.user) : undefined;
+      const fromPseudonym = fromRev?.user ? pseudonyms.get(fromRev.user) : undefined;
 
-    if (event.eventType === "edit_cluster_detected") {
-      const fromTime = fromEntry ? fromEntry.ts : -1;
-      const toTime = toEntry ? toEntry.ts : -1;
-      const clusterActors = new Set<string>();
-      // Binary search for first revision with ts >= fromTime
-      let lo = 0;
-      let hi = withTs.length;
-      while (lo < hi) {
-        const mid = (lo + hi) >>> 1;
-        if (withTs[mid].ts < fromTime) lo = mid + 1;
-        else hi = mid;
-      }
-      for (let i = lo; i < withTs.length && withTs[i].ts <= toTime; i++) {
-        const user = withTs[i].rev.user;
-        if (user) {
-          const p = pseudonyms.get(user);
-          if (p) clusterActors.add(p);
+      if (event.eventType === "edit_cluster_detected") {
+        const fromTime = fromEntry ? fromEntry.ts : -1;
+        const toTime = toEntry ? toEntry.ts : -1;
+        const clusterActors = new Set<string>();
+        // Binary search for first revision with ts >= fromTime
+        let lo = 0;
+        let hi = withTs.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (withTs[mid].ts < fromTime) lo = mid + 1;
+          else hi = mid;
         }
+        for (let i = lo; i < withTs.length && withTs[i].ts <= toTime; i++) {
+          const user = withTs[i].rev.user;
+          if (user) {
+            const p = pseudonyms.get(user);
+            if (p) clusterActors.add(p);
+          }
+        }
+        if (clusterActors.size > 0) {
+          event.actorCohort = {
+            ...(actorPseudonym ? { actorPseudonym } : {}),
+            distinctActors: clusterActors.size,
+            singleActor: clusterActors.size === 1,
+          };
+        }
+        continue;
       }
-      if (clusterActors.size > 0) {
+
+      if (event.eventType === "revert_detected" && (actorPseudonym || fromPseudonym)) {
+        const distinct = new Set([actorPseudonym, fromPseudonym].filter(Boolean));
         event.actorCohort = {
           ...(actorPseudonym ? { actorPseudonym } : {}),
-          distinctActors: clusterActors.size,
-          singleActor: clusterActors.size === 1,
+          ...(fromPseudonym ? { revertedActorPseudonym: fromPseudonym } : {}),
+          distinctActors: distinct.size,
+          singleActor: distinct.size === 1 && actorPseudonym !== undefined && actorPseudonym === fromPseudonym,
+          ...(toRev?.user ? accountFacts(toRev) : {}),
+          ...(fromRev?.user
+            ? {
+                ...(fromRev.actorClass ? { revertedActorClass: fromRev.actorClass } : {}),
+                ...(fromRev.accountAge ? { revertedAccountAge: fromRev.accountAge } : {}),
+              }
+            : {}),
+        };
+        continue;
+      }
+
+      if (actorPseudonym && toRev) {
+        event.actorCohort = {
+          actorPseudonym,
+          distinctActors: 1,
+          singleActor: true,
+          ...accountFacts(toRev),
         };
       }
-      continue;
     }
-
-    if (event.eventType === "revert_detected" && (actorPseudonym || fromPseudonym)) {
-      const distinct = new Set([actorPseudonym, fromPseudonym].filter(Boolean));
-      event.actorCohort = {
-        ...(actorPseudonym ? { actorPseudonym } : {}),
-        ...(fromPseudonym ? { revertedActorPseudonym: fromPseudonym } : {}),
-        distinctActors: distinct.size,
-        singleActor: distinct.size === 1 && actorPseudonym !== undefined && actorPseudonym === fromPseudonym,
-        ...(toRev?.user ? accountFacts(toRev) : {}),
-        ...(fromRev?.user
-          ? {
-              ...(fromRev.actorClass ? { revertedActorClass: fromRev.actorClass } : {}),
-              ...(fromRev.accountAge ? { revertedAccountAge: fromRev.accountAge } : {}),
-            }
-          : {}),
-      };
-      continue;
-    }
-
-    if (actorPseudonym && toRev) {
-      event.actorCohort = {
-        actorPseudonym,
-        distinctActors: 1,
-        singleActor: true,
-        ...accountFacts(toRev),
-      };
-    }
-  }
-
-  return events;
+  };
 }
 
 /**
@@ -134,6 +144,30 @@ export function annotateActorCohorts(events: EvidenceEvent[], revisions: readonl
  * Modifies the events in place and returns the same array.
  */
 export function annotateEvents(events: EvidenceEvent[], revisions?: readonly Revision[]): EvidenceEvent[] {
+  // The same before/after text recurs across events (a removed sentence that
+  // comes back, repeated citation markup); reuse the analysis with a bound.
+  const profileCache = new Map<string, ReturnType<typeof computeCertaintyProfile>>();
+  const keyTermCache = new Map<string, string[]>();
+  const CACHE_LIMIT = 1024;
+  const profileOf = (text: string) => {
+    if (!text) return computeCertaintyProfile(text);
+    const cached = profileCache.get(text);
+    if (cached) return { ...cached };
+    const profile = computeCertaintyProfile(text);
+    if (profileCache.size >= CACHE_LIMIT) profileCache.clear();
+    profileCache.set(text, profile);
+    return { ...profile };
+  };
+  const keyTermsOf = (text: string) => {
+    if (!text) return [];
+    const cached = keyTermCache.get(text);
+    if (cached) return [...cached];
+    const terms = extractKeyTerms(text);
+    if (keyTermCache.size >= CACHE_LIMIT) keyTermCache.clear();
+    keyTermCache.set(text, terms);
+    return [...terms];
+  };
+
   for (const event of events) {
     (event as unknown as Record<string, unknown>).schemaVersion = EVENT_SCHEMA_VERSION;
     const before = event.before || "";
@@ -141,9 +175,9 @@ export function annotateEvents(events: EvidenceEvent[], revisions?: readonly Rev
     const text = after || before;
     event.editMagnitude = computeEditMagnitude(before.length, after.length);
     event.contentChange = computeContentChange(event.eventType, before, after);
-    event.keyTerms = extractKeyTerms(text);
-    const beforeProfile = computeCertaintyProfile(before);
-    const afterProfile = computeCertaintyProfile(after);
+    event.keyTerms = keyTermsOf(text);
+    const beforeProfile = profileOf(before);
+    const afterProfile = profileOf(after);
     event.certaintyProfile = after ? afterProfile : beforeProfile;
     event.directionSignal = computeDirectionSignal(beforeProfile, afterProfile);
     event.quantitativeFindings = extractQuantitativeFindings(text);

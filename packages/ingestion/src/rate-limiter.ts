@@ -29,14 +29,16 @@ export class MinuteBudget {
 }
 
 /**
- * Spaces calls at least `minDelayMs` apart (default 100): each acquire() waits for the next free
- * slot. With a `budget`, a slot must also fit the budget's requests a minute.
+ * Spaces calls at least `minDelayMs` apart (default 25): each acquire() waits for the next free
+ * slot. With a `budget`, a slot must also fit the budget's requests a minute. Wikimedia's
+ * concurrency limit (3) and 180/min budget still bound bursts; the smaller spacing stops small
+ * runs from paying 100 ms between independent metadata requests.
  */
 export class RateLimiter {
   private nextSlot: number;
 
   constructor(
-    private minDelayMs: number = 100,
+    private minDelayMs: number = 25,
     private budget?: MinuteBudget,
   ) {
     this.nextSlot = Date.now();

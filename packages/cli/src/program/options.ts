@@ -1,8 +1,8 @@
 /** Options that several commands take, and how their values are read. */
 import type { AuthConfig } from "@refract-org/ingestion";
 import type { Command } from "commander";
-import { readPagesFile } from "../commands/batch.js";
-import { type RevisionSourceSpec, revisionSourceFromOptions } from "../commands/revision-source.js";
+import type { RevisionSourceSpec } from "../commands/revision-source.js";
+import { readPagesFile } from "../pages-file.js";
 import { plural } from "../plural.js";
 import { gray, red } from "../render.js";
 
@@ -60,8 +60,9 @@ export function withRevisionSource(cmd: Command): Command {
 }
 
 /** The source --dump, --wayback, --git or --snapshots names, exiting when more than one is given. */
-export function sourceOrExit(opts: Record<string, unknown>): RevisionSourceSpec | undefined {
+export async function sourceOrExit(opts: Record<string, unknown>): Promise<RevisionSourceSpec | undefined> {
   try {
+    const { revisionSourceFromOptions } = await import("../commands/revision-source.js");
     return revisionSourceFromOptions(opts);
   } catch (error) {
     console.error(red(`Error: ${error instanceof Error ? error.message : String(error)}`));

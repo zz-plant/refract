@@ -14,6 +14,7 @@ export class TimelineView {
 	// the same objects.
 	private selected: EvidenceEvent | null = null;
 	private onSelectEvent?: (event: EvidenceEvent | null) => void;
+	private itemElements: HTMLElement[] = [];
 
 	constructor(opts: TimelineViewOptions) {
 		this.container = opts.container;
@@ -38,8 +39,25 @@ export class TimelineView {
 			this.filtered.find(
 				(e) => e.eventId !== undefined && e.eventId === eventId,
 			) ?? null;
-		this.render();
+		this.updateSelection();
 		this.onSelectEvent?.(this.selected);
+	}
+
+	private selectEventObject(event: EvidenceEvent): void {
+		this.selected = event;
+		this.updateSelection();
+		this.onSelectEvent?.(event);
+	}
+
+	/** Move the selected class without rebuilding the timeline's DOM. */
+	private updateSelection(): void {
+		for (let i = 0; i < this.itemElements.length; i++) {
+			const item = this.itemElements[i];
+			const selected = this.filtered[i] === this.selected;
+			item.classList.toggle("selected", selected);
+			if (selected) item.setAttribute("aria-current", "true");
+			else item.removeAttribute("aria-current");
+		}
 	}
 
 	getSelectedEvent(): EvidenceEvent | null {
@@ -58,10 +76,9 @@ export class TimelineView {
 		const event = this.filtered[index];
 		if (!event) return;
 		this.selected = event;
-		this.render();
+		this.updateSelection();
 		this.onSelectEvent?.(event);
-		const selectedEl = this.container.querySelector(".timeline-item.selected");
-		selectedEl?.scrollIntoView?.({ block: "nearest" });
+		this.itemElements[index]?.scrollIntoView?.({ block: "nearest" });
 	}
 
 	next(): void {
@@ -100,6 +117,7 @@ export class TimelineView {
 
 	render(): void {
 		this.container.innerHTML = "";
+		this.itemElements = [];
 
 		const title = document.createElement("h2");
 		title.className = "panel-title";
@@ -125,7 +143,8 @@ export class TimelineView {
 		const timeline = document.createElement("div");
 		timeline.className = "timeline";
 
-		for (const event of this.filtered) {
+		for (let index = 0; index < this.filtered.length; index++) {
+			const event = this.filtered[index];
 			const item = document.createElement("div");
 			item.className = `timeline-item event-${event.eventType}`;
 			item.tabIndex = 0;
@@ -158,21 +177,18 @@ export class TimelineView {
 			item.appendChild(meta);
 
 			const select = () => {
-				this.selected = event;
-				this.render();
-				this.onSelectEvent?.(event);
+				this.selectEventObject(event);
 			};
 			item.addEventListener("click", select);
 			item.addEventListener("keydown", (keyEvent) => {
 				if (keyEvent.key === "Enter" || keyEvent.key === " ") {
 					keyEvent.preventDefault();
 					select();
-					this.container
-						.querySelector<HTMLElement>(".timeline-item.selected")
-						?.focus({ preventScroll: true });
+					this.itemElements[index]?.focus({ preventScroll: true });
 				}
 			});
 
+			this.itemElements.push(item);
 			timeline.appendChild(item);
 		}
 

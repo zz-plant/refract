@@ -87,6 +87,44 @@ describe("TimelineView", () => {
 		expect(onSelect).toHaveBeenCalledWith(events[0]);
 		expect(container.querySelectorAll(".timeline-item").length).toBe(1);
 	});
+
+	it("moves the selected class without rebuilding the timeline DOM", () => {
+		const view = new TimelineView({ container });
+		const events: EvidenceEvent[] = [
+			{
+				eventId: "evt-01",
+				eventType: "sentence_first_seen",
+				fromRevisionId: 10,
+				toRevisionId: 11,
+				timestamp: "2026-05-01T00:00:00Z",
+				section: "Lead",
+				before: "",
+				after: "Initial statement",
+				deterministicFacts: [],
+				layer: "observed",
+			},
+			{
+				eventId: "evt-02",
+				eventType: "sentence_modified",
+				fromRevisionId: 11,
+				toRevisionId: 12,
+				timestamp: "2026-05-02T00:00:00Z",
+				section: "Lead",
+				before: "Initial statement",
+				after: "Updated statement",
+				deterministicFacts: [],
+				layer: "observed",
+			},
+		];
+		view.setData(events);
+		const items = [
+			...container.querySelectorAll<HTMLElement>(".timeline-item"),
+		];
+		view.next();
+		expect(container.querySelectorAll(".timeline-item")[0]).toBe(items[0]);
+		expect(items[0].classList.contains("selected")).toBe(false);
+		expect(items[1].classList.contains("selected")).toBe(true);
+	});
 });
 
 describe("DiffView", () => {

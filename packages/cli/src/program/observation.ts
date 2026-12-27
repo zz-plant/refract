@@ -1,6 +1,6 @@
 /** Observes a run when --progress, --progress-file or --receipt asks for it. */
 import type { Command } from "commander";
-import { progressFormatFrom, type RunObservation, startRunObservation } from "../run-observer.js";
+import type { RunObservation } from "../run-observer.js";
 
 /** The arguments the current `cli()` call was given, for the run receipt. */
 let runArgs: readonly string[] = [];
@@ -40,14 +40,17 @@ function installObservationHandlers(): void {
   }
 }
 
-export function startObservation(
+export async function startObservation(
   command: Command,
   opts: { progress?: string; progressFile?: string; receipt?: string },
-) {
-  const progress = progressFormatFrom(flagOrEnv(opts.progress, process.env.REFRACT_PROGRESS));
+): Promise<void> {
+  const progressFlag = flagOrEnv(opts.progress, process.env.REFRACT_PROGRESS);
   const progressFile = flagOrEnv(opts.progressFile, process.env.REFRACT_PROGRESS_FILE);
   const receipt = flagOrEnv(opts.receipt, process.env.REFRACT_RECEIPT);
-  if (!progress && !progressFile && !receipt) return;
+  if (!progressFlag && !progressFile && !receipt) return;
+  // Loaded on demand so ordinary runs do not import the ingestion event bus.
+  const { progressFormatFrom, startRunObservation } = await import("../run-observer.js");
+  const progress = progressFormatFrom(progressFlag);
   observation = startRunObservation({ command: command.name(), argv: runArgs, progress, progressFile, receipt });
   installObservationHandlers();
 }

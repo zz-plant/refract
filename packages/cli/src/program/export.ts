@@ -1,8 +1,5 @@
 import type { Command } from "commander";
-import { buildConfig } from "../commands/analyze.js";
-import { DelegationInputError, runDelegation, WHEN_RULES } from "../commands/delegation.js";
-import { runBatchExport, runExport } from "../commands/export.js";
-import { runVerify } from "../commands/verify.js";
+import { DelegationInputError, WHEN_RULES } from "../commands/delegation-options.js";
 import { red } from "../render.js";
 import { parseRevisionId } from "../revision-option.js";
 import {
@@ -20,8 +17,8 @@ export function addExportCommands(program: Command): void {
   // ── export ──
   const exportCmd = program
     .command("export [page]")
-    .description("print a page's changes as JSON, CSV, HTML or Parquet")
-    .option("-f, --format <format>", "output format: json, csv, ndjson, html, parquet", "json")
+    .description("print a page's changes as JSON, CSV, HTML, Parquet or SQLite")
+    .option("-f, --format <format>", "output format: json, csv, ndjson, html, parquet, sqlite", "json")
     .option("--bundle", "print an evidence bundle with a SHA-256 hash of its contents")
     .option("--manifest", "print a replay manifest that lists every hash")
     .option("--proof", "print a bundle with Merkle proofs that refract verify can check")
@@ -36,8 +33,12 @@ export function addExportCommands(program: Command): void {
   withAnalyzerConfig(exportCmd);
   withRevisionSource(exportCmd);
   exportCmd.action(async (page, opts) => {
+    const [{ buildConfig }, { runBatchExport, runExport }] = await Promise.all([
+      import("../commands/analyze.js"),
+      import("../commands/export.js"),
+    ]);
     const config = buildConfig(opts);
-    const source = sourceOrExit(opts);
+    const source = await sourceOrExit(opts);
     const titles = batchTitles("export", page, opts);
     if (titles) {
       if (opts.format !== "ndjson" || opts.bundle || opts.manifest || opts.proof) {
@@ -82,6 +83,7 @@ export function addExportCommands(program: Command): void {
     .option("--html <outPath>", "also write the result as an HTML receipt")
     .option("--public-key <path>", "require a signature made with this Ed25519 public key (PEM)");
   verifyCmd.action(async (bundlePath, opts) => {
+    const { runVerify } = await import("../commands/verify.js");
     await runVerify(bundlePath, opts.html as string | undefined, opts.publicKey as string | undefined);
   });
 
@@ -100,6 +102,10 @@ export function addExportCommands(program: Command): void {
   withAnalyzerConfig(delegationCmd);
   delegationCmd.action(async (page, opts) => {
     try {
+      const [{ buildConfig }, { runDelegation }] = await Promise.all([
+        import("../commands/analyze.js"),
+        import("../commands/delegation.js"),
+      ]);
       await runDelegation(page, {
         subject: opts.subject as string,
         expected: opts.expected as string,
