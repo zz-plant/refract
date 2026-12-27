@@ -1,19 +1,11 @@
 import {
   annotateEvents,
-  buildPageMoveEvents,
   buildRevisionHiddenEvents,
   createActorCohortAnnotator,
   createRevisionEventStepper,
   detectEditClusters,
   detectTalkActivitySpikes,
-  diffTalkThreads,
-  mergePageMoves,
-  pageMovesFromEditSummaries,
-  parseTalkThreads,
-  type RevisionEventDepth,
   type RevisionEventStepper,
-  type TalkThread,
-  windowPageMoves,
 } from "@refract-org/analyzers";
 import type { AnalyzerConfig, EvidenceEvent, Revision, SourceAttribution } from "@refract-org/evidence-graph";
 import type { AuthConfig, RevisionMetadata } from "@refract-org/ingestion";
@@ -21,6 +13,7 @@ import { emitRunEvent, MediaWikiClient } from "@refract-org/ingestion";
 import { attributionFor } from "../attribution.js";
 import { contiguousRevisionGroups, describeCoverage, formatCoverage, type HistoryCoverage } from "../coverage.js";
 import { spinner } from "../render.js";
+import { buildPageMoveEventsFor, buildTalkThreadEventsFor, eventDepthFrom, stepperOptions } from "./analyze-events.js";
 import { annotateRevisionAccountClasses, correlateTalkPages, fetchVisibilityLog } from "./analyze-helpers.js";
 
 export interface AnalyzeStreamOptions {
@@ -130,16 +123,11 @@ export async function runAnalyzeStreaming(options: AnalyzeStreamOptions): Promis
     for (const event of batch) onEvent(event, attribution);
   };
 
-  const eventDepth: RevisionEventDepth = depth === "brief" || depth === "forensic" ? depth : "detailed";
+  const eventDepth = eventDepthFrom(depth);
 
   // Page moves precede structural events in the buffered order; they come from
   // the metadata snapshot and the move log, so emit them before content streams.
-  if (revisions.length >= 2) {
-    const allMoves = mergePageMoves(pageMoves, pageMovesFromEditSummaries(revisions));
-    emit(
-      buildPageMoveEvents(windowPageMoves(allMoves, revisions[0].timestamp, revisions[revisions.length - 1].timestamp)),
-    );
-  }
+  emit(buildPageMoveEventsFor(pageMoves, revisions));
 
   // Stream wikitext in chronological order and contiguous-parent groups matching
   // contiguousRevisionGroups, bounded to the metadata snapshot so revisions added
@@ -148,13 +136,7 @@ export async function runAnalyzeStreaming(options: AnalyzeStreamOptions): Promis
   if (revisions.length === 0) {
     emitRunEvent({ type: "revisions", page: pageTitle, fetched: 0, total: 0, more: false });
   } else {
-    const stepperOptions = {
-      depth: eventDepth,
-      similarityThreshold: config?.section?.similarityThreshold ?? 0.8,
-      protectionLogs,
-      revertPatterns: config?.revert?.patterns,
-      sectionRename: config?.section?.renameDetection,
-    };
+    const options = stepperOptions(eventDepth, config, protectionLogs);
     let stepper: RevisionEventStepper | undefined;
     let previousId: number | undefined;
     for await (const revision of client.streamRevisions(pageTitle, {
@@ -173,7 +155,7 @@ export async function runAnalyzeStreaming(options: AnalyzeStreamOptions): Promis
         stepper = undefined;
         continue;
       }
-      if (!stepper) stepper = createRevisionEventStepper(stepperOptions);
+      if (!stepper) stepper = createRevisionEventStepper(options);
       emit(stepper.step(revision));
     }
   }
@@ -188,50 +170,7 @@ export async function runAnalyzeStreaming(options: AnalyzeStreamOptions): Promis
   for (const group of contiguousRevisionGroups(revisions)) emit(detectEditClusters(group, config?.editCluster));
 
   const spanStart = new Date(revisions[0].timestamp).getTime();
-  const parsedTalkCache = new Map<number, TalkThread[]>();
-  const getTalkThreads = (rev: Revision): TalkThread[] => {
-    let parsed = parsedTalkCache.get(rev.revId);
-    if (!parsed) {
-      parsed = parseTalkThreads(rev.content, config?.talkParser);
-      parsedTalkCache.set(rev.revId, parsed);
-    }
-    return parsed;
-  };
-  for (let i = 1; i < talkRevs.length; i++) {
-    const earlier = talkRevs[i - 1];
-    const later = talkRevs[i];
-    if (new Date(later.timestamp).getTime() < spanStart) continue;
-    if (earlier.contentAvailable === false || later.contentAvailable === false) continue;
-    const changes = diffTalkThreads(getTalkThreads(earlier), getTalkThreads(later));
-    for (const change of changes) {
-      if (change.type === "unchanged") continue;
-      const eventType =
-        change.type === "opened"
-          ? "talk_thread_opened"
-          : change.type === "archived"
-            ? "talk_thread_archived"
-            : "talk_reply_added";
-      emit([
-        {
-          eventType: eventType as EvidenceEvent["eventType"],
-          fromRevisionId: earlier.revId,
-          toRevisionId: later.revId,
-          section: change.thread.heading || "(unknown)",
-          before: "",
-          after: change.thread.heading,
-          deterministicFacts: [
-            {
-              fact: `talk_thread_${change.type}`,
-              detail: `heading="${change.thread.heading}" participants=${change.thread.participants.length} replies=${change.thread.replies.length} resolved=${change.thread.isResolved}`,
-            },
-          ],
-          layer: "observed",
-          timestamp: later.timestamp,
-        },
-      ]);
-    }
-    if (earlier.revId !== later.revId) parsedTalkCache.delete(earlier.revId);
-  }
+  emit(buildTalkThreadEventsFor(talkRevs, spanStart, config));
 
   emit(
     detectTalkActivitySpikes(talkRevs, revisions, config?.talkSpike, revisions[revisions.length - 1].timestamp).spikes,

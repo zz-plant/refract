@@ -1,17 +1,10 @@
 import { readFileSync } from "node:fs";
-import type { RevisionEventDepth, TalkThread } from "@refract-org/analyzers";
 import {
   annotateEvents,
-  buildPageMoveEvents,
   buildRevisionEvents,
   buildRevisionHiddenEvents,
   detectEditClusters,
   detectTalkActivitySpikes,
-  diffTalkThreads,
-  mergePageMoves,
-  pageMovesFromEditSummaries,
-  parseTalkThreads,
-  windowPageMoves,
 } from "@refract-org/analyzers";
 import type {
   AnalyzerConfig,
@@ -35,6 +28,7 @@ import type { HistoryCoverage } from "../coverage.js";
 import { contiguousRevisionGroups } from "../coverage.js";
 import { plural } from "../plural.js";
 import { REFRACT_VERSION } from "../version.js";
+import { buildPageMoveEventsFor, buildTalkThreadEventsFor, eventDepthFrom, stepperOptions } from "./analyze-events.js";
 import {
   annotateRevisionAccountClasses,
   correlateTalkPages,
@@ -43,7 +37,7 @@ import {
   finalizeEvents,
 } from "./analyze-helpers.js";
 import { runAnalyzeStreaming } from "./analyze-stream.js";
-import { DEFAULT_BATCH_CONCURRENCY } from "./batch.js";
+import { DEFAULT_BATCH_CONCURRENCY, readPagesFile } from "./batch.js";
 import type { RevisionSourceSpec } from "./revision-source.js";
 
 interface BatchPageResult {
@@ -316,27 +310,11 @@ export async function runAnalyze(
   // lifetime, and a --since window must not open with moves from 2005. The log
   // only lists moves away from this title; moves into it are read from the
   // analyzed revisions' edit summaries.
-  const allMoves = mergePageMoves(pageMoves, pageMovesFromEditSummaries(sortedRevs));
-  events.push(
-    ...buildPageMoveEvents(
-      windowPageMoves(allMoves, sortedRevs[0].timestamp, sortedRevs[sortedRevs.length - 1].timestamp),
-    ),
-  );
+  events.push(...buildPageMoveEventsFor(pageMoves, sortedRevs));
 
-  // Any other --depth value has always run as detailed.
-  const eventDepth: RevisionEventDepth = depth === "brief" || depth === "forensic" ? depth : "detailed";
+  const eventDepth = eventDepthFrom(depth);
   for (const group of contiguousRevisionGroups(sortedRevs)) {
-    events.push(
-      ...buildRevisionEvents(group, {
-        depth: eventDepth,
-        similarityThreshold: config?.section?.similarityThreshold ?? 0.8,
-        protectionLogs,
-        // --revert-patterns and --talk-window were parsed into config and then
-        // dropped here, so neither flag changed anything.
-        revertPatterns: config?.revert?.patterns,
-        sectionRename: config?.section?.renameDetection,
-      }),
-    );
+    events.push(...buildRevisionEvents(group, stepperOptions(eventDepth, config, protectionLogs)));
     // Callers that only print events do not need the wikitext afterwards; drop
     // each group's text as soon as its events exist to keep peak memory lower.
     if (releaseRevisionContent) {
@@ -353,48 +331,7 @@ export async function runAnalyze(
   // Threads opened, answered or archived by the fetched talk edits made since
   // the first analyzed revision. Earlier talk edits belong to another span.
   const spanStart = new Date(sortedRevs[0].timestamp).getTime();
-  const parsedTalkCache = new Map<number, TalkThread[]>();
-  const getTalkThreads = (rev: Revision): TalkThread[] => {
-    let parsed = parsedTalkCache.get(rev.revId);
-    if (!parsed) {
-      parsed = parseTalkThreads(rev.content, config?.talkParser);
-      parsedTalkCache.set(rev.revId, parsed);
-    }
-    return parsed;
-  };
-  for (let i = 1; i < talkRevs.length; i++) {
-    const earlier = talkRevs[i - 1];
-    const later = talkRevs[i];
-    if (new Date(later.timestamp).getTime() < spanStart) continue;
-    if (earlier.contentAvailable === false || later.contentAvailable === false) continue;
-    const changes = diffTalkThreads(getTalkThreads(earlier), getTalkThreads(later));
-    for (const change of changes) {
-      if (change.type === "unchanged") continue;
-      const eventType =
-        change.type === "opened"
-          ? "talk_thread_opened"
-          : change.type === "archived"
-            ? "talk_thread_archived"
-            : "talk_reply_added";
-      events.push({
-        eventType: eventType as EvidenceEvent["eventType"],
-        fromRevisionId: earlier.revId,
-        toRevisionId: later.revId,
-        section: change.thread.heading || "(unknown)",
-        before: "",
-        after: change.thread.heading,
-        deterministicFacts: [
-          {
-            fact: `talk_thread_${change.type}`,
-            detail: `heading="${change.thread.heading}" participants=${change.thread.participants.length} replies=${change.thread.replies.length} resolved=${change.thread.isResolved}`,
-          },
-        ],
-        layer: "observed",
-        timestamp: later.timestamp,
-      });
-    }
-    if (earlier.revId !== later.revId) parsedTalkCache.delete(earlier.revId);
-  }
+  events.push(...buildTalkThreadEventsFor(talkRevs, spanStart, config));
 
   // Days of unusual talk-page activity among the talk edits fetched above,
   // measured back from the last analyzed revision rather than from today.
@@ -424,11 +361,7 @@ async function runBatch(
   config?: AnalyzerConfig,
   source?: RevisionSourceSpec,
 ): Promise<{ events: EvidenceEvent[]; revisions: Revision[] }> {
-  const content = readFileSync(pagesFile, "utf-8");
-  const titles: string[] = content
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith("#"));
+  const titles = readPagesFile(pagesFile);
 
   console.error(`Reading ${plural(titles.length, "page")} from ${pagesFile}\n`);
 

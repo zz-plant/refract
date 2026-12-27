@@ -68,8 +68,6 @@ export interface TemplateChange {
 
 // Defined in evidence-graph so ingestion can use it too; re-exported here, where it was first published.
 export { redactEditorIdentity } from "@refract-org/evidence-graph";
-export type { RegisteredAnalyzer } from "./analyzer-registry.js";
-export { AnalyzerRegistry, registry } from "./analyzer-registry.js";
 export type {
   DriftRateInput,
   MarkerDetectionResult,

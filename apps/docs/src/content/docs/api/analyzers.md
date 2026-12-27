@@ -1601,37 +1601,6 @@ differ. Two strings with no words give NaN, which no threshold reaches.
 function wordOverlapRatio(a: string, b: string): number;
 ```
 
-## Classes
-
-### AnalyzerRegistry
-
-Registry for deterministic analyzers. Allows downstream apps to register
-custom analyzers without modifying the core package.
-
-Built-in analyzers are registered by default. Custom analyzers are
-namespaced to avoid collisions.
-
-```ts
-class AnalyzerRegistry {
-    private analyzers;
-    /** Register an analyzer. Overwrites if name already exists. */
-    register(analyzer: RegisteredAnalyzer): void;
-    /** Unregister an analyzer by name */
-    unregister(name: string): boolean;
-    /** Get a registered analyzer by name */
-    get(name: string): RegisteredAnalyzer | undefined;
-    /** List all registered analyzers, optionally filtered by tag */
-    list(tag?: string): RegisteredAnalyzer[];
-    /** Run a specific analyzer by name */
-    run(name: string, revisions: Revision[], options?: Record<string, unknown>): Promise<EvidenceEvent[]>;
-    /** Run all registered analyzers (or all matching a tag) on the given revisions */
-    runAll(revisions: Revision[], options?: {
-        tag?: string;
-        analyzerOptions?: Record<string, unknown>;
-    }): Promise<EvidenceEvent[]>;
-}
-```
-
 ## Constants
 
 ### citationTracker
@@ -1702,14 +1671,6 @@ oldest first, and diffs two states.
 
 ```ts
 const protectionTracker: ProtectionTracker;
-```
-
-### registry
-
-Global registry instance
-
-```ts
-const registry: AnalyzerRegistry;
 ```
 
 ### revertDetector
@@ -2566,25 +2527,6 @@ interface Recurrence {
     times: number;
     /** The revision each return began at. */
     revIds: number[];
-}
-```
-
-### RegisteredAnalyzer
-
-A registered analyzer function that processes revisions and emits events.
-
-```ts
-interface RegisteredAnalyzer {
-    /** Unique name for this analyzer (e.g., "section-differ", "clinicaltrial-status") */
-    name: string;
-    /** Human-readable description */
-    description: string;
-    /** The analyzer function: takes revisions, returns events */
-    analyze: (revisions: Revision[], options?: Record<string, unknown>) => Promise<EvidenceEvent[]>;
-    /** Analyzer version (semver) */
-    version: string;
-    /** Tags for filtering (e.g., ["structural", "citation", "domain-specific"]) */
-    tags?: string[];
 }
 ```
 
