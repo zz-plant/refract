@@ -72,6 +72,8 @@ Each package has an `AGENTS.md` with its own rules. Read it before you change th
 Other places to know:
 
 - `docs/contributor-recipes.md`: every file to change for a new event type, flag, command, MCP tool or analyzer
+- `repo-map.json`: machine-readable entrypoints, packages, workflows, commands and invariants
+- `docs/runbooks/release-and-rollback.md`: rollback, stale-cache and game-day checklist
 - `docs/examples/`: output captured from the code, rewritten by `bun run fix`
 - `CONTRIBUTING.md`: commits, pull requests, releases and deprecation
 - `.github/workqueue/`: scoped pieces of work, each with its status at the top of its file

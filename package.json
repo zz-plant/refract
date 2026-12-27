@@ -46,7 +46,7 @@
     "ci": "bun run check:static && bun run audit && bun run test && bun run test:coverage && bun run check:release -- --pack",
     "check": "bun run check:static && bun scripts/test-changed.ts",
     "fix": "bun run format && bun run build && bun run api:reference && bun scripts/command-docs.ts && bun run capture:examples",
-    "check:static": "bun run typecheck && bun run lint && bun run lint:md && bun run secretlint && bun run check:unused && bun run check:api && bun run check:boundaries && bun run check:examples",
+    "check:static": "bun run typecheck && bun run lint && bun run lint:md && bun run secretlint && bun run check:licenses && bun run check:unused && bun run check:api && bun run check:boundaries && bun run check:examples",
     "check:boundaries": "bun scripts/check-boundaries.ts",
     "api:reference": "bun scripts/api-reference.ts",
     "check:api": "bun scripts/api-reference.ts --check",
@@ -57,7 +57,7 @@
     "clean": "rm -rf packages/*/dist",
     "postinstall": "bun scripts/link-workspaces.mjs",
     "prepare": "husky",
-    "setup": "mise trust && bun install",
+    "setup": "mise trust && mise install && bun install --frozen-lockfile && bun run build",
     "assets:check": "bun run scripts/check-assets.ts",
     "assets:generate": "bun run scripts/generate-scenes.ts",
     "assets:brand": "bun run scripts/generate-brand-icons.ts",
@@ -65,7 +65,10 @@
     "test:coverage": "vitest run --coverage",
     "secretlint": "secretlint \"**/*\"",
     "lint:md": "markdownlint-cli2 \"docs/**/*.md\" \"apps/docs/src/content/docs/**/*.md\" \"README.md\" \"CONTRIBUTING.md\" \".github/**/*.md\"",
-    "check:unused": "knip --dependencies"
+    "check:unused": "knip --dependencies",
+    "check:licenses": "bun scripts/check-licenses.ts",
+    "docs:e2e": "bun run --cwd apps/docs test:e2e",
+    "docs:lighthouse": "bun run --cwd apps/docs test:lighthouse"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
@@ -83,5 +86,6 @@
   "packageManager": "bun@1.4.5",
   "overrides": {
     "domutils": "^4.1.2"
-  }
+  },
+  "trustedDependencies": []
 }

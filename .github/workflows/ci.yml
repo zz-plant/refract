@@ -24,6 +24,11 @@ jobs:
         with:
           bun-version: "1.4.5"
 
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
       - run: bun install --frozen-lockfile
       # The whole gate is this one script, in package.json, so a pull request is
       # held to exactly what a contributor can run first. Its last step checks

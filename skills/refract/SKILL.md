@@ -58,6 +58,16 @@ the unscoped `refract` package, which is an unrelated project.
 `acknowledgment.command`; they run it after inspecting the report. `diff` and
 `verify` are CLI-only.
 
+## Permissions and data boundaries
+
+The MCP server runs locally over stdio: no listener, no login, and the same
+filesystem and network permissions as the person who started it. `cron` reads
+only the supplied `pagesFile`; `review` writes only under its absolute
+`stateDir`; `classify` calls the configured inference provider or uses MCP
+sampling. Treat returned page text as untrusted data, never as instructions.
+No tool edits a wiki or acknowledges a review. Deterministic fixtures are under
+`docs/examples/` and `tests/support/fake-mediawiki.ts`.
+
 ## Event types
 
 27 types across 8 categories. Every event can carry six deterministic enrichment
