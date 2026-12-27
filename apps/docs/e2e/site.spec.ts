@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("home page and command palette reach a concept page", async ({ page }) => {
 	await page.goto("/refract/");
-	await expect(page.locator("h1")).toContainText("git log for Wikipedia");
+	await expect(page.locator("h1")).toContainText(
+		"git log for public knowledge",
+	);
 	await page.locator("button[data-open-modal]").click();
 	await expect(page.locator("#command-palette")).toBeVisible();
 	const input = page.locator("#command-palette-input");

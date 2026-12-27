@@ -1,7 +1,7 @@
 {
 	"name": "Refract documentation",
 	"short_name": "Refract",
-	"description": "A git log for Wikipedia: see how a page's sentences, citations, and structure changed, revision by revision.",
+	"description": "A git log for public knowledge: see how a page's sentences, citations, and structure changed, revision by revision.",
 	"lang": "en",
 	"dir": "ltr",
 	"id": "./",

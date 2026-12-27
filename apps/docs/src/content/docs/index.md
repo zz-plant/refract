@@ -1,8 +1,8 @@
 ---
-title: "A git log for Wikipedia"
+title: "A git log for public knowledge"
 template: splash
 hero:
-  tagline: "<p>See how a Wikipedia page's sentences, citations, and structure changed, edit by edit, with the revision behind every change. It also works on other MediaWiki wikis, and on documents you keep in Git or as dated copies.</p><p>It runs on your own computer, with no API key or AI model.</p><p>Wikipedia is the demo; the engine works on any versioned text you can supply.</p>"
+  tagline: "<p>See how a page's sentences, citations, and structure changed, revision by revision, with the source behind every change. Point it at a MediaWiki wiki, an XML dump, Wayback snapshots, a Git history, or a folder of dated copies — or pass in any versioned text.</p><p>It runs on your own computer, with no API key or AI model.</p>"
   image:
     html: '<figure class="hero-log" data-hero-log><div class="hero-log-head"><span class="hero-log-live" aria-hidden="true"></span><figcaption>Pluto · first sentence · 24 Aug 2006 UTC</figcaption><span class="hero-log-count">43 revisions / 1 h</span></div><div class="hero-log-stage" aria-live="polite"><p class="hero-log-sentence" data-hero-sentence>Pluto <del>was until recently considered</del> <ins>is widely considered</ins> the ninth…</p><div class="hero-log-meta"><time data-hero-time>14:09 UTC</time><a data-hero-link href="https://en.wikipedia.org/w/index.php?diff=71597482&amp;oldid=71597389">view diff ↗</a></div></div><div class="hero-log-track" role="group" aria-label="Pluto first sentence revisions"><button type="button" class="hero-log-point" aria-pressed="false" data-hero-point data-time="13:39 UTC" data-sentence="Pluto <strong>is</strong> the ninth and smallest of the traditional planets of the Solar system, though its status as a planet has been disputed…" data-link="https://en.wikipedia.org/w/index.php?oldid=71593043"><span class="hero-log-time">13:39</span><span class="hero-log-label">is</span></button><button type="button" class="hero-log-point" aria-pressed="false" data-hero-point data-time="13:41 UTC" data-sentence="Pluto <del>is</del> <ins>was until recently considered</ins> the ninth and smallest of the traditional planets of the Solar system…" data-link="https://en.wikipedia.org/w/index.php?diff=71593296&amp;oldid=71593165"><span class="hero-log-time">13:41</span><span class="hero-log-label">was</span></button><button type="button" class="hero-log-point" aria-pressed="true" data-hero-point data-time="14:09 UTC" data-sentence="Pluto <del>was until recently considered</del> <ins>is widely considered</ins> the ninth…" data-link="https://en.wikipedia.org/w/index.php?diff=71597482&amp;oldid=71597389"><span class="hero-log-time">14:09</span><span class="hero-log-label">is widely</span></button><button type="button" class="hero-log-point" aria-pressed="false" data-hero-point data-time="14:37 UTC" data-sentence="Pluto <del>is widely considered</del> <ins>was considered</ins> the ninth and smallest of the planets of the Solar system…" data-link="https://en.wikipedia.org/w/index.php?diff=71601937&amp;oldid=71601076"><span class="hero-log-time">14:37</span><span class="hero-log-label">was</span></button></div><p class="hero-log-note">4 of 43 revisions in one hour. <a href="#start-with-one-change">Full table</a> · Text by Wikipedia contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a></p></figure>'
 
@@ -28,7 +28,7 @@ hero:
 
 ## Start with one change
 
-On 24 August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet. Wikipedia's Pluto article went through 43 revisions in under an hour that afternoon. Here's how the first sentence changed along the way:
+On 24 August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet. The Pluto article on Wikipedia went through 43 revisions in under an hour that afternoon. Here's how the first sentence changed along the way:
 
 | UTC | First sentence | Source |
 |-----|----------------|--------|
@@ -66,7 +66,7 @@ npx @refract-org/cli@0.14.1 claim "Pluto" --text "ninth and smallest" --from 715
   </div>
   <div class="feature-card">
     <h3>Any history you have</h3>
-    <p>Wikipedia or another MediaWiki wiki, an XML dump, Wayback snapshots, a Git history, or a folder of dated copies. Library callers can pass any versioned text. <a href="cli.md#other-revision-sources">Other revision sources</a>.</p>
+    <p>A MediaWiki wiki, an XML dump, Wayback snapshots, a Git history, or a folder of dated copies. Library callers can pass any versioned text. <a href="cli.md#other-revision-sources">Other revision sources</a>.</p>
   </div>
   <div class="feature-card">
     <h3>Evidence you can verify</h3>

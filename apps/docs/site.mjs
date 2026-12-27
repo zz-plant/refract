@@ -6,7 +6,7 @@ export const SITE_URL = "https://zz-plant.github.io/refract/";
 export const BASE = "/refract/";
 export const SITE_NAME = "Refract";
 export const SITE_DESCRIPTION =
-	"A git log for Wikipedia: see how a page's sentences, citations, and structure changed, revision by revision, as data you can check.";
+	"A git log for public knowledge: see how a page's sentences, citations, and structure changed, revision by revision, as data you can check.";
 export const SOURCE_REPOSITORY = "https://github.com/zz-plant/refract";
 // Where the docs pages live in the repository.
 export const PAGES_PATH = "apps/docs/src/content/docs";
