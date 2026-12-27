@@ -17,7 +17,11 @@ import { viewer } from "./viewer.mjs";
 const docsDir = fileURLToPath(new URL("./src/content/docs", import.meta.url));
 const repoDir = fileURLToPath(new URL("../..", import.meta.url));
 
-const page = (label, slug) => ({ label, slug });
+const page = (label, slug, badge) => ({
+	label,
+	slug,
+	...(badge ? { badge: { text: badge, variant: "default" } } : {}),
+});
 // The core guides are rendered by src/pages/[guide].astro, and this week's
 // changes by src/pages/this-week.astro, not the docs collection, so the sidebar
 // links to their routes.
@@ -167,7 +171,6 @@ export default defineConfig({
 						page("Depth levels", "depth"),
 						page("Bundles & manifests", "bundle-manifest"),
 						page("Evaluation", "eval"),
-						page("Architecture decisions", "architecture-decisions"),
 					],
 				},
 				{
@@ -179,6 +182,7 @@ export default defineConfig({
 						page("MCP / AI agents", "mcp"),
 						page("Python SDK", "python-sdk"),
 						page("Refract UI", "visualizer"),
+						page("Embed & develop the viewer", "visualizer-develop"),
 						page("Analytics with DuckDB", "analytics"),
 						page("Notebooks", "notebooks"),
 						page("Cron monitoring", "cron"),
@@ -188,25 +192,37 @@ export default defineConfig({
 					label: "Tutorials",
 					collapsed: true,
 					items: [
-						page("Wikipedia history", "tutorials/wikipedia-history"),
-						page("Fandom canon", "tutorials/fandom-canon"),
-						page("Citation churn", "tutorials/citation-churn"),
-						page("Dispute timeline", "tutorials/dispute-timeline"),
-						page("Cross-wiki diff", "tutorials/cross-wiki-diff"),
-						page("Refract UI", "tutorials/refract-ui"),
-						page("Combat revisionism", "tutorials/combating-revisionism"),
-						page("RAG provenance", "tutorials/rag-provenance"),
-						page("MCP agent", "tutorials/mcp-agent"),
-						page("Scheduled monitoring", "tutorials/scheduled-monitoring"),
-						page("Python SDK notebook", "tutorials/python-sdk"),
-						page("BYO-inference", "tutorials/byo-inference"),
-						page("Custom analyzer", "tutorials/custom-analyzer"),
-						page("Custom eval labels", "tutorials/custom-eval"),
-						page("Private wikis", "tutorials/private-wiki"),
-						page("Non-English wikis", "tutorials/non-english"),
-						page("Summarization", "tutorials/summarization"),
-						page("Custom adapter", "tutorials/custom-adapter"),
-						page("Model evaluation", "tutorials/model-evaluation"),
+						page(
+							"Wikipedia history",
+							"tutorials/wikipedia-history",
+							"Research",
+						),
+						page("Fandom canon", "tutorials/fandom-canon", "Research"),
+						page("Citation churn", "tutorials/citation-churn", "Research"),
+						page("Dispute timeline", "tutorials/dispute-timeline", "Research"),
+						page("Cross-wiki diff", "tutorials/cross-wiki-diff", "Research"),
+						page("Refract UI", "tutorials/refract-ui", "Tool"),
+						page(
+							"Combat revisionism",
+							"tutorials/combating-revisionism",
+							"Research",
+						),
+						page("RAG provenance", "tutorials/rag-provenance", "Code"),
+						page("MCP agent", "tutorials/mcp-agent", "Agents"),
+						page(
+							"Scheduled monitoring",
+							"tutorials/scheduled-monitoring",
+							"Ops",
+						),
+						page("Python SDK notebook", "tutorials/python-sdk", "Code"),
+						page("BYO-inference", "tutorials/byo-inference", "Code"),
+						page("Custom analyzer", "tutorials/custom-analyzer", "Code"),
+						page("Custom eval labels", "tutorials/custom-eval", "Code"),
+						page("Private wikis", "tutorials/private-wiki", "Ops"),
+						page("Non-English wikis", "tutorials/non-english", "Research"),
+						page("Summarization", "tutorials/summarization", "Code"),
+						page("Custom adapter", "tutorials/custom-adapter", "Code"),
+						page("Model evaluation", "tutorials/model-evaluation", "Code"),
 					],
 				},
 				{
@@ -217,9 +233,16 @@ export default defineConfig({
 						page("Interpreting output", "interpretation"),
 						page("Security", "security"),
 						page("Boundary", "boundary"),
-						page("Naming", "naming"),
 						page("Frontier use cases", "frontier-use-cases"),
+					],
+				},
+				{
+					label: "Contributing",
+					collapsed: true,
+					items: [
 						page("Contributing to docs", "contributing-docs"),
+						page("Architecture decisions", "architecture-decisions"),
+						page("Naming conventions", "naming"),
 					],
 				},
 			],

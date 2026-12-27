@@ -1,0 +1,2 @@
+### Changed
+- **The docs site now routes each audience to the right starting point.** Quick start opens with the browser viewer before the CLI walkthrough, viewer embedding and development moved to their own page, contributor and maintainer pages sit under a separate Contributing group with an audience note, Frontier use cases is labelled for builders, and tutorial entries carry Research, Code, Agents, Ops or Tool badges.

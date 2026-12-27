@@ -3,6 +3,8 @@ title: "Architecture decisions"
 description: "This page explains the rationale behind key architecture choices in Refract. Knowing why decisions were made helps contributors understand the boundaries…"
 ---
 
+This page is for contributors and maintainers of Refract. To use Refract, start with [Quick start](quickstart.md).
+
 This page explains the rationale behind key architecture choices in Refract. Knowing
 why decisions were made helps contributors understand the boundaries and constraints.
 

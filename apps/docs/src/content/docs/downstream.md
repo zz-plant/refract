@@ -80,7 +80,7 @@ The Merkle root is from the replay manifest. A downstream system can verify even
 
 ### 7. Embeddable verification widgets
 
-A public publication or research site (such as `ism.wiki`) can publish `.ndjson` or `refract-verification-bundle/v1` JSON files and embed individual Refract panels chromelessly in prose via `https://zz-plant.github.io/refract/viewer/?src=<bundle-url>&embed=1&panel=velocity&theme=light`, with a provenance footer linking back to the full viewer. See [Visualizer — Embed in articles & reports](visualizer.md#embed-in-articles--reports).
+A public publication or research site (such as `ism.wiki`) can publish `.ndjson` or `refract-verification-bundle/v1` JSON files and embed individual Refract panels chromelessly in prose via `https://zz-plant.github.io/refract/viewer/?src=<bundle-url>&embed=1&panel=velocity&theme=light`, with a provenance footer linking back to the full viewer. See [Embed and develop the viewer](visualizer-develop.md#embed-in-articles-and-reports).
 
 ## Check your signal against a simple baseline
 

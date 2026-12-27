@@ -11,7 +11,7 @@ hero:
       link: "viewer/?src=../pluto-events.ndjson"
       icon: right-arrow
     - text: "Install the CLI"
-      link: "quickstart/"
+      link: "quickstart/#use-the-cli"
       variant: secondary
 ---
 
@@ -116,7 +116,7 @@ npx @refract-org/cli@0.14.1 claim "Pluto" --text "ninth and smallest" --from 715
 <div class="split-columns not-content">
   <div class="column-card focus">
     <h4>What it needs</h4>
-    <p>Node.js 20+ to run the CLI; no account, API key or model. Saved dumps, Git histories and dated copies work offline; live wiki and archive reads need a connection.</p>
+    <p>For the CLI, Node.js 20+; the browser viewer needs nothing to install. No account, API key or model. Saved dumps, Git histories and dated copies work offline; live wiki and archive reads need a connection.</p>
   </div>
   <div class="column-card out-of-scope">
     <h4>How to read the results</h4>

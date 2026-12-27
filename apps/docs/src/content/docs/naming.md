@@ -3,6 +3,8 @@ title: "Naming conventions"
 description: "The command is refract, the same as the project. refract analyze \"Bitcoin\" analyzes the revision history of the Bitcoin article. The original command name…"
 ---
 
+This page records naming decisions for maintainers. To use Refract, start with [Quick start](quickstart.md).
+
 ## The split explained
 
 | Name | What it is | Why |

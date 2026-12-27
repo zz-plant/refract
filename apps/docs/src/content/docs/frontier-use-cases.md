@@ -3,6 +3,8 @@ title: "Frontier Use Cases for Claim-Provenance Infrastructure"
 description: "These are ideas for what you could build on a page's history: how a claim got in, what sources it had, how its wording and place changed, and whether it…"
 ---
 
+This page is for people designing products, research, or evaluation on top of Refract. To use Refract itself, start with [Quick start](quickstart.md).
+
 ## The basic idea
 
 A page's history can show you, for any claim:

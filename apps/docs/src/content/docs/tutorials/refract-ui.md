@@ -36,7 +36,7 @@ on what changed in the span you export.
 
 Open [the hosted viewer](https://zz-plant.github.io/refract/viewer/). Sample data loads
 on first visit — you will see a populated timeline immediately. To work on the viewer
-itself, run it from a clone instead; [Refract UI](../visualizer.md#develop-the-viewer)
+itself, run it from a clone instead; [Refract UI](../visualizer-develop.md#develop-the-viewer)
 has the commands.
 
 ### 3. Load your data

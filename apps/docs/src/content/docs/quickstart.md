@@ -1,11 +1,19 @@
 ---
 title: "Quick start"
-description: "Compare two revisions of a Wikipedia page, look through what changed, and save the results for your own tools. This walkthrough uses CLI version 0.14.1."
+description: "Try Refract in your browser, or follow the CLI walkthrough to compare two revisions and save the results for your own tools."
 ---
 
-Compare two revisions of a Wikipedia page, look through what changed, and save the results for your own tools. This walkthrough uses CLI version 0.14.1.
+Try Refract in your browser, or follow the CLI walkthrough to compare two revisions and save the results for your own tools.
 
-## Install
+## Try it without installing
+
+[Open the viewer on the captured Pluto events](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson) to step through a sentence changing across four revisions. Nothing is uploaded and nothing needs installing. [See a history change](demo.md) walks through a five-revision sample, and [review changes to wiki pages you rely on](../../../../../docs/review.md) shows the review workflow.
+
+## Use the CLI
+
+The rest of this page is the command-line walkthrough. It uses CLI version 0.14.1.
+
+### Install
 
 You'll need Node.js 20+ and npm:
 
@@ -16,7 +24,7 @@ refract --version
 
 You'll also need an internet connection to fetch pages from Wikipedia. If you'd rather not install anything globally, `npx @refract-org/cli@0.14.1` runs the same commands and downloads the package when it needs to. See [installation](install.md) for other options.
 
-## Compare two revisions
+### Compare two revisions
 
 ```bash
 refract analyze "Bitcoin" --from 369361755 --to 369393212 --depth detailed --json
@@ -28,11 +36,11 @@ Both revisions are from 21 June 2010. Look for `citation_removed` in the output.
 
 Give a range with `--from`, `--to`, or `--since` when you can. Without one, `--depth brief` reads the latest 20 revisions, but `detailed` and `forensic` can fetch the page's whole history. Depth also sets how much text comes with each event (see [depth levels](depth.md)).
 
-## Browse the changes
+### Browse the changes
 
 `refract explore "Bitcoin"` opens a timeline in your browser. Add `--from`, `--to`, and `--depth` to see the same range as above. To look at the exact file you export in the next step, use the [browser viewer](visualizer.md).
 
-## Save events
+### Save events
 
 ```bash
 refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson > bitcoin-events.ndjson
@@ -40,7 +48,7 @@ refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson > bitco
 
 Open this file in your data tools or the [browser viewer](visualizer.md). The viewer reads this one-event-per-line format, so evidence bundles and saved review reports won't open in it.
 
-## Look up an earlier version
+### Look up an earlier version
 
 ```bash
 refract snapshot "Bitcoin" --at "2010-06-21"
@@ -48,7 +56,7 @@ refract snapshot "Bitcoin" --at "2010-06-21"
 
 This finds the page as it stood at the end of that date (UTC) and prints its details with a preview of the text. Here that's revision 369431905, from 21:05 that evening. If someone reverted that revision within 48 hours, you get the one before it instead, along with a line saying `Skipped rev N`. Add `--keep-reverted` to see the reverted one anyway. The preview stops at 2,000 characters, so use the revision ID to read the whole page.
 
-## Track a passage
+### Track a passage
 
 ```bash
 refract claim "Bitcoin" --text "blockchain" --limit 50

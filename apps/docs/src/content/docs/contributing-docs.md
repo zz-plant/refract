@@ -3,6 +3,8 @@ title: "Contributing to Refract documentation"
 description: "Fixes to the docs are welcome, however small. This page covers how the pages are written, where they live, and how to send a change."
 ---
 
+This page is for people changing the Refract documentation. To use Refract, start with [Quick start](quickstart.md).
+
 Fixes to the docs are welcome, however small. This page covers how the pages are
 written, where they live, and how to send a change.
 
