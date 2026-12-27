@@ -26,8 +26,9 @@ this checklist next to a release or an incident.
    workflow uses OIDC trusted publishing and `--provenance`, waits for registry
    readback in dependency order, and skips versions already published.
 3. Verify the release locally with `bun scripts/check-release.ts --registry --pack`.
-4. GitHub attestations are attached to the release tarballs and container
-   digests; keep the tag and digest in the incident note.
+4. GitHub attestations are attached to the release tarballs, standalone CLI
+   binaries and container digests; each release also attaches `SHA256SUMS` for
+   the macOS/Linux/Windows binaries. Keep the tag and digest in the incident note.
 
 ## Container rollback
 

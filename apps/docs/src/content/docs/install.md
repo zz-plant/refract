@@ -23,6 +23,10 @@ Or, if you have Bun:
 bunx @refract-org/cli analyze "Earth" --depth brief
 ```
 
+## Standalone binary
+
+Each [GitHub release](https://github.com/zz-plant/refract/releases) attaches self-contained `refract` binaries for macOS (Apple Silicon and Intel), Linux (x64 and arm64) and Windows (x64), with `SHA256SUMS` and build provenance. Download the one for your platform and put it on your `PATH`; no Node.js or npm install is needed. Caching with `--cache` still needs Bun and a source checkout.
+
 ## Local install
 
 ```bash
