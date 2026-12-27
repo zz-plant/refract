@@ -70,7 +70,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         if: github.ref == 'refs/heads/main'
         with:
-          bun-version: "1.4.5"
+          bun-version: "1.5.0"
       - name: Tag the version if it is new
         id: main
         if: github.ref == 'refs/heads/main'
@@ -103,7 +103,7 @@ jobs:
           ref: ${{ needs.guard.outputs.sha }}
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.5"
+          bun-version: "1.5.0"
 
       - uses: actions/setup-node@v7
         with:
