@@ -3,6 +3,12 @@
 Refract is a git log for public knowledge. See how a page's text and citations changed,
 with links to the revisions so you can check for yourself.
 
+Refract exists to give public knowledge a shared, reproducible record of change: an open
+observation layer between revision histories and the people and systems that depend on them.
+It does not decide what a change means; downstream applications do. See
+[Why Refract?](https://zz-plant.github.io/refract/why-refract/) for the problem, the
+ecosystem fit and the boundary.
+
 The [documentation site](https://zz-plant.github.io/refract/) has the CLI reference,
 tutorials, and integration guides. This directory holds the guides maintained with the engine.
 

@@ -22,6 +22,10 @@ description: "Refract shows how public knowledge changes. Whether a change is tr
 - A judgment engine for healthcare, finance, or legal decisions
 - A replacement for domain expertise
 
+## Where it fits
+
+Refract is the observation layer between revision sources and downstream applications. It turns histories into typed events; consumers decide what matters. [Why Refract?](why-refract.md) explains the problem, the boundary and why this layer is hard to replace.
+
 ## Open source
 
 **What changed?** — You can inspect everything Refract produces, reproduce it, and trace it back to its source.

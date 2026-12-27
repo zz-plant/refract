@@ -185,6 +185,13 @@ body {
 	align-items: start;
 }
 
+/* Hide empty panels until the first load settles, so the page does not shift
+   when the toolbar and every panel fill in. */
+body.loading #dashboard,
+body.loading #dashboard-row2 {
+	display: none;
+}
+
 #panel-timeline {
 	max-height: 80vh;
 	overflow-y: auto;

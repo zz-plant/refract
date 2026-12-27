@@ -41,22 +41,32 @@
 	margin-block: 1.5rem 2rem;
 }
 
+.positioning-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 1rem;
+	margin-block: 1.5rem 1rem;
+}
+
 .feature-card,
 .usecase-card,
-.column-card {
+.column-card,
+.positioning-card {
 	background: var(--sl-color-gray-6);
 	border: 1px solid var(--sl-color-hairline);
 	border-radius: 0.5rem;
 	padding: 1.25rem 1.5rem;
 }
 
-:root[data-theme="light"] :is(.feature-card, .usecase-card, .column-card) {
+:root[data-theme="light"]
+	:is(.feature-card, .usecase-card, .column-card, .positioning-card) {
 	background: var(--sl-color-gray-7);
 }
 
 .feature-card h3,
 .usecase-card h3,
-.column-card h4 {
+.column-card h4,
+.positioning-card h3 {
 	color: var(--sl-color-white);
 	font-size: var(--sl-text-base);
 	font-weight: 600;
@@ -66,7 +76,8 @@
 
 .feature-card p,
 .usecase-card p,
-.column-card p {
+.column-card p,
+.positioning-card p {
 	color: var(--sl-color-gray-3);
 	font-size: var(--sl-text-sm);
 	line-height: 1.55;
@@ -1154,7 +1165,8 @@ dialog.shortcut-dialog {
 /* Cards: quieter than the hero, with a ledger rule that responds on hover. */
 .feature-card,
 .usecase-card,
-.column-card {
+.column-card,
+.positioning-card {
 	position: relative;
 	overflow: hidden;
 	border-radius: 0.65rem;
@@ -1197,7 +1209,8 @@ dialog.shortcut-dialog {
 }
 
 .feature-card h3,
-.usecase-card h3 {
+.usecase-card h3,
+.positioning-card h3 {
 	letter-spacing: -0.01em;
 }
 
@@ -1313,6 +1326,7 @@ dialog.shortcut-dialog {
 
 	.feature-card,
 	.usecase-card,
+	.positioning-card,
 	.hero-log-point,
 	.feature-card::before {
 		transition: none;

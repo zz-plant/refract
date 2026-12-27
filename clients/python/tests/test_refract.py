@@ -317,11 +317,6 @@ def test_run_uses_node_for_js_binary(monkeypatch, tmp_path):
     assert captured["cmd"] == ["node", str(cli), "--version"]
 
 
-def test_refract_truthy():
-    """Placeholder for CLI integration tests (requires refract CLI installed)."""
-    assert True
-
-
 def test_analyze_parses_ndjson(monkeypatch):
     """analyze() should parse the CLI's machine-readable JSON output."""
     raw_event = {

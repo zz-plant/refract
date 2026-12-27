@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import type { RevisionStreamCheckpoint, RevisionStreamOptions } from "@refract-org/analyzers";
-import { annotateEvents, createRevisionEventStepper } from "@refract-org/analyzers";
 import type {
   AnalyzerConfig,
   EvidenceEvent,
@@ -107,40 +105,6 @@ export async function runBatchExport(
   return { failed, events: total };
 }
 
-/**
- * Stream revisions directly into annotated NDJSON lines in bounded memory,
- * without buffering the full revision history or event list. Returns total
- * revisions read, events written, and the final resumable checkpoint. Give
- * `attribution` (from `sourceAttribution`) to put the credit on each line.
- */
-export async function streamExportNdjson(
-  revisions: AsyncIterable<Revision> | Iterable<Revision>,
-  options: RevisionStreamOptions & { write?: (line: string) => void; attribution?: SourceAttribution } = {},
-): Promise<{ revisions: number; events: number; checkpoint: RevisionStreamCheckpoint | null }> {
-  const { write = (line: string) => console.log(line), attribution, ...streamOptions } = options;
-  const stepper = createRevisionEventStepper(streamOptions);
-  let revisionCount = 0;
-  let eventCount = 0;
-
-  for await (const rev of revisions) {
-    revisionCount++;
-    const pairEvents = stepper.step(rev);
-    if (pairEvents.length === 0) continue;
-    annotateEvents(pairEvents);
-    for (const event of pairEvents) {
-      write(
-        JSON.stringify({
-          ...withAttribution(event, attribution),
-          eventId: event.eventId ?? createEventIdentity(event),
-        }),
-      );
-      eventCount++;
-    }
-  }
-
-  return { revisions: revisionCount, events: eventCount, checkpoint: stepper.checkpoint() };
-}
-
 export async function runExport(
   pageTitle: string,
   format: string,
@@ -160,21 +124,13 @@ export async function runExport(
   if (signKeyPath && !proof) throw new Error("--sign-key signs a verification bundle; use it with --proof.");
   // Read the key before analyzing, so a missing or wrong key fails fast.
   const signKey = signKeyPath ? readFileSync(signKeyPath, "utf-8") : undefined;
+  const analyzePage = (onEvent?: (event: EvidenceEvent, attribution?: SourceAttribution) => void) =>
+    runAnalyze(pageTitle, "detailed", fromRev, toRev, since, false, apiUrl, undefined, undefined, auth, config, {
+      source,
+      ...(onEvent ? { onEvent } : {}),
+    });
   if (proof) {
-    const { events, revisions, attribution } = await runAnalyze(
-      pageTitle,
-      "detailed",
-      fromRev,
-      toRev,
-      since,
-      false,
-      apiUrl,
-      undefined,
-      undefined,
-      auth,
-      config,
-      { source },
-    );
+    const { events, revisions, attribution } = await analyzePage();
     const unsigned = {
       ...createVerificationBundle({
         pageTitle,
@@ -190,40 +146,14 @@ export async function runExport(
   }
 
   if (bundle) {
-    const { events, revisions, attribution } = await runAnalyze(
-      pageTitle,
-      "detailed",
-      fromRev,
-      toRev,
-      since,
-      false,
-      apiUrl,
-      undefined,
-      undefined,
-      auth,
-      config,
-      { source },
-    );
+    const { events, revisions, attribution } = await analyzePage();
     const bundleData = buildBundle(pageTitle, events, revisions, attribution);
     console.log(JSON.stringify(bundleData, null, 2));
     return;
   }
 
   if (manifest) {
-    const { events, revisions } = await runAnalyze(
-      pageTitle,
-      "detailed",
-      fromRev,
-      toRev,
-      since,
-      false,
-      apiUrl,
-      undefined,
-      undefined,
-      auth,
-      config,
-      { source },
-    );
+    const { events, revisions } = await analyzePage();
     const manifestData = createReplayManifest({
       pageTitle,
       analyzerVersions: { refract: REFRACT_VERSION },
@@ -245,20 +175,7 @@ export async function runExport(
       }),
     );
   };
-  const { events, revisions, attribution } = await runAnalyze(
-    pageTitle,
-    "detailed",
-    fromRev,
-    toRev,
-    since,
-    false,
-    apiUrl,
-    undefined,
-    undefined,
-    auth,
-    config,
-    { source, ...(streamNdjson ? { onEvent: writeNdjson } : {}) },
-  );
+  const { events, revisions, attribution } = await analyzePage(streamNdjson ? writeNdjson : undefined);
 
   if (streamNdjson) {
     // A test double or another implementation may return events without using

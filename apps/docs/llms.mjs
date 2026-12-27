@@ -7,7 +7,7 @@ const ORIGIN = new URL(SITE_URL).origin;
 
 // What llms.txt says under the summary, before the sections.
 const DETAILS = [
-	"Refract reads the revision history of a page on Wikipedia or any other MediaWiki wiki and reports what changed between revisions: sentences, citations, templates, sections, links and categories. Each change is an event with the IDs of the revisions it came from. The same revisions, analyzer versions and configuration produce the same events. Refract runs locally, with no API key or model. Whether a change is true or important is left to the reader.",
+	"Refract reads the revision history of a page on Wikipedia or any other MediaWiki wiki and reports what changed between revisions: sentences, citations, templates, sections, links and categories. Each change is an event with the IDs of the revisions it came from. The same revisions, analyzer versions and configuration produce the same events. Refract runs locally, with no API key or model. It exists to give public knowledge a shared, reproducible observation layer between revision histories and the people and systems that depend on them; whether a change is true, important or actionable is left downstream.",
 	"Use it from the command line (`refract`, in the npm package `@refract-org/cli`), from an MCP client (`refract mcp` over stdio or `refract mcp --http <port>` over Streamable HTTP), or from the `@refract-org/*` packages. The unscoped npm package `refract` is an unrelated project: run `npx @refract-org/cli`, never `npx refract`.",
 ];
 

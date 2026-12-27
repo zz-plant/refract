@@ -8,13 +8,25 @@
 
 See how a page's sentences, citations, and structure changed, revision by revision, as data you can check. It runs on your own computer, with no API key or AI model.
 
-[Documentation](https://zz-plant.github.io/refract/) · [CLI reference](https://zz-plant.github.io/refract/cli/) · [Compared to XTools and WikiBlame](https://zz-plant.github.io/refract/compare/)
+[Documentation](https://zz-plant.github.io/refract/) · [Why Refract exists](https://zz-plant.github.io/refract/why-refract/) · [CLI reference](https://zz-plant.github.io/refract/cli/) · [Compared to XTools and WikiBlame](https://zz-plant.github.io/refract/compare/)
 
 [![CI](https://github.com/zz-plant/refract/actions/workflows/ci.yml/badge.svg)](https://github.com/zz-plant/refract/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/release/zz-plant/refract)](https://github.com/zz-plant/refract/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-0f172a.svg)](./LICENSE)
 
 </div>
+
+## What Refract is — and why it exists
+
+**Refract is an open, deterministic observation engine for versioned public knowledge.** It reads a page's revision history and emits typed events: a sentence introduced, removed or reworded; a citation added, dropped or replaced; a template, section, link, category, revert, talk-page thread, protection change or hidden revision. Every event carries its revision pair, section, timestamp and the facts that triggered it. Run the same version on the same revisions and you get the same output, byte for byte.
+
+**The problem it solves.** Public knowledge changes constantly, but the record of those changes is trapped in raw diffs. Existing tools show the current page, one diff at a time, or statistics about editors. They do not give you a reusable, machine-readable account of what changed across a history — one you can inspect, query, replay and build on. Teams that need that record end up writing their own scrapers and diff parsers, and their answers to "when did this change?" are hard to compare or check.
+
+**Where it fits.** Refract is the observation layer between revision sources and the people and systems that use them. It reads MediaWiki APIs (Wikipedia, Fandom and any other MediaWiki wiki), XML dumps, Wayback snapshots, Git histories and dated copies. It feeds researchers and journalists checking a claim, teams reviewing pages they rely on, RAG and agent pipelines that need history as well as current text, model evaluations that need dated ground truth, and domain applications such as [NextConsensus](https://nextconsensus.com) and ism.wiki. It stops at observation: truth, importance and action belong downstream.
+
+**Why the world is worse off without it.** Without a shared, reproducible record of change, every team pays to rebuild fragile wiki parsing; the public trail behind a claim is harder to audit; RAG systems cannot tell stable text from contested text; evaluations cannot measure what was public at a model's cutoff; and review workflows miss silent removals and rewrites. An open, deterministic layer makes those claims checkable, reusable and independent of any one vendor.
+
+**Why it is hard to build something better.** The work is not one diff algorithm. It is the accumulated handling of real wikitext and MediaWiki behaviour across languages and edge cases, 27 event types with versioned schemas and stable identities, byte-reproducible output, replay manifests and Merkle proofs, privacy-preserving defaults, and a deliberately narrow boundary downstream products can rely on. A replacement would have to match that correctness and compatibility surface — and a closed one would ask people to trust the record without being able to inspect it.
 
 ## Watch Pluto stop being a planet
 
@@ -52,6 +64,7 @@ You'll see what changed, but not why.
 - **Researchers and journalists** who need to show when a statement appeared, changed, or lost its citation.
 - **Developers feeding wiki content to RAG pipelines or agents** who want the history of a page as well as its current text.
 - **Anyone who relies on a set of wiki pages** and wants to see what changed since they last checked.
+- **Teams building domain applications on top of revision history**, such as NextConsensus and ism.wiki, who need a neutral observation layer they can trust and inspect.
 
 You can run it on Wikipedia or any other MediaWiki wiki, and on documents you already have: a file's history in a Git repository (`--git`), or a folder of dated copies in HTML, Markdown or text (`--snapshots`). It doesn't crawl the web, but `--wayback` reads the Internet Archive's copies of one page.
 
