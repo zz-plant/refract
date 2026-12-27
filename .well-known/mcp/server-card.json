@@ -1,7 +1,7 @@
 {
   "name": "refract",
   "version": "0.15.0",
-  "description": "git log for public knowledge: typed events for changed sentences, citations, and structure on any page.",
+  "description": "git log for public knowledge: typed events for changed sentences, citations, and structure.",
   "website": "https://github.com/zz-plant/refract",
   "documentation": "https://github.com/zz-plant/refract#readme",
   "transport": "stdio",

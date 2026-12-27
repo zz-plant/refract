@@ -42,7 +42,8 @@
 		"uptime": ".github/workflows/uptime.yml",
 		"docs_preview": ".github/workflows/docs-preview.yml",
 		"docs_rollback": ".github/workflows/docs-rollback.yml",
-		"rum_worker": ".github/workflows/rum-worker.yml"
+		"rum_worker": ".github/workflows/rum-worker.yml",
+		"mcp_registry": ".github/workflows/mcp-registry.yml"
 	},
 	"commands": {
 		"setup": "bun run setup",

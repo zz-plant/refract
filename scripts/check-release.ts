@@ -191,8 +191,18 @@ export function checkManifests(workspaces: Workspace[], serverJson?: unknown): F
 
   const cli = byName.get("@refract-org/cli");
   if (cli && serverJson && typeof serverJson === "object") {
-    const s = serverJson as { version?: string; packages?: Array<{ identifier?: string; version?: string }> };
+    const s = serverJson as {
+      version?: string;
+      description?: string;
+      packages?: Array<{ identifier?: string; version?: string }>;
+    };
     const cliVersion = cli.manifest.version;
+    if (typeof s.description !== "string" || s.description.length === 0 || s.description.length > 100) {
+      findings.push({
+        pkg: "server.json",
+        message: `description must be 1 to 100 characters for the MCP registry (got ${s.description?.length ?? 0})`,
+      });
+    }
     if (s.version !== cliVersion) {
       findings.push({ pkg: "server.json", message: `version is ${s.version}, cli is ${cliVersion}` });
     }
