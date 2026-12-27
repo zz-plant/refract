@@ -137,7 +137,7 @@ A citation doesn't prove that the source backs up the sentence, and new wording 
 | CLI | You want to look through a page's history, or export it | `refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson` |
 | Libraries | You already fetch revisions, or have your own versioned text | `buildRevisionEvents(revisions, { depth: "detailed" })` |
 | MCP | You want an AI agent to look up page histories | `refract mcp` (stdio) or `refract mcp --http 3000` (Streamable HTTP) |
-| Python | You work in Python and want events as dataclasses, DataFrames, or LangChain documents | `pip install refract-py` (sync `Refract` and async `AsyncRefract`; installs the CLI or uses a standalone binary) |
+| Python | You work in Python and want events as dataclasses, DataFrames, or LangChain documents | `refract-py` (sync `Refract` and async `AsyncRefract`; [install from git until PyPI publish is enabled](./clients/python/README.md)) |
 | Agent skill | You want your coding agent to pick the right command | `npx skills add zz-plant/refract -g` |
 | Viewer | You want to browse an exported file in a browser | [Hosted viewer](https://zz-plant.github.io/refract/viewer/); source in [`apps/ui`](./apps/ui) |
 

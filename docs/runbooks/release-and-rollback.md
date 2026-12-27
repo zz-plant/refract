@@ -42,9 +42,13 @@ this checklist next to a release or an incident.
    build provenance, but Gatekeeper/SmartScreen may warn on first launch. Rotate
    the certificates before they expire and re-run the release workflow.
 6. The Python package publishes from `.github/workflows/python-publish.yml` on
-   the same tag using PyPI trusted publishing (`skip-existing: true`). Register
-   this workflow filename and the `pypi` environment as the trusted publisher on
-   PyPI. If a tag only changes JS packages, the upload skips existing files.
+   the same tag using PyPI trusted publishing (`skip-existing: true`). Before the
+   first publish, add a pending trusted publisher on PyPI for project
+   `refract-py`: owner `zz-plant`, repository `refract`, workflow filename
+   `python-publish.yml`, environment `pypi`. The upload can then be run from
+   `main` with `gh workflow run python-publish.yml --ref main`, or on the next
+   release tag. If a tag only changes JS packages, the upload skips existing
+   files.
 
 ## Container rollback
 

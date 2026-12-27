@@ -45,7 +45,7 @@ Refract's output is standard NDJSON, so it works with anything that reads JSON. 
 | **Retrieval quality scoring** | `refract_eval.score_retrieval_quality()` — score passages by stability | [RAG tutorial](tutorials/rag-provenance.md) |
 | **Provenance hallucination** | `refract_eval.check_provenance()` — verify if a source ever existed | [Model evaluation tutorial](tutorials/model-evaluation.md) |
 | **Benchmark submission** | Standard 10-page benchmark, submission format, reproducibility requirements | [BENCHMARK.md](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md) |
-| **Colab notebook** | Ready-to-run notebook — `pip install refract-py` (plus the CLI) and go | [notebooks/model-evaluation.ipynb](notebooks/model-evaluation.ipynb) |
+| **Colab notebook** | Ready-to-run notebook — install `refract-py` from git (or PyPI once published) plus the CLI, and go | [notebooks/model-evaluation.ipynb](notebooks/model-evaluation.ipynb) |
 
 ### Notebooks and visualization
 

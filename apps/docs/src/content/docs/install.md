@@ -94,8 +94,10 @@ docker run --rm refract analyze "Bitcoin" --depth brief --json
 ## Python
 
 ```bash
-pip install refract-py
+pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"
 ```
+
+The PyPI trusted publisher for `refract-py` is not registered yet, so `pip install refract-py` will not resolve until that setup is done and a release is published. Until then, install from the repository as above.
 
 The Python package wraps the CLI. Install `@refract-org/cli` with npm, download a standalone binary and point `REFRACT_BINARY` at it, or let the adapter fall back to `npx @refract-org/cli`. See the [Python SDK guide](python-sdk.md).
 
