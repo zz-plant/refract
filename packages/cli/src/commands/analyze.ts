@@ -37,7 +37,7 @@ import {
   finalizeEvents,
 } from "./analyze-helpers.js";
 import { runAnalyzeStreaming } from "./analyze-stream.js";
-import { DEFAULT_BATCH_CONCURRENCY, readPagesFile } from "./batch.js";
+import { DEFAULT_BATCH_CONCURRENCY, forEachPage, readPagesFile } from "./batch.js";
 import type { RevisionSourceSpec } from "./revision-source.js";
 
 interface BatchPageResult {
@@ -109,8 +109,23 @@ export function buildConfig(options: Record<string, unknown>): AnalyzerConfig {
   const config: AnalyzerConfig = structuredClone(DEFAULT_ANALYZER_CONFIG);
 
   if (options.config) {
-    const content = readFileSync(options.config as string, "utf-8");
-    const fileOverrides = JSON.parse(content);
+    const path = options.config as string;
+    let content: string;
+    try {
+      content = readFileSync(path, "utf-8");
+    } catch (err) {
+      throw new Error(`Couldn't read config file ${path}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    let fileOverrides: unknown;
+    try {
+      fileOverrides = JSON.parse(content);
+    } catch (err) {
+      throw new Error(`Config file ${path} is not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (!fileOverrides || typeof fileOverrides !== "object" || Array.isArray(fileOverrides)) {
+      throw new Error(`Config file ${path} must contain a JSON object.`);
+    }
+    // Keys may use camelCase (AnalyzerConfig) or snake_case; both normalize to camelCase.
     const camelCased = deepCamelCaseKeys(fileOverrides) as Record<string, unknown>;
     deepMerge(config as unknown as Record<string, unknown>, camelCased);
     compilePatterns(config);
@@ -122,12 +137,29 @@ export function buildConfig(options: Record<string, unknown>): AnalyzerConfig {
   }
 
   if (options.revertPatterns) {
-    const content = readFileSync(options.revertPatterns as string, "utf-8");
+    const path = options.revertPatterns as string;
+    let content: string;
+    try {
+      content = readFileSync(path, "utf-8");
+    } catch (err) {
+      throw new Error(
+        `Couldn't read revert patterns file ${path}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
     config.revert ??= {};
     config.revert.patterns = content
       .split("\n")
+      .map((line) => line.trim())
       .filter(Boolean)
-      .map((line) => new RegExp(line.trim()));
+      .map((line, index) => {
+        try {
+          return new RegExp(line);
+        } catch (err) {
+          throw new Error(
+            `Invalid revert pattern on line ${index + 1} of ${path}: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      });
   }
 
   if (options.clusterWindow !== undefined) {
@@ -207,6 +239,8 @@ export async function runAnalyze(
   coverage?: HistoryCoverage;
   /** The credit for the page's text; absent for a batch and for a source that is not a wiki. */
   attribution?: SourceAttribution;
+  /** Pages that failed in a --pages-file batch; they were reported on stderr and skipped. */
+  failed?: number;
 }> {
   if (pagesFile) {
     return runBatch(
@@ -360,7 +394,7 @@ async function runBatch(
   auth?: AuthConfig,
   config?: AnalyzerConfig,
   source?: RevisionSourceSpec,
-): Promise<{ events: EvidenceEvent[]; revisions: Revision[] }> {
+): Promise<{ events: EvidenceEvent[]; revisions: Revision[]; failed: number }> {
   const titles = readPagesFile(pagesFile);
 
   console.error(`Reading ${plural(titles.length, "page")} from ${pagesFile}\n`);
@@ -369,32 +403,36 @@ async function runBatch(
   const pageResults: BatchPageResult[] = [];
   const allEvents: EvidenceEvent[] = [];
 
-  for (let i = 0; i < titles.length; i += batchConcurrency) {
-    const chunk = titles.slice(i, i + batchConcurrency);
-    const chunkResults = await Promise.all(
-      chunk.map(async (title, j) => {
-        const idx = i + j + 1;
-        console.error(`--- Page ${idx}/${titles.length}: ${title} ---`);
-        const { events } = await runAnalyze(
-          title,
-          depth,
-          fromRevId,
-          toRevId,
-          fromTimestamp,
-          useCache,
-          apiUrl,
-          undefined,
-          cacheDir,
-          auth,
-          config,
-          { source },
-        );
-        return { pageTitle: title, pageId: 0, eventCount: events.length, events };
-      }),
-    );
-    pageResults.push(...chunkResults);
-    for (const r of chunkResults) allEvents.push(...r.events);
-  }
+  const { failed } = await forEachPage(
+    titles,
+    batchConcurrency,
+    async (title) => {
+      const { events } = await runAnalyze(
+        title,
+        depth,
+        fromRevId,
+        toRevId,
+        fromTimestamp,
+        useCache,
+        apiUrl,
+        undefined,
+        cacheDir,
+        auth,
+        config,
+        { source },
+      );
+      return { pageTitle: title, pageId: 0, eventCount: events.length, events };
+    },
+    (outcome, index) => {
+      console.error(`--- Page ${index + 1}/${titles.length}: ${outcome.title} ---`);
+      if (outcome.error !== undefined || !outcome.result) {
+        console.error(`  failed: ${outcome.error ?? "unknown error"}`);
+        return;
+      }
+      pageResults.push(outcome.result);
+      allEvents.push(...outcome.result.events);
+    },
+  );
 
   const pages = pageResults;
 
@@ -413,7 +451,7 @@ async function runBatch(
     console.error(`  ${p.pageTitle}: ${p.eventCount} events`);
   }
 
-  return { events: allEvents, revisions: [] };
+  return { events: allEvents, revisions: [], failed };
 }
 
 export function buildObservationReport(
