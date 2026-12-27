@@ -929,7 +929,7 @@ dialog.shortcut-dialog {
 	padding: 0.28rem 0.6rem;
 }
 
-.status-chips span:nth-child(n + 4) {
+.status-chips span:nth-child(n + 5) {
 	background: var(--sl-color-accent-low);
 	border-color: var(--sl-color-accent);
 	color: var(--sl-color-accent-high);
