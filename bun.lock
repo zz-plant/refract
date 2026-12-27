@@ -59,7 +59,7 @@
     },
     "packages/cli": {
       "name": "@refract-org/cli",
-      "version": "0.15.0",
+      "version": "0.16.0",
       "bin": {
         "refract": "dist/src/cli.js",
         "refract-mcp": "dist/src/mcp-bin.js",
@@ -106,7 +106,7 @@
         "@refract-org/evidence-graph": "^0.6.1",
       },
       "devDependencies": {
-        "@refract-org/cli": "^0.15.0",
+        "@refract-org/cli": "^0.16.0",
       },
     },
     "packages/persistence": {

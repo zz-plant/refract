@@ -1,6 +1,6 @@
 {
   "name": "@refract-org/cli",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "mcpName": "io.github.zz-plant/refract",
   "type": "module",
   "private": false,

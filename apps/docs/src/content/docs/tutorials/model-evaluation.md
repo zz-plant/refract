@@ -250,7 +250,7 @@ Every finding includes:
 
 ```bash
 refract --version
-# 0.15.0
+# 0.16.0
 
 git log -1 --format="%H" -- packages/evidence-graph packages/analyzers
 # a1b2c3d4e5f6...

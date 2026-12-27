@@ -31,7 +31,7 @@
     "@refract-org/evidence-graph": "^0.6.1"
   },
   "devDependencies": {
-    "@refract-org/cli": "^0.15.0"
+    "@refract-org/cli": "^0.16.0"
   },
   "keywords": [
     "mcp-server",
