@@ -3,8 +3,9 @@ name: Publish Python package
 # Builds the wheel and sdist and uploads them to PyPI when a release tag is
 # pushed. Uses PyPI trusted publishing (OIDC), so no API token is stored here;
 # the PyPI project needs this workflow filename registered as its trusted
-# publisher. Existing files are skipped, so a re-run or a tag that only
-# changed the JS packages does not fail.
+# publisher. Set the repository variable PYPI_PUBLISH=true after registering the
+# pending publisher to enable uploads. Existing files are skipped, so a re-run
+# or a tag that only changed the JS packages does not fail.
 on:
   push:
     tags: ["v*"]
@@ -22,6 +23,7 @@ permissions:
 
 jobs:
   build-and-publish:
+    if: vars.PYPI_PUBLISH == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
