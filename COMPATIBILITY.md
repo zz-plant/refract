@@ -25,12 +25,12 @@ as this tree. `publish.yml` publishes in the order the script prints.
 
 | Package | In this tree | On npm (2026-12-25) | Downstream consumers |
 |---|---|---|---|
-| `@refract-org/evidence-graph` | 0.6.0 | 0.5.9 | every package; NextConsensus; ism.wiki; `apps/ui` (types only, from this tree) |
-| `@refract-org/ingestion` | 0.10.0 | 0.9.0 | mcp, cli; NextConsensus; ism.wiki |
-| `@refract-org/analyzers` | 0.11.0 | 0.10.3 | mcp, cli; NextConsensus; ism.wiki |
-| `@refract-org/mcp` | 0.1.15 | 0.1.14 | cli |
-| `@refract-org/eval` | 0.3.0 | 0.2.4 | cli (optional) |
-| `@refract-org/cli` | 0.15.0 | 0.14.1 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
+| `@refract-org/evidence-graph` | 0.6.0 | 0.6.0 | every package; NextConsensus; ism.wiki; `apps/ui` (types only, from this tree) |
+| `@refract-org/ingestion` | 0.10.0 | 0.10.0 | mcp, cli; NextConsensus; ism.wiki |
+| `@refract-org/analyzers` | 0.11.0 | 0.11.0 | mcp, cli; NextConsensus; ism.wiki |
+| `@refract-org/mcp` | 0.1.15 | 0.1.15 | cli |
+| `@refract-org/eval` | 0.3.0 | 0.3.0 | cli (optional) |
+| `@refract-org/cli` | 0.15.0 | 0.15.0 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
 | `@refract-org/persistence` | 0.1.2 | private | cli `--cache` from a source checkout |
 
 The npm column is what the registry served on that date, after 0.14.1 was

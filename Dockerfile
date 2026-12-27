@@ -11,11 +11,16 @@ LABEL org.opencontainers.image.title="Refract CLI" \
 	org.opencontainers.image.version="${VERSION}" \
 	org.opencontainers.image.revision="${REVISION}" \
 	org.opencontainers.image.licenses="AGPL-3.0-only"
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/refract
 COPY --chown=bun:bun . .
 RUN chown bun:bun /opt/refract
 USER bun
-RUN bun install --frozen-lockfile && bun run build
+RUN bun install --frozen-lockfile && bun run build \
+	&& rm -rf node_modules /home/bun/.bun/install/cache \
+	&& bun install --frozen-lockfile --production --ignore-scripts \
+	&& bun scripts/link-workspaces.mjs \
+	&& rm -rf /home/bun/.bun/install/cache
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s \
 	CMD ["bun", "/opt/refract/packages/cli/dist/src/cli.js", "--version"]
 ENTRYPOINT ["bun", "/opt/refract/packages/cli/dist/src/cli.js"]
