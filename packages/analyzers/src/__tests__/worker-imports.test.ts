@@ -54,16 +54,17 @@ function importGraph(entry: string): { edges: Array<[string, string]>; files: Se
 
 describe("the analyzers entry runs in a Worker", () => {
   const { edges, files: read } = importGraph(resolve(PACKAGES, "analyzers/src/index.ts"));
+  const relative = (file: string) => file.slice(PACKAGES.length + 1).replaceAll("\\", "/");
 
   it("reaches no filesystem, process or Node-only package", () => {
     const offending = edges
       .filter(([, specifier]) => FORBIDDEN.some((pattern) => pattern.test(specifier)))
-      .map(([file, specifier]) => `${file.slice(PACKAGES.length + 1)} imports ${specifier}`);
+      .map(([file, specifier]) => `${relative(file)} imports ${specifier}`);
     expect(offending).toEqual([]);
   });
 
   it("walks the modules the library functions live in", () => {
-    const files = new Set([...read].map((file) => file.slice(PACKAGES.length + 1)));
+    const files = new Set([...read].map(relative));
     for (const module of ["claim-history", "snapshot-at", "locate-change", "wording", "wikitext-parser"]) {
       expect(files).toContain(`analyzers/src/${module}.ts`);
     }

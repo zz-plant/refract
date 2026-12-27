@@ -37,7 +37,7 @@ export const program = new Command();
 
 program
   .name("refract")
-  .description("git log for Wikipedia: typed events for changes across MediaWiki revision histories")
+  .description("git log for public knowledge: typed events for changes across revision histories")
   .version(REFRACT_VERSION)
   .option(
     "--user-agent <string>",

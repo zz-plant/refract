@@ -177,11 +177,13 @@ export { findRevertedStates, type RevertedStateOptions } from "./reverted-states
 export type { RevisionMetadata } from "./revision-metadata.js";
 export {
   emitRunEvent,
+  getRunTraceId,
   hasRunEventListeners,
   onRunEvent,
   type RunEvent,
   type RunEventBody,
   type RunEventListener,
+  setRunTraceId,
 } from "./run-events.js";
 export { SnapshotDirectorySource, type SnapshotItem, snapshotTimestamp } from "./snapshot-source.js";
 export type { StreamClientOptions, StreamEvent } from "./stream-client.js";

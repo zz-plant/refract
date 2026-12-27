@@ -1,0 +1,74 @@
+{
+	"name": "refract",
+	"description": "Deterministic observation engine for revision histories and versioned text.",
+	"entrypoints": {
+		"cli": "packages/cli/src/cli.ts",
+		"mcp": "packages/cli/src/commands/mcp.ts",
+		"docs": "apps/docs/src/content/docs/index.md",
+		"viewer": "apps/ui/src/main.ts",
+		"agent_skill": "skills/refract/SKILL.md",
+		"rum_worker": "workers/rum/src/index.ts",
+		"rum_client": "apps/docs/src/scripts/rum.ts"
+	},
+	"packages": {
+		"evidence-graph": "packages/evidence-graph",
+		"ingestion": "packages/ingestion",
+		"analyzers": "packages/analyzers",
+		"cli": "packages/cli",
+		"mcp": "packages/mcp",
+		"persistence": "packages/persistence",
+		"eval": "packages/eval"
+	},
+	"apps": {
+		"docs": "apps/docs",
+		"viewer": "apps/ui"
+	},
+	"clients": {
+		"python": "clients/python"
+	},
+	"workflows": {
+		"ci": ".github/workflows/ci.yml",
+		"docs_deploy": ".github/workflows/docs-deploy.yml",
+		"docs_site": ".github/workflows/docs-site.yml",
+		"viewer": ".github/workflows/viewer.yml",
+		"python": ".github/workflows/python.yml",
+		"publish": ".github/workflows/publish.yml",
+		"docker": ".github/workflows/docker-publish.yml",
+		"release": ".github/workflows/release.yml",
+		"api_contract": ".github/workflows/api-contract.yml",
+		"dependency_audit": ".github/workflows/dependency-review.yml",
+		"codeql": ".github/workflows/codeql.yml",
+		"typos": ".github/workflows/typos.yml",
+		"uptime": ".github/workflows/uptime.yml",
+		"docs_preview": ".github/workflows/docs-preview.yml",
+		"docs_rollback": ".github/workflows/docs-rollback.yml",
+		"rum_worker": ".github/workflows/rum-worker.yml"
+	},
+	"commands": {
+		"setup": "bun run setup",
+		"check": "bun run check",
+		"ci": "bun run ci",
+		"fix": "bun run fix",
+		"test": "bun run test",
+		"test:coverage": "bun run test:coverage",
+		"audit": "bun run audit",
+		"check:licenses": "bun run check:licenses",
+		"check:unused": "bun run check:unused",
+		"docs:e2e": "bun run --cwd apps/docs test:e2e",
+		"docs:lighthouse": "bun run --cwd apps/docs test:lighthouse"
+	},
+	"env": {
+		"REFRACT_INFERENCE_API_KEY": "optional inference provider key for classify",
+		"REFRACT_INFERENCE_ENDPOINT": "optional OpenAI-compatible endpoint",
+		"REFRACT_INFERENCE_MODEL": "optional model name",
+		"REFRACT_OAuth_CLIENT_ID": "optional private-wiki OAuth client id",
+		"REFRACT_OAuth_CLIENT_SECRET": "optional private-wiki OAuth client secret"
+	},
+	"invariants": [
+		"The deterministic pipeline never calls a model.",
+		"The same captured inputs, analyzer versions and configuration produce the same observations.",
+		"Every event carries revision, section and timestamp provenance.",
+		"No analyzer output names individual editors.",
+		"Published packages declare typed exports, engines and public publish config."
+	]
+}

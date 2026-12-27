@@ -89,6 +89,7 @@ describe("startRunObservation", () => {
     expect(started).toMatchObject({
       format: "refract-run-receipt/v1",
       runId: run.runId,
+      traceId: expect.stringMatching(/^[0-9a-f]{32}$/),
       command: "cron",
       argv: ["cron", "pages.txt"],
       status: "running",

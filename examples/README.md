@@ -19,6 +19,7 @@ bun run examples/02-equivalent-to-wikiwho.ts
 | 05 | [wikidata-editorial-depth.ts](05-wikidata-editorial-depth.ts) | Current claim state vs. full editorial history — sources tried, replaced, removed |
 | 06 | [pluto-in-the-loop.ts](06-pluto-in-the-loop.ts) | A model in the loop: where the sentence matcher splits a history, ask a model if it is one claim, and check each answer against the events before showing it |
 | 07 | [longitudinal-multi-year-audit.ts](07-longitudinal-multi-year-audit.ts) | Multi-year longitudinal audit: scan 100% of revision metadata at 500 revs/request, compute pseudonymous revert pairs, and hydrate stratified checkpoints with SHA-1 deduplication |
+| 08 | [citation-capture.ts](08-citation-capture.ts) | Capture cited source pages with Blood Browser (optional) and hash them into a manifest for review |
 
 ## Audience
 
@@ -79,3 +80,27 @@ and each saved answer records the reply verbatim, the model that gave it, and
 when. The repository ships no answers: run `--ask` with your own model. The
 check also catches answers gone stale, for instance after an analyzer change
 gives the events new IDs.
+
+
+## 08: citation capture with Blood Browser
+
+Refract records each citation's URL in a `citation_source` fact. This example
+reads an exported NDJSON file, collects the unique cited URLs (bounded by
+`--limit`), and captures each page with [Blood Browser](https://github.com/context-dot-dev/blood-browser)
+by Context.dev: rendered Markdown, metadata, a small extracted record, and a
+screenshot. `manifest.json` maps every URL back to the Refract events that cite
+it and records the SHA-256 of every captured file.
+
+Blood Browser is an optional external tool, not a Refract dependency. Install
+it from its repository or set `BLOOD_BROWSER_BIN`; `--dry-run` lists the URLs
+without needing it. Captures are evidence recorded at capture time, never
+inputs to Refract's analyzers.
+
+```bash
+refract export "Page" --format ndjson > events.ndjson
+bun run examples/08-citation-capture.ts events.ndjson --out citation-captures
+bun run examples/08-citation-capture.ts events.ndjson --dry-run
+```
+
+The implementation lives in [scripts/citation-capture.ts](../scripts/citation-capture.ts)
+so the test suite exercises it; `--help` lists every option.

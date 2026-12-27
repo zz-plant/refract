@@ -1,0 +1,92 @@
+name: Docs preview
+
+# Builds a pull request's docs site and, when Cloudflare Pages credentials are
+# configured, publishes a live preview URL and comments it on the PR. Without
+# credentials it still builds and points at the uploaded PR artifact.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - apps/docs/**
+      - docs/**
+      - scripts/weekly-changes.ts
+      - assets/brand/**
+      - apps/ui/**
+      - package.json
+      - bun.lock
+      - .github/workflows/docs-preview.yml
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to deploy as a canary preview
+        required: false
+        default: main
+
+concurrency:
+  group: docs-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - name: Build docs for preview base
+        working-directory: apps/docs
+        env:
+          SITE_BASE: /
+          VIEWER_BASE: /viewer/
+          PUBLIC_RUM_ENDPOINT: ${{ vars.REFRACT_RUM_ENDPOINT }}
+        run: bun run build
+      - name: Check Cloudflare credentials
+        id: cloudflare
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy preview to Cloudflare Pages
+        if: steps.cloudflare.outputs.enabled == 'true'
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'refract-docs' }}
+          BRANCH: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'canary' }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 pages deploy apps/docs/dist \
+            --project-name="$PROJECT" --branch="$BRANCH" --commit-dirty=true \
+            > /tmp/preview.log 2>&1 || { cat /tmp/preview.log; exit 1; }
+          cat /tmp/preview.log
+          URL=$(grep -oE 'https://[A-Za-z0-9.-]+\.pages\.dev' /tmp/preview.log | tail -1 || true)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          if [ -n "$URL" ]; then echo "Preview: $URL" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Comment preview link
+        if: steps.cloudflare.outputs.enabled == 'true' && github.event_name == 'pull_request' && steps.deploy.outputs.url != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" --body "Docs preview: $URL"
+      - name: Note preview credentials
+        if: steps.cloudflare.outputs.enabled != 'true'
+        run: echo "::notice::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID to publish live previews; Docs site uploads the built site as a PR artifact."
