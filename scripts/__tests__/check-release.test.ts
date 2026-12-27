@@ -104,9 +104,23 @@ describe("checkManifests", () => {
   });
 
   it("requires server.json to name the CLI version", () => {
-    const serverJson = { version: "0.5.6", packages: [{ identifier: "@refract-org/cli", version: "0.5.6" }] };
+    const serverJson = {
+      version: "0.5.6",
+      description: "git log for public knowledge.",
+      packages: [{ identifier: "@refract-org/cli", version: "0.5.6" }],
+    };
     const findings = checkManifests(tree({ "@refract-org/analyzers": "^0.5.0" }), serverJson);
     expect(findings.map((f) => f.pkg)).toEqual(["server.json", "server.json"]);
+  });
+
+  it("requires server.json's description to fit the MCP registry limit", () => {
+    const serverJson = {
+      version: "0.5.6",
+      description: "x".repeat(101),
+      packages: [{ identifier: "@refract-org/cli", version: "0.5.6" }],
+    };
+    const findings = checkManifests(tree({ "@refract-org/analyzers": "^0.5.0" }), serverJson);
+    expect(findings.map((f) => f.message).join("\n")).toContain("1 to 100 characters");
   });
 });
 
