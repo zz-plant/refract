@@ -56,7 +56,7 @@
     "capture:examples": "bun scripts/capture-onboarding.ts && bun scripts/capture-review.ts && bun scripts/capture-wiki-examples.ts",
     "check:examples": "bun scripts/capture-onboarding.ts --check && bun scripts/capture-review.ts --check && bun scripts/capture-wiki-examples.ts --check",
     "check:release": "bun scripts/check-release.ts",
-    "test:live": "REFRACT_TEST_LIVE=1 vitest run packages/ingestion",
+    "test:live": "bun scripts/test-live.ts",
     "clean": "bun scripts/clean.ts",
     "postinstall": "bun scripts/link-workspaces.mjs",
     "prepare": "husky",
