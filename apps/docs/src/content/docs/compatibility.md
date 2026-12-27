@@ -26,7 +26,7 @@ The standalone binaries are self-contained and need no Node.js install. Each rel
 
 | Source | Notes |
 |---|---|
-| MediaWiki API (`--api`) | Any MediaWiki wiki. Wikipedia, Fandom, Miraheze, Arch Wiki, NixOS Wiki and Wikidata are exercised by the live API contract workflow |
+| MediaWiki API (`--api`) | Any MediaWiki wiki. Wikipedia, Fandom, Arch Wiki, NixOS Wiki and Wikidata are exercised by the live API contract workflow |
 | XML dumps (`--dump`) | MediaWiki export XML |
 | Wayback Machine (`--wayback`) | Archived copies of a web page |
 | Git (`--git`) | Commits that changed a file |

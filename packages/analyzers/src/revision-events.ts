@@ -165,6 +165,7 @@ export function createRevisionEventStepper(options: RevisionStreamOptions = {}):
       if (rev.contentAvailable === false) {
         lastContentHash = undefined;
       } else {
+        // codeql[js/weak-cryptographic-algorithm] SHA-1 is a content identity hash, not a security primitive.
         const contentHash = createHash("sha1").update(rev.content).digest("hex");
         const earlier = latestWithContentHash.get(contentHash);
         if (earlier !== undefined && contentHash !== lastContentHash) {

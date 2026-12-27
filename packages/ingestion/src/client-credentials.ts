@@ -80,6 +80,7 @@ export class ClientCredentialsGrant {
   private async request(): Promise<string> {
     let response: Response;
     try {
+      // codeql[js/request-forgery] operator-chosen token URL
       response = await fetch(this.tokenUrl, {
         method: "POST",
         headers: {
