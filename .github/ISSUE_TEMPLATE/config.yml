@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/zz-plant/refract/discussions
+    about: Ask a question, share what you built, or suggest what Refract should observe next.
+  - name: Documentation
+    url: https://zz-plant.github.io/refract/
+    about: Guides, CLI reference, MCP setup and tutorials.
