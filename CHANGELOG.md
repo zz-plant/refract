@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.16.0 (2026-12-27)
+
+### Added
+- **MCP Streamable HTTP and protocol negotiation** (`refract mcp --http <port>`). Remote clients can POST JSON-RPC to `/mcp`, with optional bearer-token auth (`REFRACT_MCP_TOKEN`), protected-resource metadata for OAuth gateways, protocol versions 2024-11-05 through 2025-11-25, JSON Schema resources and two prompts.
+- **Published JSON Schema files** in `@refract-org/evidence-graph/schemas/` for events, bundles, manifests, run receipts and review reports, also served as MCP resources.
+- **`@refract-org/persistence` is published** and installed as an optional CLI dependency, so `--cache` works from npm and standalone binaries on Node.js 22.5+ or Bun. `refract export --format sqlite` writes a single-file events database.
+- **Standalone install scripts** for macOS/Linux (`scripts/install.sh`) and Windows (`scripts/install.ps1`), plus native-runner smoke tests for every release binary.
+- **Python SDK:** `AsyncRefract`, `REFRACT_BINARY` and standalone-binary support, PyPI publishing on release tags, and a macOS/Windows CI matrix.
+- **`--no-account-classes`** (or `REFRACT_ACCOUNT_CLASSES=off`) skips the `list=users` lookup that adds account classes and ages to events.
+- **`bun run test:live`** works on Windows as well as macOS and Linux.
+- **Homebrew install.** `brew install zz-plant/tap/refract` installs the standalone CLI on macOS and Linux. The [tap](https://github.com/zz-plant/homebrew-tap) refreshes from the latest release daily.
+- **`refract-mcp` launcher.** `@refract-org/mcp` now ships a runnable `refract-mcp` command, and `@refract-org/cli` installs the same name. It runs `refract mcp` from an installed CLI or fetches the CLI through npx, so MCP clients can launch `npx -y @refract-org/mcp` directly.
+
+### Changed
+- **Full-history `analyze --json` and `export --format ndjson` stream** lightweight revision metadata first and then wikitext pair by pair, preserving event order and attribution while holding only one revision pair's text at a time.
+- **Faster analysis:** section extraction skips byte-offset encoding when the diffs do not read offsets, template and file-link scans jump directly between delimiters, citation anchors reuse stripped prose and cached normalizations, and certainty profiles use one combined regex pass with per-run caching.
+- **Faster network runs:** visibility, move, protection, talk and account-class requests start together; account-class batches run concurrently; request spacing drops from 100 ms to 25 ms while keeping Wikimedia's rate and concurrency limits.
+- **Faster CLI startup:** command handlers load on demand, so `--version`, `--help` and `init` no longer import analyzers, ingestion, MCP or visualization modules.
+- **Windows is supported** in the compatibility documentation, matching the Windows binary and CI suite.
+- **Viewer:** selecting an event updates only its row instead of rebuilding the timeline DOM, and search input is debounced.
+- **`analyze --pages-file` skips a failed page and keeps going** instead of aborting the batch. It prints each failure and exits with status 2 if any page failed.
+- **`--config` errors name the file** (and the line for a bad revert pattern), and the docs note that keys may be camelCase or snake_case.
+- **The README and documentation site now state what Refract is, the problem it solves, where it fits in the ecosystem, why the record matters and why the observation layer is hard to replace.** The landing page and Why Refract? page answer those questions directly.
+
+### Removed
+- **`AnalyzerRegistry`, `RegisteredAnalyzer` and `registry` exports from `@refract-org/analyzers`.** The registry was unused, duplicated simplified analyzer logic that could drift from the canonical pipeline, and had no tests; use the exported analyzer functions and `buildRevisionEvents` instead.
+
+### Fixed
+- **Section extraction slices non-ASCII wikitext by character offsets** while still reporting UTF-8 byte offsets.
+- **Standalone binaries are smoke-tested on every target**, and optional macOS notarization and Windows Authenticode signing run when signing secrets are configured.
+- **The release container image no longer fails the vulnerability and secret scan.** The image upgrades its Debian packages during the build, removes the Bun install cache, and reinstalls production dependencies only, so no test-only packages ship in it.
+- **`@refract-org/mcp` reports its real package version** in `serverInfo` instead of a stale `0.1.0`.
+- **The MCP registry entry description fits the registry's 100-character limit.** The shortened description is used in `server.json` and the server card, and `check:release` now rejects an over-long description before a release is tagged.
+
 ## 0.15.0 (2026-12-27)
 
 The event schema is now 0.6.0, with one new event type, `revision_hidden`. A reader that rejects types it doesn't know needs updating before it takes this release. The `eventId`s of existing events don't change.

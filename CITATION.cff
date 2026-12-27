@@ -6,8 +6,8 @@ abstract: >-
   what sentences, citations, sections and templates were added, changed or removed,
   and when. It reads MediaWiki wikis, XML dumps, Wayback snapshots, Git histories
   and dated copies, and reports observations without ranking importance or editing pages.
-version: 0.15.0
-date-released: 2026-12-27
+version: "0.16.0"
+date-released: "2026-12-27"
 authors:
   - given-names: Kanav
     family-names: Jain

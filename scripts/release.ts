@@ -74,8 +74,8 @@ setVersion(".well-known/mcp/server-card.json", /("version":\s*")[^"]+(")/);
 setVersion("apps/docs/public/mcp/server-card.json", /("version":\s*")[^"]+(")/);
 const citation = readFileSync("CITATION.cff", "utf-8");
 const updatedCitation = citation
-  .replace(/(^version: ")[^"]+(")/m, `$1${next}$2`)
-  .replace(/(^date-released: ")[^"]+(")/m, `$1${date}$2`);
+  .replace(/^version:\s*(?:"[^"]*"|\S+)/m, `version: "${next}"`)
+  .replace(/^date-released:\s*(?:"[^"]*"|\S+)/m, `date-released: "${date}"`);
 if (updatedCitation === citation) throw new Error("CITATION.cff: no version/date-released match");
 writeFileSync("CITATION.cff", updatedCitation);
 
