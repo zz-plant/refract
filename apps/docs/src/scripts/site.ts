@@ -482,6 +482,47 @@ document.addEventListener("click", (event) => {
 	});
 });
 
+function enhanceHeroLog(): void {
+	const root = document.querySelector<HTMLElement>("[data-hero-log]");
+	if (!root) return;
+	const sentence = root.querySelector<HTMLElement>("[data-hero-sentence]");
+	const time = root.querySelector<HTMLElement>("[data-hero-time]");
+	const link = root.querySelector<HTMLAnchorElement>("[data-hero-link]");
+	const points = Array.from(
+		root.querySelectorAll<HTMLButtonElement>("[data-hero-point]"),
+	);
+	if (!sentence || points.length === 0) return;
+	const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+	const select = (point: HTMLButtonElement, animate: boolean) => {
+		for (const candidate of points) {
+			candidate.setAttribute("aria-pressed", String(candidate === point));
+		}
+		sentence.innerHTML = point.dataset.sentence ?? "";
+		if (time) time.textContent = point.dataset.time ?? "";
+		if (link && point.dataset.link) link.href = point.dataset.link;
+		if (animate && !reduceMotion.matches && sentence.animate) {
+			sentence.animate(
+				[
+					{ opacity: 0.2, transform: "translateY(4px)" },
+					{ opacity: 1, transform: "translateY(0)" },
+				],
+				{ duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" },
+			);
+		}
+	};
+	points.forEach((point, index) => {
+		point.addEventListener("click", () => select(point, true));
+		point.addEventListener("keydown", (event) => {
+			if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+			event.preventDefault();
+			const offset = event.key === "ArrowRight" ? 1 : -1;
+			const next = points[(index + offset + points.length) % points.length];
+			next.focus();
+			select(next, true);
+		});
+	});
+}
+
 function labelSearchButton(): void {
 	const button = document.querySelector<HTMLButtonElement>(
 		"button[data-open-modal]",
@@ -499,6 +540,7 @@ function labelSearchButton(): void {
 		label?.setAttribute("aria-hidden", "true");
 	}
 }
+enhanceHeroLog();
 labelSearchButton();
 window
 	.matchMedia("(min-width: 50rem)")
