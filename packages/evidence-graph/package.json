@@ -27,6 +27,16 @@
   },
   "dependencies": {},
   "devDependencies": {},
+  "keywords": [
+    "json-schema",
+    "evidence-graph",
+    "provenance",
+    "event-schema",
+    "verification",
+    "merkle-proof",
+    "knowledge-change",
+    "revision-history"
+  ],
   "sideEffects": false,
   "engines": {
     "node": ">=20.0.0"

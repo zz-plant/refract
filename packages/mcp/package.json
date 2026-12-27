@@ -1,9 +1,9 @@
 {
   "name": "@refract-org/mcp",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "type": "module",
   "private": false,
-  "description": "MCP server for Refract \u2014 exposes deterministic knowledge-change observation as AI agent tools",
+  "description": "MCP server launcher and tools for Refract \u2014 exposes deterministic knowledge-change observation as AI agent tools",
   "license": "AGPL-3.0",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
@@ -13,6 +13,12 @@
     "directory": "packages/mcp"
   },
   "homepage": "https://zz-plant.github.io/refract/",
+  "bugs": {
+    "url": "https://github.com/zz-plant/refract/issues"
+  },
+  "bin": {
+    "refract-mcp": "dist/src/bin.js"
+  },
   "files": [
     "dist",
     "src"
@@ -24,7 +30,20 @@
   "dependencies": {
     "@refract-org/evidence-graph": "^0.6.0"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "@refract-org/cli": "^0.15.0"
+  },
+  "keywords": [
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agents",
+    "wikipedia",
+    "mediawiki",
+    "revision-history",
+    "provenance",
+    "knowledge-change",
+    "agent-tool"
+  ],
   "sideEffects": false,
   "engines": {
     "node": ">=20.0.0"

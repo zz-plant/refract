@@ -28,6 +28,16 @@
     "@refract-org/evidence-graph": "^0.6.0"
   },
   "devDependencies": {},
+  "keywords": [
+    "evaluation",
+    "benchmark",
+    "model-evaluation",
+    "temporal-leakage",
+    "provenance",
+    "wikipedia",
+    "mediawiki",
+    "revision-history"
+  ],
   "sideEffects": false,
   "engines": {
     "node": ">=20.0.0"

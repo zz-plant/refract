@@ -104,8 +104,8 @@ its own package build outside that workspace.
    environment. Verify Python 3.10 and the CI runtime. Document a working install
    target before retiring the current Git-based installation URL.
    *Status:* done. History imported with `git subtree`. The install target is
-   `pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"`;
-   the old `refract-py.git` URL still installs its last version. Building the
+   `pip install refract-py` (with `pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"`
+   as a fallback for unreleased revisions); the old `refract-py.git` URL still installs its last version. Building the
    wheel showed it held only the `refract` package: `refract_eval` and
    `refract_langchain`, which the docs import, were left out, and are now
    included. `python.yml` installs that wheel on Python 3.10 and 3.12 and runs

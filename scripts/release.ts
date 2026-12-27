@@ -72,6 +72,12 @@ setVersion("server.json", /("version":\s*")[^"]+(",\s*"websiteUrl")/);
 setVersion("server.json", /("identifier":\s*"@refract-org\/cli",\s*"version":\s*")[^"]+(")/);
 setVersion(".well-known/mcp/server-card.json", /("version":\s*")[^"]+(")/);
 setVersion("apps/docs/public/mcp/server-card.json", /("version":\s*")[^"]+(")/);
+const citation = readFileSync("CITATION.cff", "utf-8");
+const updatedCitation = citation
+  .replace(/(^version: ")[^"]+(")/m, `$1${next}$2`)
+  .replace(/(^date-released: ")[^"]+(")/m, `$1${date}$2`);
+if (updatedCitation === citation) throw new Error("CITATION.cff: no version/date-released match");
+writeFileSync("CITATION.cff", updatedCitation);
 
 // The pages that tell a reader which CLI to install, or which one they describe.
 for (const { path, pattern } of DOC_VERSION_PINS) {
@@ -91,7 +97,7 @@ await $`bun run build`;
 await $`bun scripts/capture-review.ts`;
 
 const tag = `v${next}`;
-await $`git add package.json CHANGELOG.md changelog packages/cli/package.json packages/cli/src/version.ts server.json .well-known/mcp/server-card.json apps/docs/public/mcp/server-card.json docs/examples/review.md docs/examples/review.json docs/examples/review-citations.md ${docPaths}`;
+await $`git add package.json CHANGELOG.md changelog packages/cli/package.json packages/cli/src/version.ts server.json .well-known/mcp/server-card.json apps/docs/public/mcp/server-card.json CITATION.cff docs/examples/review.md docs/examples/review.json docs/examples/review-citations.md ${docPaths}`;
 await $`git commit -m "chore: release ${tag}"`;
 
 console.log(`\nCommitted ${tag}. Merging this commit to main releases it: publish.yml tags`);

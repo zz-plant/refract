@@ -30,6 +30,17 @@
   "devDependencies": {
     "@refract-org/ingestion": "^0.10.0"
   },
+  "keywords": [
+    "wikipedia",
+    "mediawiki",
+    "revision-history",
+    "wikitext",
+    "diff",
+    "claim-tracking",
+    "citation-integrity",
+    "provenance",
+    "knowledge-change"
+  ],
   "sideEffects": false,
   "engines": {
     "node": ">=20.0.0"

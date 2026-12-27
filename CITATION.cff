@@ -1,12 +1,13 @@
 cff-version: 1.2.0
 message: "If you use Refract in research, please cite it."
-title: "Refract: a deterministic claim-provenance engine for Wikipedia page histories"
+title: "Refract: a deterministic observation engine for versioned public knowledge"
 abstract: >-
-  Refract reconstructs when a claim entered, changed, or left a source, and reports
-  which downstream claims and citations built on a version that no longer says what
-  was cited.
-version: 0.5.16
-date-released: 2026-09-25
+  Refract turns revision histories into typed, reproducible events with provenance:
+  what sentences, citations, sections and templates were added, changed or removed,
+  and when. It reads MediaWiki wikis, XML dumps, Wayback snapshots, Git histories
+  and dated copies, and reports observations without ranking importance or editing pages.
+version: 0.15.0
+date-released: 2026-12-27
 authors:
   - given-names: Kanav
     family-names: Jain
@@ -20,3 +21,8 @@ keywords:
   - claim tracking
   - citation integrity
   - Wikipedia
+  - MediaWiki
+  - revision history
+  - knowledge change
+  - evidence graph
+  - AI agents

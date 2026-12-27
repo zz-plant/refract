@@ -76,8 +76,34 @@ export function addRelease(changelog: string, version: string, date: string, ent
   return `${head.trimEnd()}\n\n${section}${releases ? `\n${releases}` : ""}`;
 }
 
+/** The body of `version`'s section in CHANGELOG.md, without its heading, or undefined. */
+export function releaseNotes(changelog: string, version: string): string | undefined {
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`^## ${escaped}(?:\\s.*)?$`, "m").exec(changelog);
+  if (!match) return undefined;
+  const after = changelog.slice(match.index + match[0].length).replace(/^\r?\n/, "");
+  const next = /^## /m.exec(after);
+  const body = (next ? after.slice(0, next.index) : after).trim();
+  return body || undefined;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const files = waitingFiles(".");
-  if (files.length === 0) console.log("No changes are waiting for a release.");
-  else console.log(mergeEntries(files.map((path) => parseEntry(path, readFileSync(path, "utf8")))));
+  const args = process.argv.slice(2);
+  if (args[0] === "--release") {
+    const version = args[1]?.replace(/^v/, "");
+    if (!version) {
+      console.error("Usage: bun scripts/changelog.ts --release <version>");
+      process.exit(1);
+    }
+    const notes = releaseNotes(readFileSync("CHANGELOG.md", "utf8"), version);
+    if (!notes) {
+      console.error(`CHANGELOG.md has no section for ${version}`);
+      process.exit(1);
+    }
+    console.log(notes);
+  } else {
+    const files = waitingFiles(".");
+    if (files.length === 0) console.log("No changes are waiting for a release.");
+    else console.log(mergeEntries(files.map((path) => parseEntry(path, readFileSync(path, "utf8")))));
+  }
 }

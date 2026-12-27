@@ -18,13 +18,15 @@ See [Compatibility](compatibility.md) for the full platform, format and tool mat
 Run it straight from npm:
 
 ```bash
-npx @refract-org/cli analyze "Earth" --depth brief
+npx @refract-org/cli analyze "Earth" --depth brief --json
 ```
+
+`--json` prints one event per line and exits. Without it, `analyze` in an interactive terminal opens the local browser explorer and keeps its server running; add `--json` when another program reads the output.
 
 Or, if you have Bun:
 
 ```bash
-bunx @refract-org/cli analyze "Earth" --depth brief
+bunx @refract-org/cli analyze "Earth" --depth brief --json
 ```
 
 ## Standalone binary
@@ -61,10 +63,16 @@ npm install -g @refract-org/cli
 Then use the `refract` command (`wikihistory` works too):
 
 ```bash
-refract analyze "Earth" --depth brief
+refract analyze "Earth" --depth brief --json
 ```
 
-Homebrew, winget, apt and rpm packages are not published yet. Use the standalone binary or the install scripts above on those platforms.
+### Homebrew (macOS and Linux)
+
+```bash
+brew install zz-plant/tap/refract
+```
+
+The [tap](https://github.com/zz-plant/homebrew-tap) installs the standalone binary from the latest release and refreshes daily. Winget, apt and rpm packages are not published yet; use the standalone binary or the install scripts above on those platforms.
 
 ## Docker
 
