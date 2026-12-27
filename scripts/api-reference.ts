@@ -136,8 +136,11 @@ export function collect(
   const entries = new Map<string, ApiEntry>();
   const cache = new Map<string, ReturnType<typeof statements>>();
   const parsed = (file: string) => {
-    if (!cache.has(file)) cache.set(file, statements(read(file)));
-    return cache.get(file)!;
+    const cached = cache.get(file);
+    if (cached) return cached;
+    const result = statements(read(file));
+    cache.set(file, result);
+    return result;
   };
 
   // Not `declare`: Bun before 1.4 drops a statement starting `declare(` as a TypeScript ambient declaration.

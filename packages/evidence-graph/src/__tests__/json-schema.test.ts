@@ -4,7 +4,14 @@ import { describe, expect, it } from "vitest";
 import { EVENT_SCHEMA_VERSION, EVENT_TYPES } from "../index.js";
 
 const schemaDir = fileURLToPath(new URL("../../schemas/", import.meta.url));
-const read = (name: string) => JSON.parse(readFileSync(`${schemaDir}${name}`, "utf8")) as Record<string, any>;
+
+interface JsonSchema {
+  description?: string;
+  properties: Record<string, { const?: string; enum?: string[] }>;
+  $defs: Record<string, { properties: Record<string, { const?: string; enum?: string[] }> }>;
+}
+
+const read = (name: string) => JSON.parse(readFileSync(`${schemaDir}${name}`, "utf8")) as JsonSchema;
 
 describe("published JSON Schema files", () => {
   it("list the same event types as EVENT_TYPES", () => {

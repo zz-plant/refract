@@ -144,6 +144,34 @@ describe("batch commands against a fake wiki", () => {
     expect(records[0].claimId).toEqual(expect.any(String));
   });
 
+  it("analyzes pages from a file in order and reports failed pages without stopping", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    failFor("Broken");
+    const dir = mkdtempSync(join(tmpdir(), "analyze-pages-"));
+    try {
+      const pagesFile = join(dir, "pages.txt");
+      writeFileSync(pagesFile, "Earth\nBroken\nMars\n");
+      const result = await runAnalyze(
+        "",
+        "brief",
+        undefined,
+        undefined,
+        undefined,
+        false,
+        FAKE_API,
+        pagesFile,
+        undefined,
+        undefined,
+        undefined,
+        { recordObservation: false },
+      );
+      expect(result.failed).toBe(1);
+      expect(result.events.length).toBeGreaterThan(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("tracks a field across pages", async () => {
     const lines: string[] = [];
     const { failed } = await runFieldBatch(["Earth"], { param: "title" }, FAKE_API, undefined, undefined, 1, {

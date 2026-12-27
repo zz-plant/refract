@@ -99,28 +99,28 @@ const PROSE_END = String.raw`(?=\s*(?:[.;:,!?()\[\]„“”"«»]|$)|\s+(?:wied
  * they read on each wiki in 2026. English's "to last version by X" is caught by BY_EDITOR.
  */
 const RESTORED_TO = [
-  String.raw`(?:senaste|sista) version(?:en)? av`, // sv
-  String.raw`última (?:edición|versión|revisión|revisão|versão) de`, // es, pt
+  `(?:senaste|sista) version(?:en)? av`, // sv
+  `última (?:edición|versión|revisión|revisão|versão) de`, // es, pt
   String.raw`(?:edición|edição|revisión|revisão|versión|versão) \d+ de`, // es, pt
   String.raw`نسخة \d+ من`, // ar, pending changes
-  String.raw`آخر نسخة بواسطة`, // ar
+  `آخر نسخة بواسطة`, // ar
   String.raw`نسخه[ٔی]? \d+ توسط`, // fa, pending changes
-  String.raw`autorstwa`, // pl: "authored by"
-  String.raw`до зробленого`, // uk
+  `autorstwa`, // pl: "authored by"
+  `до зробленого`, // uk
   String.raw`відновлено версію \d+`, // uk, pending changes
-  String.raw`к версии`, // ru
+  `к версии`, // ru
   String.raw`revisi (?:terakhir|\d+) oleh`, // id
-  String.raw`jehož autorem je`, // cs, which quotes the name: „X“
+  `jehož autorem je`, // cs, which quotes the name: „X“
   String.raw`versione (?:precedente|\d+(?: datata [\d: -]+)?) di`, // it, rollback and popups
-  String.raw`phiên bản cuối của`, // vi
-  String.raw`לעריכה האחרונה של`, // he
+  `phiên bản cuối của`, // vi
+  `לעריכה האחרונה של`, // he
   String.raw`(?:letzte |die )?Version(?: \d+)? von`, // de
-  String.raw`laatste versie van`, // nl
-  String.raw`dernière version de`, // fr
+  `laatste versie van`, // nl
+  `dernière version de`, // fr
   // Navigation popups: "Revertir a la revisión N con fecha de 2019-01-08 15:46:53 de X usando …"
   String.raw`\d{4}-\d\d-\d\d \d\d:\d\d(?::\d\d)? (?:de|por|par|di|von|by)`,
-  String.raw`wersji (?:poprzedzającej wersję )?autora`, // pl popups
-  String.raw`به آخرین نسخه توسط`, // fa Twinkle
+  `wersji (?:poprzedzającej wersję )?autora`, // pl popups
+  `به آخرین نسخه توسط`, // fa Twinkle
   String.raw`به نسخهٔ? \d+ از`, // fa
   String.raw`(?:Revertidas|Desfeitas?|Rv\.?) (?:as )?edições de`, // pt: the editor reverted
 ];

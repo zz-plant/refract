@@ -105,7 +105,7 @@ for (const example of examples) {
       if (revisions.length !== 2) throw new Error(`Expected two adjacent revisions for ${from} → ${to}`);
       pairs.push({ from, to, revisions: revisions.map(example.prepare) });
     }
-    writeFileSync(inputsPath, JSON.stringify(pairs, null, 2) + "\n");
+    writeFileSync(inputsPath, `${JSON.stringify(pairs, null, 2)}\n`);
   } else {
     pairs = JSON.parse(readFileSync(inputsPath, "utf8"));
   }
@@ -123,7 +123,7 @@ for (const example of examples) {
   });
   for (const event of selected) event.eventId = createEventIdentity(event);
   const attribution = sourceAttribution(example.page);
-  const content = selected.map((event) => JSON.stringify({ ...event, attribution })).join("\n") + "\n";
+  const content = `${selected.map((event) => JSON.stringify({ ...event, attribution })).join("\n")}\n`;
 
   for (const wording of example.quoted ?? []) {
     if (!readme.includes(wording)) throw new Error(`README.md no longer quotes: ${wording}`);

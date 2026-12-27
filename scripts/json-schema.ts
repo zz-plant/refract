@@ -557,10 +557,11 @@ function walkJsonl(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-function checkExamples(schema: Schema): string[] {
+function checkExamples(): string[] {
   const failures: string[] = [];
   let events = 0;
-  const eventSchema = schemas["evidence-event"]!;
+  const eventSchema = schemas["evidence-event"];
+  if (!eventSchema) return ["Missing evidence-event schema"];
   for (const file of [...walkJsonl(join(ROOT, "docs/examples")), ...walkJsonl(join(ROOT, "demo-data"))]) {
     for (const [index, line] of readFileSync(file, "utf8").split("\n").entries()) {
       const trimmed = line.trim();
@@ -638,7 +639,7 @@ if (check) {
 }
 
 if (check) {
-  failures.push(...checkExamples(schemas["evidence-event"]!));
+  failures.push(...checkExamples());
   if (failures.length) {
     console.error(failures.slice(0, 40).join("\n"));
     if (failures.length > 40) console.error(`... and ${failures.length - 40} more`);

@@ -1,13 +1,12 @@
 import { isAbsolute, join } from "node:path";
 import type { EvidenceEvent, InferenceBoundary } from "@refract-org/evidence-graph";
-import { buildInferencePrompt, parseInferenceResponse, SCHEMA_FILES } from "@refract-org/evidence-graph";
+import { buildInferencePrompt, parseInferenceResponse } from "@refract-org/evidence-graph";
 import { onRunEvent } from "@refract-org/ingestion";
 import {
   analyzerConfigFromToolParams,
-  MCP_PROMPTS,
-  MCP_RESOURCES,
-  negotiateProtocolVersion,
-  promptResult,
+  handleMcpProtocolRequest,
+  type McpJsonRpcRequest,
+  type McpJsonRpcResponse,
   revisionIdParam,
   type StatementHistoryOptions,
   statementHistoryOptions,
@@ -541,29 +540,12 @@ export async function runMcpServer(): Promise<void> {
   await handling;
 }
 
-export interface McpRequest {
-  jsonrpc: string;
-  id?: number | string;
-  method: string;
-  params?: Record<string, unknown>;
-}
-
-export interface McpResponse {
-  jsonrpc: "2.0";
-  id: number | string;
-  result?: unknown;
-  error?: { code: number; message: string; data?: unknown };
-}
+export type McpRequest = McpJsonRpcRequest;
+export type McpResponse = McpJsonRpcResponse;
 
 export interface McpTransportContext {
   transport: "stdio" | "http";
 }
-
-const errorResponse = (id: number | string, code: number, message: string): McpResponse => ({
-  jsonrpc: "2.0",
-  id,
-  error: { code, message },
-});
 
 /**
  * Handle one JSON-RPC request and return the response to write. Transports
@@ -574,97 +556,19 @@ export async function dispatchMcpRequest(
   request: McpRequest,
   context: McpTransportContext,
 ): Promise<McpResponse | null> {
-  if (request.id === undefined) return null;
-  const id = request.id;
-
-  switch (request.method) {
-    case "initialize": {
+  return handleMcpProtocolRequest(request, {
+    sampling: context.transport === "stdio",
+    serverInfo: { name: CLIENT_NAME, version: CLIENT_VERSION },
+    callTool: (name, args, meta) => {
+      const progressToken = context.transport === "stdio" ? meta?.progressToken : undefined;
+      return withProgressNotifications(progressToken, () => handleToolCall(name, args));
+    },
+    onInitialize: (capabilities) => {
       // Sampling is a stdio-only capability, so an HTTP client's capabilities
       // must not make `classify` try to send a sampling request over stdin.
-      _clientCapabilities =
-        context.transport === "stdio" ? ((request.params?.capabilities as Record<string, unknown>) ?? null) : null;
+      _clientCapabilities = context.transport === "stdio" ? capabilities : null;
       if (context.transport === "stdio") process.stderr.write("Refract MCP server initialized.\n");
-      return {
-        jsonrpc: "2.0",
-        id,
-        result: {
-          protocolVersion: negotiateProtocolVersion(request.params?.protocolVersion),
-          capabilities: {
-            tools: {},
-            resources: {},
-            prompts: {},
-            ...(context.transport === "stdio" ? { sampling: {} } : {}),
-          },
-          serverInfo: { name: CLIENT_NAME, version: CLIENT_VERSION },
-        },
-      };
-    }
-
-    case "ping":
-      return { jsonrpc: "2.0", id, result: {} };
-
-    case "tools/list":
-      return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
-
-    case "tools/call": {
-      const toolParams = request.params as
-        | { name?: string; arguments?: Record<string, unknown>; _meta?: { progressToken?: unknown } }
-        | undefined;
-      if (!toolParams?.name) return errorResponse(id, -32602, "Missing tool name");
-      const name = toolParams.name;
-      try {
-        const progressToken = context.transport === "stdio" ? toolParams._meta?.progressToken : undefined;
-        const result = await withProgressNotifications(progressToken, () => handleToolCall(name, toolParams.arguments));
-        return { jsonrpc: "2.0", id, result };
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        process.stderr.write(`Tool error: ${message}\n`);
-        return {
-          jsonrpc: "2.0",
-          id,
-          result: { content: [{ type: "text", text: `Error: ${message}` }], isError: true },
-        };
-      }
-    }
-
-    case "resources/list":
-      return { jsonrpc: "2.0", id, result: { resources: MCP_RESOURCES } };
-
-    case "resources/read": {
-      const uri = request.params?.uri;
-      if (typeof uri !== "string" || !uri.startsWith("refract://schemas/")) {
-        return errorResponse(id, -32002, `Resource not found: ${String(uri)}`);
-      }
-      const name = uri.slice("refract://schemas/".length);
-      const text = Object.hasOwn(SCHEMA_FILES, name) ? SCHEMA_FILES[name] : undefined;
-      if (text === undefined) return errorResponse(id, -32002, `Resource not found: ${uri}`);
-      return {
-        jsonrpc: "2.0",
-        id,
-        result: { contents: [{ uri, mimeType: "application/schema+json", text }] },
-      };
-    }
-
-    case "prompts/list":
-      return { jsonrpc: "2.0", id, result: { prompts: MCP_PROMPTS } };
-
-    case "prompts/get": {
-      const name = request.params?.name;
-      if (typeof name !== "string") return errorResponse(id, -32602, "Missing prompt name");
-      const args = (request.params?.arguments as Record<string, unknown> | undefined) ?? {};
-      const prompt = MCP_PROMPTS.find((candidate) => candidate.name === name);
-      if (!prompt) return errorResponse(id, -32602, `Unknown prompt: ${name}`);
-      const result = promptResult(name, args);
-      if (!result) {
-        const missing = prompt.arguments
-          .filter((argument) => argument.required && typeof args[argument.name] !== "string")
-          .map((argument) => argument.name);
-        return errorResponse(id, -32602, `Prompt ${name} is missing required arguments: ${missing.join(", ")}`);
-      }
-      return { jsonrpc: "2.0", id, result };
-    }
-
-    default:
-      return errorResponse(id, -32601, `Method not found: ${request.method}`);
-  }
+    },
+    onToolError: (message) => process.stderr.write(`Tool error: ${message}\n`),
+  });
 }

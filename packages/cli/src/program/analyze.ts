@@ -1,7 +1,14 @@
 import type { Command } from "commander";
 import { bold, cyan, dim, formatEvent, gray, heading, red, success } from "../render.js";
 import { parseRevisionId } from "../revision-option.js";
-import { extractAuth, sourceOrExit, withAnalyzerConfig, withGlobal, withRevisionSource } from "./options.js";
+import {
+  exitOnFailedPages,
+  extractAuth,
+  sourceOrExit,
+  withAnalyzerConfig,
+  withGlobal,
+  withRevisionSource,
+} from "./options.js";
 import { DOCS_URL } from "./settings.js";
 
 /**
@@ -81,6 +88,7 @@ export function addAnalyzeCommands(program: Command): void {
         { source },
       );
       console.log(`\n${success(`Done. ${result.events.length} events in all.`)}`);
+      if (result.failed) exitOnFailedPages(result.failed);
       return;
     }
 

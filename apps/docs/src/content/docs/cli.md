@@ -39,7 +39,7 @@ refract analyze [page] [options]
 | `-j, --json` | off | Print events as JSON, one per line (NDJSON), instead of the interactive view |
 | `--brief-limit <n>` | `20` | Revisions read at `brief` depth: the latest N |
 | `-c, --cache` | off | Cache revisions in SQLite (`~/.wikihistory/refract.db`). Needs Node.js 22.5+ or Bun and the published `@refract-org/persistence` optional dependency. |
-| `--pages-file <path>` | — | Batch file of page titles (one per line). Prints a total, not the events. |
+| `--pages-file <path>` | — | Batch file of page titles (one per line). Prints a total, not the events. A failed page is reported and skipped; the command exits 2 if any failed. |
 | `--batch-concurrency <n>` | `3` | Pages analyzed at once with `--pages-file` |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 | `--cache-dir <path>` | `~/.wikihistory` | Cache directory path |
@@ -786,7 +786,7 @@ one, is a run that never started.
 
 | Flag | Default | Description |
 |---|---|---|
-| `--config <path>` | — | JSON file with analyzer config overrides |
+| `--config <path>` | — | JSON object with analyzer config overrides. Keys may be camelCase (`AnalyzerConfig`) or snake_case; explicit flags override the file. |
 | `--similarity <n>` | `0.8` | Sentence matching threshold (0–1) |
 | `--revert-patterns <path>` | — | File of revert regex patterns, one per line |
 | `--cluster-window <min>` | `60` | Window in minutes within which three or more edits become one `edit_cluster_detected` event |

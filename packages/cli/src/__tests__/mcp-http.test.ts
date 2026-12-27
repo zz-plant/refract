@@ -18,18 +18,35 @@ afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => new Promise<void>((resolve) => server.close(() => resolve()))));
 });
 
+interface RpcResult {
+  protocolVersion?: string;
+  capabilities?: Record<string, unknown>;
+  tools?: Array<{ name: string }>;
+  resources?: Array<{ uri: string }>;
+  prompts?: Array<{ name: string }>;
+  contents?: Array<{ text: string; mimeType?: string }>;
+  messages?: Array<{ content?: { text?: string } }>;
+}
+
+interface RpcReply {
+  jsonrpc: string;
+  id?: number | string;
+  result?: RpcResult;
+  error?: { code: number; message?: string };
+}
+
 async function rpc(
   base: string,
   body: Record<string, unknown>,
   headers: Record<string, string> = {},
-): Promise<{ status: number; json: any; response: Response }> {
+): Promise<{ status: number; json: RpcReply; response: Response }> {
   const response = await fetch(`${base}/mcp`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", ...headers },
     body: JSON.stringify(body),
   });
   const text = await response.text();
-  return { status: response.status, json: text ? JSON.parse(text) : null, response };
+  return { status: response.status, json: (text ? JSON.parse(text) : {}) as RpcReply, response };
 }
 
 describe("MCP Streamable HTTP transport", () => {
@@ -60,9 +77,9 @@ describe("MCP Streamable HTTP transport", () => {
       params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } },
     });
     expect(known.status).toBe(200);
-    expect(known.json.result.protocolVersion).toBe("2025-06-18");
-    expect(known.json.result.capabilities).toMatchObject({ tools: {}, resources: {}, prompts: {} });
-    expect(known.json.result.capabilities.sampling).toBeUndefined();
+    expect(known.json.result?.protocolVersion).toBe("2025-06-18");
+    expect(known.json.result?.capabilities).toMatchObject({ tools: {}, resources: {}, prompts: {} });
+    expect(known.json.result?.capabilities?.sampling).toBeUndefined();
 
     const unknown = await rpc(base, {
       jsonrpc: "2.0",
@@ -70,7 +87,7 @@ describe("MCP Streamable HTTP transport", () => {
       method: "initialize",
       params: { protocolVersion: "1999-01-01" },
     });
-    expect(unknown.json.result.protocolVersion).toBe(LATEST_PROTOCOL_VERSION);
+    expect(unknown.json.result?.protocolVersion).toBe(LATEST_PROTOCOL_VERSION);
 
     const badHeader = await rpc(
       base,
@@ -83,10 +100,10 @@ describe("MCP Streamable HTTP transport", () => {
   it("lists tools, resources and prompts, and reads schema resources", async () => {
     const base = await start();
     const tools = await rpc(base, { jsonrpc: "2.0", id: 1, method: "tools/list" });
-    expect(tools.json.result.tools.some((tool: { name: string }) => tool.name === "analyze")).toBe(true);
+    expect(tools.json.result?.tools?.some((tool) => tool.name === "analyze")).toBe(true);
 
     const resources = await rpc(base, { jsonrpc: "2.0", id: 2, method: "resources/list" });
-    const uris = resources.json.result.resources.map((resource: { uri: string }) => resource.uri);
+    const uris = resources.json.result?.resources?.map((resource) => resource.uri);
     expect(uris).toContain("refract://schemas/evidence-event");
     expect(uris).toContain("refract://schemas/verification-bundle");
 
@@ -96,8 +113,8 @@ describe("MCP Streamable HTTP transport", () => {
       method: "resources/read",
       params: { uri: "refract://schemas/evidence-event" },
     });
-    const schema = JSON.parse(read.json.result.contents[0].text);
-    expect(read.json.result.contents[0].mimeType).toBe("application/schema+json");
+    const schema = JSON.parse(read.json.result?.contents?.[0]?.text ?? "{}");
+    expect(read.json.result?.contents?.[0]?.mimeType).toBe("application/schema+json");
     expect(schema.$schema).toContain("json-schema.org");
 
     const missing = await rpc(base, {
@@ -106,10 +123,10 @@ describe("MCP Streamable HTTP transport", () => {
       method: "resources/read",
       params: { uri: "refract://schemas/nope" },
     });
-    expect(missing.json.error.code).toBe(-32002);
+    expect(missing.json.error?.code).toBe(-32002);
 
     const prompts = await rpc(base, { jsonrpc: "2.0", id: 5, method: "prompts/list" });
-    expect(prompts.json.result.prompts.map((prompt: { name: string }) => prompt.name)).toContain("review-page");
+    expect(prompts.json.result?.prompts?.map((prompt) => prompt.name)).toContain("review-page");
 
     const prompt = await rpc(base, {
       jsonrpc: "2.0",
@@ -117,7 +134,7 @@ describe("MCP Streamable HTTP transport", () => {
       method: "prompts/get",
       params: { name: "review-page", arguments: { page: "Earth" } },
     });
-    expect(prompt.json.result.messages[0].content.text).toContain('"Earth"');
+    expect(prompt.json.result?.messages?.[0]?.content?.text).toContain('"Earth"');
 
     const badPrompt = await rpc(base, {
       jsonrpc: "2.0",
@@ -125,7 +142,7 @@ describe("MCP Streamable HTTP transport", () => {
       method: "prompts/get",
       params: { name: "trace-statement", arguments: { page: "Earth" } },
     });
-    expect(badPrompt.json.error.code).toBe(-32602);
+    expect(badPrompt.json.error?.code).toBe(-32602);
   });
 
   it("answers notifications with 202, serves SSE when asked, and rejects GET streams", async () => {

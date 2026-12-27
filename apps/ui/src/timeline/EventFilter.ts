@@ -1,3 +1,4 @@
+import { formatEventTypeShort } from "../format-event-type.js";
 import type { EventType } from "../types.js";
 
 export interface EventFilterOptions {
@@ -88,8 +89,4 @@ export class EventFilter {
 			this.container.appendChild(tag);
 		}
 	}
-}
-
-function formatEventTypeShort(type: EventType): string {
-	return type.replace(/_/g, " ");
 }

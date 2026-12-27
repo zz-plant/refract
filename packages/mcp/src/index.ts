@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   type AnalyzerConfig,
   DEFAULT_ANALYZER_CONFIG,
@@ -6,7 +7,21 @@ import {
 } from "@refract-org/evidence-graph";
 
 const CLIENT_NAME = "refract-mcp";
-const CLIENT_VERSION = "0.1.0";
+
+/** Read this package's version from its manifest in source and built layouts. */
+function packageVersion(): string {
+  for (const relative of ["../package.json", "../../package.json"]) {
+    try {
+      const manifest = JSON.parse(readFileSync(new URL(relative, import.meta.url), "utf8")) as { version?: unknown };
+      if (typeof manifest.version === "string") return manifest.version;
+    } catch {
+      // Try the next layout.
+    }
+  }
+  return "0.0.0";
+}
+
+const CLIENT_VERSION = packageVersion();
 export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] as const;
 export const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 
@@ -312,17 +327,8 @@ export const TOOLS = [
   },
 ];
 
-function send(response: {
-  jsonrpc: string;
-  id: number | string;
-  result?: unknown;
-  error?: { code: number; message: string };
-}): void {
+function send(response: McpJsonRpcResponse): void {
   process.stdout.write(`${JSON.stringify(response)}\n`);
-}
-
-function sendError(id: number | string, code: number, message: string): void {
-  send({ jsonrpc: "2.0", id, error: { code, message } });
 }
 
 function summarizeEvents(events: EvidenceEvent[]): { byType: Record<string, number>; sections: number } {
@@ -625,100 +631,138 @@ export async function handleToolCall(
   }
 }
 
-/** Handle a JSON-RPC request using the provided McpServerOptions. */
-async function handleRequest(
-  request: { jsonrpc: string; id: number | string; method: string; params?: Record<string, unknown> },
-  options: McpServerOptions,
-): Promise<void> {
+export interface McpJsonRpcRequest {
+  jsonrpc: string;
+  id?: number | string;
+  method: string;
+  params?: Record<string, unknown>;
+}
+
+export interface McpJsonRpcResponse {
+  jsonrpc: "2.0";
+  id: number | string;
+  result?: unknown;
+  error?: { code: number; message: string; data?: unknown };
+}
+
+export interface McpProtocolOptions {
+  /** Advertise sampling; stdio servers support it, HTTP servers do not. */
+  sampling: boolean;
+  serverInfo: { name: string; version: string };
+  callTool: (
+    name: string,
+    args: Record<string, unknown> | undefined,
+    meta?: { progressToken?: unknown },
+  ) => Promise<unknown>;
+  onInitialize?: (capabilities: Record<string, unknown> | null) => void;
+  onToolError?: (message: string) => void;
+}
+
+/**
+ * Handle one JSON-RPC request shared by the stdio and HTTP MCP servers. Returns
+ * the response to send, or null for a notification (no id).
+ */
+export async function handleMcpProtocolRequest(
+  request: McpJsonRpcRequest,
+  options: McpProtocolOptions,
+): Promise<McpJsonRpcResponse | null> {
+  if (request.id === undefined) return null;
+  const id = request.id;
+  const error = (code: number, message: string): McpJsonRpcResponse => ({
+    jsonrpc: "2.0",
+    id,
+    error: { code, message },
+  });
+
   switch (request.method) {
     case "initialize": {
-      _clientCapabilities = (request.params?.capabilities as Record<string, unknown>) ?? null;
-      process.stderr.write("Refract MCP server initialized.\n");
-      send({
+      const capabilities = (request.params?.capabilities as Record<string, unknown> | undefined) ?? null;
+      options.onInitialize?.(capabilities);
+      return {
         jsonrpc: "2.0",
-        id: request.id,
+        id,
         result: {
           protocolVersion: negotiateProtocolVersion(request.params?.protocolVersion),
-          capabilities: { tools: {}, resources: {}, prompts: {}, sampling: {} },
-          serverInfo: { name: CLIENT_NAME, version: CLIENT_VERSION },
+          capabilities: {
+            tools: {},
+            resources: {},
+            prompts: {},
+            ...(options.sampling ? { sampling: {} } : {}),
+          },
+          serverInfo: options.serverInfo,
         },
-      });
-      break;
+      };
     }
 
     case "ping":
-      send({ jsonrpc: "2.0", id: request.id, result: {} });
-      break;
+      return { jsonrpc: "2.0", id, result: {} };
 
     case "tools/list":
-      send({ jsonrpc: "2.0", id: request.id, result: { tools: TOOLS } });
-      break;
+      return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
+
+    case "tools/call": {
+      const toolParams = request.params as
+        | { name?: string; arguments?: Record<string, unknown>; _meta?: { progressToken?: unknown } }
+        | undefined;
+      if (!toolParams?.name) return error(-32602, "Missing tool name");
+      try {
+        const result = await options.callTool(toolParams.name, toolParams.arguments, toolParams._meta);
+        return { jsonrpc: "2.0", id, result };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        options.onToolError?.(message);
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: { content: [{ type: "text", text: `Error: ${message}` }], isError: true },
+        };
+      }
+    }
 
     case "resources/list":
-      send({ jsonrpc: "2.0", id: request.id, result: { resources: MCP_RESOURCES } });
-      break;
+      return { jsonrpc: "2.0", id, result: { resources: MCP_RESOURCES } };
 
     case "resources/read": {
       const uri = request.params?.uri;
       const name =
         typeof uri === "string" && uri.startsWith("refract://schemas/") ? uri.slice("refract://schemas/".length) : "";
       const text = Object.hasOwn(SCHEMA_FILES, name) ? SCHEMA_FILES[name] : undefined;
-      if (!text) {
-        sendError(request.id, -32002, `Resource not found: ${String(uri)}`);
-        break;
-      }
-      send({
-        jsonrpc: "2.0",
-        id: request.id,
-        result: { contents: [{ uri, mimeType: "application/schema+json", text }] },
-      });
-      break;
+      if (!text) return error(-32002, `Resource not found: ${String(uri)}`);
+      return { jsonrpc: "2.0", id, result: { contents: [{ uri, mimeType: "application/schema+json", text }] } };
     }
 
     case "prompts/list":
-      send({ jsonrpc: "2.0", id: request.id, result: { prompts: MCP_PROMPTS } });
-      break;
+      return { jsonrpc: "2.0", id, result: { prompts: MCP_PROMPTS } };
 
     case "prompts/get": {
       const name = request.params?.name;
       const args = (request.params?.arguments as Record<string, unknown> | undefined) ?? {};
       if (typeof name !== "string" || !MCP_PROMPTS.some((candidate) => candidate.name === name)) {
-        sendError(request.id, -32602, `Unknown prompt: ${String(name)}`);
-        break;
+        return error(-32602, `Unknown prompt: ${String(name)}`);
       }
       const result = promptResult(name, args);
-      if (!result) {
-        sendError(request.id, -32602, `Prompt ${name} is missing required arguments`);
-        break;
-      }
-      send({ jsonrpc: "2.0", id: request.id, result });
-      break;
-    }
-
-    case "tools/call": {
-      const toolParams = request.params as { name?: string; arguments?: Record<string, unknown> } | undefined;
-      if (!toolParams?.name) {
-        sendError(request.id, -32602, "Missing tool name");
-        break;
-      }
-      try {
-        const result = await handleToolCall(toolParams.name, toolParams.arguments, options);
-        send({ jsonrpc: "2.0", id: request.id, result });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        process.stderr.write(`Tool error: ${message}\n`);
-        send({
-          jsonrpc: "2.0",
-          id: request.id,
-          result: { content: [{ type: "text", text: `Error: ${message}` }], isError: true },
-        });
-      }
-      break;
+      if (!result) return error(-32602, `Prompt ${name} is missing required arguments`);
+      return { jsonrpc: "2.0", id, result };
     }
 
     default:
-      sendError(request.id, -32601, `Method not found: ${request.method}`);
+      return error(-32601, `Method not found: ${request.method}`);
   }
+}
+
+/** Handle a JSON-RPC request using the provided McpServerOptions. */
+async function handleRequest(request: McpJsonRpcRequest, options: McpServerOptions): Promise<void> {
+  const response = await handleMcpProtocolRequest(request, {
+    sampling: true,
+    serverInfo: { name: CLIENT_NAME, version: CLIENT_VERSION },
+    callTool: (name, args) => handleToolCall(name, args, options),
+    onInitialize: (capabilities) => {
+      _clientCapabilities = capabilities;
+      process.stderr.write("Refract MCP server initialized.\n");
+    },
+    onToolError: (message) => process.stderr.write(`Tool error: ${message}\n`),
+  });
+  if (response) send(response);
 }
 
 /** Start the MCP JSON-RPC server over stdio for AI agent integration. */

@@ -1,4 +1,5 @@
-import type { EventType, EvidenceEvent } from "../types.js";
+import { formatEventType } from "../format-event-type.js";
+import type { EvidenceEvent } from "../types.js";
 
 export interface TimelineViewOptions {
 	container: HTMLElement;
@@ -194,11 +195,6 @@ export class TimelineView {
 
 		this.container.appendChild(timeline);
 	}
-}
-
-function formatEventType(type: EventType): string {
-	const words = type.replace(/_/g, " ");
-	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function summarizeEvent(event: EvidenceEvent): string {

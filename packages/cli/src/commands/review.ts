@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { annotateEvents, buildRevisionEvents, buildRevisionHiddenEvents } from "@refract-org/analyzers";
@@ -7,6 +7,7 @@ import type { EvidenceEvent, Revision, SourceAttribution } from "@refract-org/ev
 import { createEventIdentity } from "@refract-org/evidence-graph";
 import type { AuthConfig } from "@refract-org/ingestion";
 import { emitRunEvent, MediaWikiClient } from "@refract-org/ingestion";
+import { atomicWriteJson } from "../atomic-write.js";
 import { attributionFor, attributionLines } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { contiguousRevisionGroups, describeCoverage, formatCoverage, hiddenAndPassed } from "../coverage.js";
@@ -76,15 +77,6 @@ export interface ReviewFilters {
 const DEFAULT_STATE_DIR = join(homedir(), ".refract", "review");
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-function atomicWrite(path: string, value: unknown): void {
-  const temp = `${path}.${randomUUID()}.tmp`;
-  try {
-    writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600, flag: "wx" });
-    renameSync(temp, path);
-  } finally {
-    rmSync(temp, { force: true });
-  }
-}
 async function withReviewLock<T>(dir: string, action: () => Promise<T>): Promise<T> {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const lock = join(dir, ".lock");
@@ -290,7 +282,7 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
         pages.push(page);
       }
     } finally {
-      if (stateChanged) atomicWrite(join(dir, "state.json"), state);
+      if (stateChanged) atomicWriteJson(join(dir, "state.json"), state, { mode: 0o600 });
     }
     const data = {
       format: "refract-review/v1" as const,
@@ -301,7 +293,7 @@ export async function observeReview(titles: string[], options: ReviewOptions = {
     };
     const report: ReviewReport = { ...data, reportId: hash(data) };
     mkdirSync(join(dir, "reports"), { recursive: true, mode: 0o700 });
-    atomicWrite(join(dir, "reports", `${report.reportId}.json`), report);
+    atomicWriteJson(join(dir, "reports", `${report.reportId}.json`), report, { mode: 0o600 });
     return report;
   });
 }
@@ -365,7 +357,7 @@ export async function acknowledgeReview(reportId: string, stateDir = DEFAULT_STA
       current.pendingRevisions =
         newerPending.length && newerPending[0].revId === end ? newerPending : savedEnd ? [savedEnd] : [];
     }
-    atomicWrite(join(stateDir, "state.json"), state);
+    atomicWriteJson(join(stateDir, "state.json"), state, { mode: 0o600 });
   });
 }
 
