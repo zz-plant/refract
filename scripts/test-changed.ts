@@ -19,6 +19,14 @@ import { tmpdir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const ROOT = resolve(import.meta.dirname, "..");
+
+/** The repo's Vitest binary, so this works even when node_modules/.bin is not on PATH. */
+function vitestCommand(): { command: string; shell: boolean } {
+  const binary = join(ROOT, "node_modules", ".bin", process.platform === "win32" ? "vitest.cmd" : "vitest");
+  return { command: binary, shell: process.platform === "win32" };
+}
+
 /** Tests that depend on a changed file in a way vitest cannot see from imports. */
 export function indirectTests(tests: ReadonlyMap<string, string>, changed: readonly string[]): string[] {
   const packageChanged = changed.some((file) => /^packages\/[^/]+\/src\//.test(file));
@@ -49,9 +57,11 @@ function branchPoint(): string {
 function vitestList(...args: string[]): string[] {
   const dir = mkdtempSync(join(tmpdir(), "refract-test-list-"));
   const path = join(dir, "files.json");
+  const { command, shell } = vitestCommand();
   try {
-    execFileSync("vitest", ["list", "--filesOnly", `--json=${path}`, ...args], {
+    execFileSync(command, ["list", "--filesOnly", `--json=${path}`, ...args], {
       stdio: ["ignore", "ignore", "inherit"],
+      shell,
     });
     const files = JSON.parse(readFileSync(path, "utf8")) as { file: string }[];
     return files.map(({ file }) => relative(process.cwd(), file));
@@ -75,7 +85,8 @@ function main(): void {
   const picked = new Set([...vitestList("--changed", base), ...indirectTests(sources, changed)]);
 
   console.log(`Running ${picked.size} of ${all.length} test files. Run \`bun run ci\` before you open a pull request.`);
-  const { status } = spawnSync("vitest", ["run", ...picked], { stdio: "inherit" });
+  const { command, shell } = vitestCommand();
+  const { status } = spawnSync(command, ["run", ...picked], { stdio: "inherit", shell });
   process.exitCode = status ?? 1;
 }
 

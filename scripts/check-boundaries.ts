@@ -74,8 +74,10 @@ const sourceBoundaryDirs = ["packages", "examples", "scripts"].map((dir) => reso
 const sourceBoundaryFiles = sourceBoundaryDirs.flatMap((dir) =>
   findFiles(dir, [".ts", ".mts", ".js", ".mjs", ".json", ".md", ".sh"]),
 );
+// Match the term anywhere, including inside compound identifiers such as
+// "clinicaltrial-status": a word-boundary regex let those slip through.
 const boundaryPattern = new RegExp(
-  `\\b(${boundaryTerms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`,
+  `(${boundaryTerms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
   "i",
 );
 

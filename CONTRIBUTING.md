@@ -8,7 +8,7 @@
 4. **Read the architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) — 5 minutes, saves hours of wrong turns
 5. **Build a custom analyzer**: [Tutorial](https://zz-plant.github.io/refract/tutorials/custom-analyzer/) steps through the full cycle
 6. **Follow the recipe**: [docs/contributor-recipes.md](./docs/contributor-recipes.md) lists every file to change for a new flag, command, MCP tool, analyzer or event type
-7. **Run `bun run ci` before opening a PR**. It is the same command GitHub runs, so a pass here is a pass there. While you work, `bun run check` does the same but runs only the tests your change can break, and `bun run fix` rewrites what a script can: formatting, the API reference and the captured examples.
+7. **Run `bun run ci` before opening a PR**. It is the same command GitHub runs, so a pass here is a pass there. While you work, `bun run check` runs only the tests your change can break, `bun run test:watch` keeps the suite running as you edit, and `bun run fix` rewrites what a script can: formatting, the JSON Schema files, the API reference and the captured examples. `bun run docs:dev` and `bun run ui:dev` start the app dev servers.
 
 ### What packages need what
 
