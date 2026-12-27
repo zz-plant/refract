@@ -71,7 +71,7 @@ jobs:
         env:
           REFRACT_CLI: ${{ github.workspace }}/packages/cli/dist/src/cli.js
         run: /tmp/wheel-env/bin/python -m pytest -v --cov=src/refract --cov-report=term-missing
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: python-coverage-${{ matrix.python-version }}
           path: clients/python/.coverage
