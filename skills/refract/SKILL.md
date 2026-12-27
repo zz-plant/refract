@@ -13,7 +13,7 @@ license: AGPL-3.0
 
 # Refract
 
-git log for Wikipedia and other MediaWiki wikis.
+git log for public knowledge: revision histories from MediaWiki wikis, dumps, Git and dated copies.
 It reports what changed; downstream applications decide what matters.
 
 ## Choose a command

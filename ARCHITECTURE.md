@@ -1,6 +1,6 @@
 # Architecture: Two-Knowledge-Split Design
 
-Refract is a git log for Wikipedia and other MediaWiki wikis. It derives
+Refract is a git log for public knowledge. It derives
 structured, provenance-tagged observations from
 available revision histories. The observation pipeline uses deterministic rules
 and makes no model calls; downstream applications interpret the observations.

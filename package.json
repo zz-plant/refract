@@ -3,7 +3,7 @@
   "version": "0.14.1",
   "type": "module",
   "private": true,
-  "description": "git log for Wikipedia. See how a page's sentences, citations, and structure changed, revision by revision.",
+  "description": "git log for public knowledge. See how a page's sentences, citations, and structure changed, revision by revision.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zz-plant/refract.git"

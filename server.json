@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.zz-plant/refract",
   "title": "Refract",
-  "description": "git log for Wikipedia: typed events for changed sentences, citations, and structure on any page.",
+  "description": "git log for public knowledge: typed events for changed sentences, citations, and structure on any page.",
   "repository": {
     "url": "https://github.com/zz-plant/refract",
     "source": "github"

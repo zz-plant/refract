@@ -1,2 +1,2 @@
 ### Changed
-- **The docs home page no longer frames Refract as Wikipedia-only.** The title is "A git log for public knowledge", the hero describes MediaWiki wikis, dumps, Wayback, Git and dated copies without singling out Wikipedia, and the site description and manifest follow the same wording.
+- **The docs home page no longer frames Refract as Wikipedia-only.** The title is "A git log for public knowledge", the hero describes MediaWiki wikis, dumps, Wayback, Git and dated copies without singling out Wikipedia, and the site description and manifest follow the same wording. Package descriptions, CLI help, the onboarding capture, the MCP server card and the Docker image label use the same broader framing.

@@ -6,7 +6,7 @@ FROM oven/bun:1.4.5@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f1456
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="Refract CLI" \
-	org.opencontainers.image.description="git log for Wikipedia: deterministic revision-history observations" \
+	org.opencontainers.image.description="git log for public knowledge: deterministic revision-history observations" \
 	org.opencontainers.image.source="https://github.com/zz-plant/refract" \
 	org.opencontainers.image.version="${VERSION}" \
 	org.opencontainers.image.revision="${REVISION}" \
