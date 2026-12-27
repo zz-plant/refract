@@ -10,6 +10,7 @@ const map = JSON.parse(readFileSync(join(ROOT, "repo-map.json"), "utf8")) as {
   clients: Record<string, string>;
   workflows: Record<string, string>;
   commands: Record<string, string>;
+  env: Record<string, string>;
   invariants: string[];
 };
 
@@ -39,5 +40,11 @@ describe("machine-readable repo map", () => {
 
   it("states the repository invariants", () => {
     expect(map.invariants.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("uses upper-case environment variable names", () => {
+    for (const name of Object.keys(map.env)) {
+      expect(name, name).toMatch(/^[A-Z][A-Z0-9_]*$/);
+    }
   });
 });

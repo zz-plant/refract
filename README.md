@@ -179,7 +179,7 @@ bun install
 bun run ci
 ```
 
-`bun run ci` runs every check GitHub runs on a pull request. While you work, `bun run check` does the same but runs only the tests your change can break, and `bun run fix` rewrites formatting, the JSON Schema files, the API reference and the captured examples.
+`bun run ci` runs every check GitHub runs on a pull request. While you work, `bun run check` does the same but runs only the tests your change can break, `bun run test:watch` keeps the suite running as you edit, and `bun run fix` rewrites formatting, the JSON Schema files, the API reference and the captured examples. For the apps, `bun run docs:dev` and `bun run ui:dev` start their dev servers.
 
 The apps are workspaces with their own checks, run from their directories: `bun run lint`, `bun run test` and `bun run build` in `apps/docs` or `apps/ui`. The Python adapter uses Hatch and pytest in `clients/python`. CI runs them in `docs-site.yml`, `viewer.yml` and `python.yml`, separately from the engine gate.
 

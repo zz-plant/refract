@@ -43,6 +43,7 @@
     "format": "biome check --write packages scripts tests vitest.config.ts",
     "typecheck": "bun run build && tsc -p tsconfig.tests.json",
     "test": "vitest run",
+    "test:watch": "vitest",
     "ci": "bun run check:static && bun run audit && bun run test:coverage && bun run check:release -- --pack",
     "check": "bun run check:static && bun scripts/test-changed.ts",
     "fix": "bun run format && bun run build && bun run schema:generate && bun run api:reference && bun scripts/command-docs.ts && bun run capture:examples",
@@ -56,7 +57,7 @@
     "check:examples": "bun scripts/capture-onboarding.ts --check && bun scripts/capture-review.ts --check && bun scripts/capture-wiki-examples.ts --check",
     "check:release": "bun scripts/check-release.ts",
     "test:live": "REFRACT_TEST_LIVE=1 vitest run packages/ingestion",
-    "clean": "rm -rf packages/*/dist",
+    "clean": "bun scripts/clean.ts",
     "postinstall": "bun scripts/link-workspaces.mjs",
     "prepare": "husky",
     "setup": "mise trust && mise install && bun install --frozen-lockfile && bun run build",
@@ -69,8 +70,10 @@
     "lint:md": "markdownlint-cli2 \"docs/**/*.md\" \"apps/docs/src/content/docs/**/*.md\" \"README.md\" \"CONTRIBUTING.md\" \".github/**/*.md\"",
     "check:unused": "knip --dependencies",
     "check:licenses": "bun scripts/check-licenses.ts",
+    "docs:dev": "bun run --cwd apps/docs dev",
     "docs:e2e": "bun run --cwd apps/docs test:e2e",
-    "docs:lighthouse": "bun run --cwd apps/docs test:lighthouse"
+    "docs:lighthouse": "bun run --cwd apps/docs test:lighthouse",
+    "ui:dev": "bun run --cwd apps/ui dev"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

@@ -80,10 +80,12 @@ export function createMcpHttpServer(options: McpHttpOptions): Server {
   const log = options.log ?? ((line: string) => process.stderr.write(`${line}\n`));
   const token = options.token ?? process.env.REFRACT_MCP_TOKEN;
   const authorizationServer = options.authorizationServer ?? process.env.REFRACT_MCP_AUTHORIZATION_SERVER;
+  const resourceUrl = options.resourceUrl ?? process.env.REFRACT_MCP_RESOURCE_URL;
   const corsOrigin = options.corsOrigin ?? process.env.REFRACT_MCP_CORS_ORIGIN;
   const resolved: McpHttpOptions = {
     ...options,
     authorizationServer,
+    resourceUrl,
     corsOrigin,
     ...(options.token ? { token } : {}),
   };
