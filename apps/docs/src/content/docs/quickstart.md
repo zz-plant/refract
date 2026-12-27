@@ -11,7 +11,7 @@ Try Refract in your browser, or follow the CLI walkthrough to compare two revisi
 
 ## Use the CLI
 
-The rest of this page is the command-line walkthrough. It uses CLI version 0.14.1.
+The rest of this page is the command-line walkthrough. This walkthrough uses CLI version 0.14.1.
 
 ### Install
 
