@@ -549,7 +549,7 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
      *   there.
      * @param options.userAgent  Sent as is. Without it, the one set with
      *   setDefaultUserAgent, or DEFAULT_USER_AGENT.
-     * @param options.minDelayMs  Least time between two requests (default 100).
+     * @param options.minDelayMs  Least time between two requests (default 25).
      * @param options.requestsPerMinute  Most requests in any 60 seconds. Unset,
      *   a client of a Wikimedia wiki shares WIKIMEDIA_REQUESTS_PER_MINUTE (180)
      *   with every other such client in the process, because Wikimedia counts a
@@ -582,6 +582,13 @@ class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFetcher, M
     });
     fetchTalkRevisions(pageTitle: string, options?: RevisionOptions, talkPrefix?: string): Promise<Revision[]>;
     fetchRevisions(pageTitle: string, options?: RevisionOptions): Promise<Revision[]>;
+    /**
+     * Yield a page's revisions in API order, one at a time, as `fetchRevisions` reads them. Each
+     * request carries up to the content limit, so callers processing revisions incrementally do
+     * not hold a whole history's wikitext in memory. Bound the run with `endRevId` when the
+     * caller already read metadata, so revisions added after that snapshot are not mixed in.
+     */
+    streamRevisions(pageTitle: string, options?: RevisionOptions): AsyncGenerator<Revision>;
     fetchPageMoves(pageTitle: string): Promise<PageMove[]>;
     fetchProtectionLogs(pageTitle: string): Promise<ProtectionLogEvent[]>;
     /**
@@ -729,8 +736,10 @@ class MinuteBudget {
 
 ### RateLimiter
 
-Spaces calls at least `minDelayMs` apart (default 100): each acquire() waits for the next free
-slot. With a `budget`, a slot must also fit the budget's requests a minute.
+Spaces calls at least `minDelayMs` apart (default 25): each acquire() waits for the next free
+slot. With a `budget`, a slot must also fit the budget's requests a minute. Wikimedia's
+concurrency limit (3) and 180/min budget still bound bursts; the smaller spacing stops small
+runs from paying 100 ms between independent metadata requests.
 
 ```ts
 class RateLimiter {

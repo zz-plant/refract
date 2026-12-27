@@ -13,7 +13,7 @@ https://zz-plant.github.io/refract/viewer/?src=https://example.org/events.ndjson
 
 ## Embed in articles and reports
 
-Add `embed=1` and `panel=<id>` to render any single Refract chart or verifiable diff as a chromeless `<iframe>` widget with a provenance footer (`Verified by Refract` + SHA-256 Merkle prefix when loaded from a verification bundle + `Open full viewer ↗` link):
+Add `embed=1` and `panel=<id>` to render any single Refract chart or verifiable diff as a chromeless `<iframe>` widget with a provenance footer (`Verified by Refract` + SHA-256 Merkle prefix when loaded from a verification bundle, `Evidence bundle` + bundle hash when loaded from an evidence bundle, + `Open full viewer ↗` link):
 
 ```html
 <iframe

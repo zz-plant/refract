@@ -1,7 +1,4 @@
 import type { Command } from "commander";
-import { runCron } from "../commands/cron.js";
-import { runStream } from "../commands/stream.js";
-import { runWatch } from "../commands/watch.js";
 import { observation } from "./observation.js";
 import { extractAuth, withGlobal } from "./options.js";
 
@@ -15,6 +12,7 @@ export function addWatchCommands(program: Command): void {
     .option("-i, --interval <ms>", "how often to check, in ms (default: 60000)", parseInt);
   withGlobal(watchCmd);
   watchCmd.action(async (page, opts) => {
+    const { runWatch } = await import("../commands/watch.js");
     await runWatch(
       page,
       opts.section as string | undefined,
@@ -31,6 +29,7 @@ export function addWatchCommands(program: Command): void {
     .option("--wiki <wiki>", "wiki to stream (e.g., enwiki, dewiki)", "enwiki");
   withGlobal(streamCmd);
   streamCmd.action(async (page, opts) => {
+    const { runStream } = await import("../commands/stream.js");
     await runStream(page as string | undefined, opts.wiki as string | undefined);
   });
 
@@ -44,6 +43,7 @@ export function addWatchCommands(program: Command): void {
     .option("--notify-webhook <url>", "POST the changes to this URL when pages change");
   withGlobal(cronCmd);
   cronCmd.action(async (pagesFile, opts) => {
+    const { runCron } = await import("../commands/cron.js");
     const notifyConfig = {
       slack: !!opts.notifySlack,
       email: !!opts.notifyEmail,

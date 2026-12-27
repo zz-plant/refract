@@ -29,6 +29,22 @@ this checklist next to a release or an incident.
 4. GitHub attestations are attached to the release tarballs, standalone CLI
    binaries and container digests; each release also attaches `SHA256SUMS` for
    the macOS/Linux/Windows binaries. Keep the tag and digest in the incident note.
+5. Every standalone binary is built and smoke-tested on its native runner before
+   upload. Optional code signing uses repository secrets:
+   - macOS: `MACOS_CERTIFICATE` (base64 `.p12`), `MACOS_CERTIFICATE_PASSWORD`,
+     `MACOS_SIGNING_IDENTITY`, `MACOS_NOTARY_APPLE_ID`, `MACOS_NOTARY_TEAM_ID`,
+     `MACOS_NOTARY_PASSWORD`. The workflow imports the certificate into a
+     temporary keychain, signs with hardened runtime, and submits to `notarytool`.
+   - Windows: `WINDOWS_CERTIFICATE` (base64 `.pfx`) and
+     `WINDOWS_CERTIFICATE_PASSWORD`. The workflow signs with `signtool` and a
+     DigiCert timestamp.
+   Without these secrets, binaries are still attested with `SHA256SUMS` and
+   build provenance, but Gatekeeper/SmartScreen may warn on first launch. Rotate
+   the certificates before they expire and re-run the release workflow.
+6. The Python package publishes from `.github/workflows/python-publish.yml` on
+   the same tag using PyPI trusted publishing (`skip-existing: true`). Register
+   this workflow filename and the `pypi` environment as the trusted publisher on
+   PyPI. If a tag only changes JS packages, the upload skips existing files.
 
 ## Container rollback
 

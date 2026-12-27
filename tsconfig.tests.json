@@ -6,6 +6,9 @@
     "strict": true,
     "skipLibCheck": true,
     "types": ["node"],
+    "paths": {
+      "bun": ["./scripts/bun-shell.d.ts"]
+    },
     "noEmit": true
   },
   "include": ["packages/*/src/**/__tests__/**/*.ts", "packages/*/src/**/*.d.ts", "tests", "scripts", "vitest.config.ts"]

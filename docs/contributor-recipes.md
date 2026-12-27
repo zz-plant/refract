@@ -42,11 +42,11 @@ The [custom analyzer tutorial](https://zz-plant.github.io/refract/tutorials/cust
 
 ## An event type
 
-An event type is part of the published format, so read [SCHEMA_VERSIONING.md](../SCHEMA_VERSIONING.md) first. Only the viewer's build notices a missing one, and it isn't part of `bun run ci`.
+An event type is part of the published format, so read [SCHEMA_VERSIONING.md](../SCHEMA_VERSIONING.md) first. The viewer's build, the JSON Schema enum test and `bun run check:schema` all notice a missing one.
 
 In the code:
 
-1. `packages/evidence-graph/src/schemas/evidence.ts`: add it to `EventType`, and raise `EVENT_SCHEMA_VERSION`, unless the version there hasn't been released yet.
+1. `packages/evidence-graph/src/schemas/evidence.ts`: add it to `EVENT_TYPES` (the `EventType` union is derived from it), and raise `EVENT_SCHEMA_VERSION`, unless the version there hasn't been released yet.
 2. The analyzer that emits it, as above.
 3. `packages/cli/src/render.ts`: give it an icon in `eventIcon` and a name in `eventLabel`.
 4. `packages/cli/src/html-renderer.ts`: give it a color.
@@ -60,7 +60,7 @@ In the docs:
 3. `skills/refract/SKILL.md` and `skills/refract/references/types.md`.
 4. The number of event types, which several pages state: `grep -rnE "[0-9]+ (event )?types" apps/docs/src skills`. A test in `apps/docs/tests/claims-e2e.test.ts` counts them too.
 
-Then run `bun run fix`, because the schema version is in every captured example, and run the checks in `apps/docs` as well.
+Then run `bun run fix`, because it regenerates the JSON Schema files and the schema version is in every captured example, and run the checks in `apps/docs` as well. `bun run check:schema` validates every captured event against the generated schema.
 
 ## A request to a wiki
 

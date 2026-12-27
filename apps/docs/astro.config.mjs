@@ -154,6 +154,7 @@ export default defineConfig({
 						page("Common events", "quickstart-events"),
 						page("Complete workflow", "complete-workflow"),
 						page("Install", "install"),
+						page("Compatibility", "compatibility"),
 						page("Concepts", "concepts"),
 					],
 				},

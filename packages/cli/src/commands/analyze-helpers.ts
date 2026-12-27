@@ -5,6 +5,7 @@ import { annotateEvents, correlateTalkRevisions, diffObservations } from "@refra
 import type { AnalyzerConfig, EvidenceEvent, Revision, SourceAttribution } from "@refract-org/evidence-graph";
 import type { AuthConfig, RevisionOptions, VisibilityLogEvent } from "@refract-org/ingestion";
 import { emitRunEvent, MediaWikiApiError, MediaWikiClient } from "@refract-org/ingestion";
+import { accountClassesEnabled } from "../account-classes.js";
 import { withAttribution } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { describeCoverage, formatCoverage } from "../coverage.js";
@@ -98,19 +99,6 @@ export async function fetchRevisionsWithCache(
       revisions = await client.fetchRevisions(pageTitle, options);
       if (useCache && !apiUrl && revisions.length) await saveRevisions(revisions, cacheDir);
     }
-    // The kind of account behind each revision and its age at the edit, from one
-    // list=users request per 50 accounts; never a name. It reaches events only as
-    // actorCohort metadata, so their IDs do not depend on it, and without it the
-    // analysis stands: the events carry what the revisions' own flags said.
-    if (!source && revisions.length > 0) {
-      try {
-        revisions = await client.annotateAccountClasses(revisions);
-      } catch (err) {
-        console.error(
-          `Couldn't look up account types, so the events go without them: ${err instanceof Error ? err.message : String(err)}`,
-        );
-      }
-    }
     progress.land();
   } catch (err) {
     progress.stop();
@@ -122,6 +110,27 @@ export async function fetchRevisionsWithCache(
   const coverage = describeCoverage(sorted, request);
   console.error(formatCoverage(coverage));
   return { client, revisions: sorted, coverage };
+}
+
+/**
+ * The kind of account behind each revision and its age at the edit, from one
+ * list=users request per 50 accounts; never a name. It reaches events only as
+ * actorCohort metadata, so their IDs do not depend on it, and without it the
+ * analysis stands: the events carry what the revisions' own flags said.
+ */
+export async function annotateRevisionAccountClasses(
+  client: Pick<MediaWikiClient, "annotateAccountClasses">,
+  revisions: Revision[],
+): Promise<Revision[]> {
+  if (revisions.length === 0 || !accountClassesEnabled()) return revisions;
+  try {
+    return await client.annotateAccountClasses(revisions);
+  } catch (err) {
+    console.error(
+      `Couldn't look up account types, so the events go without them: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return revisions;
+  }
 }
 
 /**

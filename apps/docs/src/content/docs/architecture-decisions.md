@@ -38,17 +38,20 @@ registry, no version negotiation overhead.
 require schema libraries and are not human-readable), CSV (loses nesting, can't
 represent arrays or nested objects), plain JSON array (must be fully loaded in memory).
 
-Parquet export is available via `--format parquet` for analytical workloads.
+Parquet export is available via `--format parquet` for analytical workloads, and `--format sqlite` writes a single-file events database (Node.js 22.5+ or Bun).
 
-## SQLite for caching (via bun:sqlite)
+## SQLite for caching (via node:sqlite)
 
-**Decision**: SQLite as the local cache backend, accessed through Bun's built-in
-`bun:sqlite` module.
+**Decision**: SQLite as the local cache backend, accessed through Node's built-in
+`node:sqlite` module (which Bun 1.5+ also implements). Originally this used `bun:sqlite`;
+it moved to `node:sqlite` so the published `@refract-org/persistence` package and the
+CLI's `--cache` work from npm on Node.js 22.5+ as well as Bun.
 
 **Why**: SQLite is zero-config, self-contained, and runs in-process. No server to
 manage. No port to open. The cache is a local database (`~/.wikihistory/refract.db`)
-that users can delete, copy, or inspect. Bun's `bun:sqlite` module is compiled into
-the runtime — no native addons, no node-gyp, no install failures.
+that users can delete, copy, or inspect. `node:sqlite` ships with Node — no native
+addons, no node-gyp, no install failures. Node.js 20 lacks it; the CLI reports that
+`--cache` needs Node 22.5+ or Bun and runs without caching.
 
 **Alternative considered**: LevelDB (requires C++ toolchain), PostgreSQL/MySQL
 (requires external server — breaks zero-config), plain JSON files (no transactional
@@ -78,10 +81,10 @@ ESM without polyfills.
 **Decision**: Bun is the required runtime for development, testing, and building.
 Node.js 20+ is supported for running the CLI and importing packages.
 
-**Why**: Bun ships with a fast package manager (`bun install`), a built-in SQLite
-binding (`bun:sqlite`), native TypeScript support (no `ts-node`, no `tsx` needed for
-scripts), and faster test execution than Jest or Mocha. The persistence layer depends
-on `bun:sqlite`, which is only available in Bun.
+**Why**: Bun ships with a fast package manager (`bun install`), native TypeScript
+support (no `ts-node`, no `tsx` needed for scripts), and faster test execution than
+Jest or Mocha. The persistence layer uses `node:sqlite`, available in both Bun 1.5+
+and Node.js 22.5+, so the CLI and cache work from npm under either runtime.
 
 **Alternative considered**: Node.js with `better-sqlite3` (requires native addon
 compilation, `node-gyp`, and OS-specific build tools — breaks zero-config),

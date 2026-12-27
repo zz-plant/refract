@@ -1,6 +1,7 @@
 import { createEventIdentity, type EvidenceEvent } from "@refract-org/evidence-graph";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FAKE_API, type FakeMediaWikiOptions, installFakeMediaWiki } from "../../../../tests/support/fake-mediawiki.js";
+import { setAccountClassesEnabled } from "../account-classes.js";
 import { runAnalyze } from "../commands/analyze.js";
 import { runExport } from "../commands/export.js";
 
@@ -100,6 +101,21 @@ describe("account classes on events", () => {
     const output = lines.join("\n");
     expect(output).toContain('"actorClass":"bot"');
     for (const name of NAMES) expect(output).not.toContain(name);
+  });
+
+  it("can skip the list=users lookup without changing event IDs", async () => {
+    const withClasses = await analyze(OPTIONS);
+    setAccountClassesEnabled(false);
+    let without: EvidenceEvent[];
+    try {
+      without = await analyze(OPTIONS);
+    } finally {
+      setAccountClassesEnabled(true);
+    }
+    const ids = (events: EvidenceEvent[]) => events.map((e) => createEventIdentity(e)).sort();
+    expect(ids(without)).toEqual(ids(withClasses));
+    expect(without.find((e) => e.toRevisionId === 5)?.actorCohort?.actorClass).toBeUndefined();
+    expect(without.some((e) => e.actorCohort?.accountAge)).toBe(false);
   });
 
   it("leave every event's ID as it is without them", async () => {

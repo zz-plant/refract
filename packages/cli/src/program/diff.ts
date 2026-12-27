@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import { type DiffResult, runDiff } from "../commands/diff.js";
+import type { DiffResult } from "../commands/diff.js";
 import { bold, cyan, dim, green, heading, red } from "../render.js";
 
 /** `diff`. */
@@ -44,6 +44,7 @@ export function addDiffCommand(program: Command): void {
     }
 
     try {
+      const { runDiff } = await import("../commands/diff.js");
       const result = await runDiff(topic, wikiUrls, opts.depth as string, {
         detectBorrowing: !!opts.detectBorrowing,
         titles,

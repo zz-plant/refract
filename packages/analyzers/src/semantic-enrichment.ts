@@ -85,10 +85,38 @@ const QUANTITATIVE_PATTERNS: Array<{ name: string; regex: RegExp; extract: (m: R
   },
 ];
 
-const HIGH_ANY = new RegExp(CERTAINTY_PATTERNS.high.map((r) => `(?:${r.source})`).join("|"), "i");
-const MEDIUM_ANY = new RegExp(CERTAINTY_PATTERNS.medium.map((r) => `(?:${r.source})`).join("|"), "i");
-const LOW_ANY = new RegExp(CERTAINTY_PATTERNS.low.map((r) => `(?:${r.source})`).join("|"), "i");
-const HEDGING_ANY = new RegExp(CERTAINTY_PATTERNS.hedging.map((r) => `(?:${r.source})`).join("|"), "i");
+// One regex per category, each alternative in a named group, so a profile is
+// one pass over the text instead of an ANY check plus one pass per pattern.
+function compileCategory(patterns: readonly RegExp[]): RegExp {
+  return new RegExp(patterns.map((pattern, index) => `(?<p${index}>${pattern.source})`).join("|"), "gi");
+}
+
+const HIGH_COMBINED = compileCategory(CERTAINTY_PATTERNS.high);
+const MEDIUM_COMBINED = compileCategory(CERTAINTY_PATTERNS.medium);
+const LOW_COMBINED = compileCategory(CERTAINTY_PATTERNS.low);
+const HEDGING_COMBINED = compileCategory(CERTAINTY_PATTERNS.hedging);
+
+/** Count how many distinct patterns in one compiled category matched the text. */
+function countMatchedPatterns(text: string, combined: RegExp, patternCount: number): number {
+  combined.lastIndex = 0;
+  const seen = new Uint8Array(patternCount);
+  let matched = 0;
+  for (const match of text.matchAll(combined)) {
+    const groups = match.groups;
+    if (!groups) continue;
+    for (let i = 0; i < patternCount; i++) {
+      if (groups[`p${i}`] !== undefined) {
+        if (!seen[i]) {
+          seen[i] = 1;
+          matched++;
+        }
+        break;
+      }
+    }
+    if (matched === patternCount) break;
+  }
+  return matched;
+}
 
 const HAS_DIGIT = /\d/;
 const ENGLISH_TERM_RE = /\b\w{6,}\b/g;
@@ -101,23 +129,12 @@ const ARABIC_STOP =
 /** Counts of high-certainty, medium-certainty, low-certainty and hedging phrases in a text. */
 export function computeCertaintyProfile(text: string): CertaintyProfile {
   if (!text) return { high: 0, medium: 0, low: 0, hedging: 0 };
-  let high = 0;
-  let medium = 0;
-  let low = 0;
-  let hedging = 0;
-  if (HIGH_ANY.test(text)) {
-    for (const p of CERTAINTY_PATTERNS.high) if (p.test(text)) high++;
-  }
-  if (MEDIUM_ANY.test(text)) {
-    for (const p of CERTAINTY_PATTERNS.medium) if (p.test(text)) medium++;
-  }
-  if (LOW_ANY.test(text)) {
-    for (const p of CERTAINTY_PATTERNS.low) if (p.test(text)) low++;
-  }
-  if (HEDGING_ANY.test(text)) {
-    for (const p of CERTAINTY_PATTERNS.hedging) if (p.test(text)) hedging++;
-  }
-  return { high, medium, low, hedging };
+  return {
+    high: countMatchedPatterns(text, HIGH_COMBINED, CERTAINTY_PATTERNS.high.length),
+    medium: countMatchedPatterns(text, MEDIUM_COMBINED, CERTAINTY_PATTERNS.medium.length),
+    low: countMatchedPatterns(text, LOW_COMBINED, CERTAINTY_PATTERNS.low.length),
+    hedging: countMatchedPatterns(text, HEDGING_COMBINED, CERTAINTY_PATTERNS.hedging.length),
+  };
 }
 
 /**

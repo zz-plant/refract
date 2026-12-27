@@ -29,13 +29,20 @@ import {
   createReplayManifest,
   DEFAULT_ANALYZER_CONFIG,
 } from "@refract-org/evidence-graph";
-import type { AuthConfig } from "@refract-org/ingestion";
+import type { AuthConfig, MediaWikiClient } from "@refract-org/ingestion";
 import { attributionFor } from "../attribution.js";
 import type { HistoryCoverage } from "../coverage.js";
 import { contiguousRevisionGroups } from "../coverage.js";
 import { plural } from "../plural.js";
 import { REFRACT_VERSION } from "../version.js";
-import { correlateTalkPages, fetchRevisionsWithCache, fetchVisibilityLog, finalizeEvents } from "./analyze-helpers.js";
+import {
+  annotateRevisionAccountClasses,
+  correlateTalkPages,
+  fetchRevisionsWithCache,
+  fetchVisibilityLog,
+  finalizeEvents,
+} from "./analyze-helpers.js";
+import { runAnalyzeStreaming } from "./analyze-stream.js";
 import { DEFAULT_BATCH_CONCURRENCY } from "./batch.js";
 import type { RevisionSourceSpec } from "./revision-source.js";
 
@@ -188,7 +195,18 @@ export async function runAnalyze(
   cacheDir?: string,
   auth?: AuthConfig,
   config?: AnalyzerConfig,
-  { recordObservation = true, source }: { recordObservation?: boolean; source?: RevisionSourceSpec } = {},
+  {
+    recordObservation = true,
+    source,
+    releaseRevisionContent = false,
+    onEvent,
+  }: {
+    recordObservation?: boolean;
+    source?: RevisionSourceSpec;
+    releaseRevisionContent?: boolean;
+    /** Receive annotated events as they are produced; eligible full-history API runs stream. */
+    onEvent?: (event: EvidenceEvent, attribution?: SourceAttribution) => void;
+  } = {},
 ): Promise<{
   events: EvidenceEvent[];
   revisions: Revision[];
@@ -212,9 +230,23 @@ export async function runAnalyze(
     );
   }
 
+  // Full-history API runs can stream metadata first and wikitext pair by pair,
+  // preserving the buffered event order while holding only one pair at a time.
+  if (
+    onEvent &&
+    !source &&
+    !useCache &&
+    fromRevId === undefined &&
+    toRevId === undefined &&
+    !fromTimestamp &&
+    depth !== "brief"
+  ) {
+    return runAnalyzeStreaming({ pageTitle, depth, apiUrl, auth, config, onEvent });
+  }
+
   const {
     client,
-    revisions: sortedRevs,
+    revisions: fetchedRevs,
     coverage,
   } = await fetchRevisionsWithCache(
     pageTitle,
@@ -229,22 +261,28 @@ export async function runAnalyze(
     config?.briefRevisionLimit,
     source,
   );
+  let sortedRevs = fetchedRevs;
   const attribution = attributionFor(sortedRevs[0]?.pageTitle ?? pageTitle, apiUrl, source);
-  const hidings = buildRevisionHiddenEvents(sortedRevs, source ? [] : await fetchVisibilityLog(client, pageTitle), {
-    loggedSince: fromTimestamp,
-  });
-  if (sortedRevs.length < 2) {
-    return { events: annotateEvents(hidings, sortedRevs), revisions: sortedRevs, coverage, attribution };
-  }
-
-  const events: EvidenceEvent[] = [];
 
   // A dump or an archive holds the page's text and nothing else: its move log,
   // protection log and talk page are not read, so no network is needed. Moves
   // its edit summaries name are still found below.
-  const [pageMoves, protectionLogs, talkRevs] = source
-    ? [[], [], []]
-    : await Promise.all([
+  let visibilityLog: Awaited<ReturnType<typeof fetchVisibilityLog>> = [];
+  let pageMoves: Awaited<ReturnType<MediaWikiClient["fetchPageMoves"]>> = [];
+  let protectionLogs: Awaited<ReturnType<MediaWikiClient["fetchProtectionLogs"]>> = [];
+  let talkRevs: Revision[] = [];
+
+  if (!source) {
+    const accountClasses = annotateRevisionAccountClasses(client, sortedRevs);
+    if (sortedRevs.length < 2) {
+      const [log, annotated] = await Promise.all([fetchVisibilityLog(client, pageTitle), accountClasses]);
+      visibilityLog = log;
+      sortedRevs = annotated;
+    } else {
+      // These requests are independent; start them together so the rate limiter
+      // spaces them instead of paying a round trip for each phase.
+      const [log, moves, protections, talk, annotated] = await Promise.all([
+        fetchVisibilityLog(client, pageTitle),
         client.fetchPageMoves(pageTitle),
         client.fetchProtectionLogs(pageTitle),
         // The talk edits leading up to the last analyzed revision. "newer" with a
@@ -256,7 +294,24 @@ export async function runAnalyze(
             limit: 10,
           })
           .then((revs) => [...revs].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())),
+        accountClasses,
       ]);
+      visibilityLog = log;
+      pageMoves = moves;
+      protectionLogs = protections;
+      talkRevs = talk;
+      sortedRevs = annotated;
+    }
+  }
+
+  const hidings = buildRevisionHiddenEvents(sortedRevs, visibilityLog, { loggedSince: fromTimestamp });
+  if (sortedRevs.length < 2) {
+    const events = annotateEvents(hidings, sortedRevs);
+    if (onEvent) for (const event of events) onEvent(event, attribution);
+    return { events, revisions: sortedRevs, coverage, attribution };
+  }
+
+  const events: EvidenceEvent[] = [];
   // Bound moves to the analyzed span: the move log covers the page's whole
   // lifetime, and a --since window must not open with moves from 2005. The log
   // only lists moves away from this title; moves into it are read from the
@@ -270,9 +325,9 @@ export async function runAnalyze(
 
   // Any other --depth value has always run as detailed.
   const eventDepth: RevisionEventDepth = depth === "brief" || depth === "forensic" ? depth : "detailed";
-  events.push(
-    ...contiguousRevisionGroups(sortedRevs).flatMap((group) =>
-      buildRevisionEvents(group, {
+  for (const group of contiguousRevisionGroups(sortedRevs)) {
+    events.push(
+      ...buildRevisionEvents(group, {
         depth: eventDepth,
         similarityThreshold: config?.section?.similarityThreshold ?? 0.8,
         protectionLogs,
@@ -281,8 +336,13 @@ export async function runAnalyze(
         revertPatterns: config?.revert?.patterns,
         sectionRename: config?.section?.renameDetection,
       }),
-    ),
-  );
+    );
+    // Callers that only print events do not need the wikitext afterwards; drop
+    // each group's text as soon as its events exist to keep peak memory lower.
+    if (releaseRevisionContent) {
+      for (const revision of group) revision.content = "";
+    }
+  }
 
   // Bursts of edits, within each run of revisions whose parents are all
   // present: a gap is not evidence that the edits on either side were close.
@@ -346,6 +406,7 @@ export async function runAnalyze(
   events.push(...correlateTalkPages(sortedRevs, talkRevs, config?.talkCorrelation));
   events.push(...hidings);
   finalizeEvents(pageTitle, events, sortedRevs, fromTimestamp, cacheDir, recordObservation, attribution);
+  if (onEvent) for (const event of events) onEvent(event, attribution);
 
   return { events, revisions: sortedRevs, coverage, attribution };
 }

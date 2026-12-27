@@ -1,8 +1,42 @@
-import type { AnalyzerConfig, EvidenceEvent } from "@refract-org/evidence-graph";
+import { type AnalyzerConfig, type EvidenceEvent, SCHEMA_FILES } from "@refract-org/evidence-graph";
 
 const CLIENT_NAME = "refract-mcp";
 const CLIENT_VERSION = "0.1.0";
-const PROTOCOL_VERSION = "2025-06-18";
+export const SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"] as const;
+export const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
+
+export function negotiateProtocolVersion(requested: unknown): string {
+  return typeof requested === "string" && (SUPPORTED_PROTOCOL_VERSIONS as readonly string[]).includes(requested)
+    ? requested
+    : LATEST_PROTOCOL_VERSION;
+}
+
+const MCP_RESOURCES = Object.keys(SCHEMA_FILES).map((name) => ({
+  uri: `refract://schemas/${name}`,
+  name: `${name}.schema.json`,
+  description: `JSON Schema for the Refract ${name} contract.`,
+  mimeType: "application/schema+json",
+}));
+
+const MCP_PROMPTS = [
+  {
+    name: "review-page",
+    description: "Review what changed on a wiki page, with revision IDs and attribution.",
+    arguments: [
+      { name: "page", description: "Page title", required: true },
+      { name: "api", description: "MediaWiki api.php URL (defaults to English Wikipedia)", required: false },
+    ],
+  },
+  {
+    name: "trace-statement",
+    description: "Trace when a sentence appeared, changed or was removed across revisions.",
+    arguments: [
+      { name: "page", description: "Page title", required: true },
+      { name: "statement", description: "Sentence or passage to trace", required: true },
+      { name: "api", description: "MediaWiki api.php URL (defaults to English Wikipedia)", required: false },
+    ],
+  },
+];
 
 let _clientCapabilities: Record<string, unknown> | null = null;
 const pendingSampling = new Map<string, { resolve: (value: unknown) => void; reject: (err: Error) => void }>();
@@ -548,17 +582,73 @@ async function handleRequest(
         jsonrpc: "2.0",
         id: request.id,
         result: {
-          protocolVersion: PROTOCOL_VERSION,
-          capabilities: { tools: {}, sampling: {} },
+          protocolVersion: negotiateProtocolVersion(request.params?.protocolVersion),
+          capabilities: { tools: {}, resources: {}, prompts: {}, sampling: {} },
           serverInfo: { name: CLIENT_NAME, version: CLIENT_VERSION },
         },
       });
       break;
     }
 
+    case "ping":
+      send({ jsonrpc: "2.0", id: request.id, result: {} });
+      break;
+
     case "tools/list":
       send({ jsonrpc: "2.0", id: request.id, result: { tools: TOOLS } });
       break;
+
+    case "resources/list":
+      send({ jsonrpc: "2.0", id: request.id, result: { resources: MCP_RESOURCES } });
+      break;
+
+    case "resources/read": {
+      const uri = request.params?.uri;
+      const name =
+        typeof uri === "string" && uri.startsWith("refract://schemas/") ? uri.slice("refract://schemas/".length) : "";
+      const text = Object.hasOwn(SCHEMA_FILES, name) ? SCHEMA_FILES[name] : undefined;
+      if (!text) {
+        sendError(request.id, -32002, `Resource not found: ${String(uri)}`);
+        break;
+      }
+      send({
+        jsonrpc: "2.0",
+        id: request.id,
+        result: { contents: [{ uri, mimeType: "application/schema+json", text }] },
+      });
+      break;
+    }
+
+    case "prompts/list":
+      send({ jsonrpc: "2.0", id: request.id, result: { prompts: MCP_PROMPTS } });
+      break;
+
+    case "prompts/get": {
+      const name = request.params?.name;
+      const args = (request.params?.arguments as Record<string, unknown> | undefined) ?? {};
+      const prompt = MCP_PROMPTS.find((candidate) => candidate.name === name);
+      const page = typeof args.page === "string" ? args.page.trim() : "";
+      const statement = typeof args.statement === "string" ? args.statement.trim() : "";
+      if (!prompt) {
+        sendError(request.id, -32602, `Unknown prompt: ${String(name)}`);
+        break;
+      }
+      if (!page || (name === "trace-statement" && !statement)) {
+        sendError(request.id, -32602, `Prompt ${String(name)} is missing required arguments`);
+        break;
+      }
+      const api = typeof args.api === "string" && args.api.trim() ? ` using the api "${args.api.trim()}"` : "";
+      const text =
+        name === "trace-statement"
+          ? `Use the Refract get_statement_history tool with statement "${statement}" on the page "${page}"${api}. Report the status, transitions, latest match kind and caveats it returns.`
+          : `Use the Refract analyze tool on the page "${page}"${api}. Summarize substantive changes with revision IDs, timestamps and the attribution from the tool result.`;
+      send({
+        jsonrpc: "2.0",
+        id: request.id,
+        result: { description: prompt.description, messages: [{ role: "user", content: { type: "text", text } }] },
+      });
+      break;
+    }
 
     case "tools/call": {
       const toolParams = request.params as { name?: string; arguments?: Record<string, unknown> } | undefined;

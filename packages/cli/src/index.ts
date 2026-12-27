@@ -1,10 +1,5 @@
-import {
-  setDefaultClientCredentials,
-  setDefaultMaxlag,
-  setDefaultUserAgent,
-  setWikimediaRequestsPerMinute,
-} from "@refract-org/ingestion";
 import { Command } from "commander";
+import { setAccountClassesEnabled } from "./account-classes.js";
 import { addAnalyzeCommands } from "./program/analyze.js";
 import { addDiffCommand } from "./program/diff.js";
 import { addExportCommands } from "./program/export.js";
@@ -57,7 +52,11 @@ program
     "--receipt <path>",
     "write a run receipt: start, end, how far it got, why it stopped, API calls; a directory gets one file per run (or REFRACT_RECEIPT)",
   )
-  .hook("preAction", (_program, command) => {
+  .option(
+    "--no-account-classes",
+    "skip the list=users lookup that adds account classes and ages to events (or REFRACT_ACCOUNT_CLASSES=off)",
+  )
+  .hook("preAction", async (_program, command) => {
     const opts = command.optsWithGlobals() as {
       userAgent?: string;
       requestsPerMinute?: string;
@@ -65,14 +64,20 @@ program
       progress?: string;
       progressFile?: string;
       receipt?: string;
+      accountClasses?: boolean;
     };
+    // Loaded here rather than at module load so --version and --help do not pay
+    // for the ingestion package and its analyzers.
+    const { setDefaultClientCredentials, setDefaultMaxlag, setDefaultUserAgent, setWikimediaRequestsPerMinute } =
+      await import("@refract-org/ingestion");
     setDefaultUserAgent(cliUserAgent(opts.userAgent ?? process.env.REFRACT_USER_AGENT));
     setDefaultClientCredentials(clientCredentialsFromEnv());
     setWikimediaRequestsPerMinute(
       requestsPerMinuteFrom(opts.requestsPerMinute ?? process.env.REFRACT_REQUESTS_PER_MINUTE),
     );
     setDefaultMaxlag(maxlagFrom(opts.maxlag ?? process.env.REFRACT_MAXLAG));
-    startObservation(command, opts);
+    setAccountClassesEnabled(opts.accountClasses !== false);
+    await startObservation(command, opts);
   })
   .addHelpCommand("help [command]", "show help for a specific command")
   .addHelpText(

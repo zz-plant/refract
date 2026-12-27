@@ -22,6 +22,8 @@ export interface EmbedOptions {
 export interface EmbedProvenanceMeta {
 	merkleRoot?: string;
 	manifestHash?: string;
+	bundleHash?: string;
+	bundleFormat?: "evidence" | "verification";
 	eventId?: string;
 }
 
@@ -211,9 +213,17 @@ export function applyEmbedLayout(
 	left.className = "embed-footer-meta";
 	const badge = doc.createElement("span");
 	badge.className = "embed-verified-badge";
-	const shortHash = (meta?.merkleRoot ?? meta?.manifestHash)?.slice(0, 12);
+	const shortHash = (
+		meta?.merkleRoot ??
+		meta?.manifestHash ??
+		meta?.bundleHash
+	)?.slice(0, 12);
+	const label =
+		meta?.bundleFormat === "evidence"
+			? "Evidence bundle"
+			: "Verified by Refract";
 	badge.textContent = shortHash
-		? `Verified by Refract · SHA-256 ${shortHash}…`
+		? `${label} · SHA-256 ${shortHash}…`
 		: "Deterministic observation by Refract";
 	left.appendChild(badge);
 

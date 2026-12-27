@@ -29,7 +29,11 @@ describe("published package manifests", () => {
       });
       expect(exports?.["./package.json"]).toBe("./package.json");
       expect(manifest.sideEffects).toBe(false);
-      expect(manifest.engines).toEqual({ node: ">=20.0.0" });
+      // Persistence uses node:sqlite, which first shipped in Node 22.5; the CLI
+      // itself and every other package still run on Node 20.
+      expect(manifest.engines).toEqual({
+        node: manifest.name === "@refract-org/persistence" ? ">=22.5.0" : ">=20.0.0",
+      });
       expect(manifest.publishConfig).toEqual({ access: "public" });
       expect(existsSync(join(dir, "dist/src/index.js"))).toBe(true);
       expect(existsSync(join(dir, "dist/src/index.d.ts"))).toBe(true);

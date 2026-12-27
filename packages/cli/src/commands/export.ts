@@ -20,6 +20,7 @@ import {
 import type { AuthConfig } from "@refract-org/ingestion";
 import { withAttribution } from "../attribution.js";
 import { renderHtmlReport } from "../html-renderer.js";
+import { loadPersistence, sqliteRuntimeRequirement, supportsSqlite } from "../sqlite-runtime.js";
 import { REFRACT_VERSION } from "../version.js";
 import { runAnalyze } from "./analyze.js";
 import { DEFAULT_BATCH_CONCURRENCY, forEachPage } from "./batch.js";
@@ -233,6 +234,17 @@ export async function runExport(
     return;
   }
 
+  const streamNdjson = format === "ndjson";
+  let wroteNdjson = false;
+  const writeNdjson = (event: EvidenceEvent, attr?: SourceAttribution): void => {
+    wroteNdjson = true;
+    console.log(
+      JSON.stringify({
+        ...withAttribution(event, attr),
+        eventId: event.eventId ?? createEventIdentity(event),
+      }),
+    );
+  };
   const { events, revisions, attribution } = await runAnalyze(
     pageTitle,
     "detailed",
@@ -245,8 +257,18 @@ export async function runExport(
     undefined,
     auth,
     config,
-    { source },
+    { source, ...(streamNdjson ? { onEvent: writeNdjson } : {}) },
   );
+
+  if (streamNdjson) {
+    // A test double or another implementation may return events without using
+    // the callback; write those too, once each.
+    if (!wroteNdjson) for (const event of events) writeNdjson(event, attribution);
+    // stderr, not stdout: stdout is the export. Printed there, this line became
+    // a malformed first record of every empty NDJSON file redirected to disk.
+    if (!wroteNdjson) console.error("No events to export.");
+    return;
+  }
 
   if (format === "html") {
     process.stdout.write(renderHtmlReport(pageTitle, events, revisions, false, undefined, attribution));
@@ -265,15 +287,30 @@ export async function runExport(
     console.log(JSON.stringify(report, null, 2));
   } else if (format === "csv") {
     console.log(flatten ? toFlatCSV(events, attribution) : toCSV(events, attribution));
-  } else if (format === "ndjson") {
-    for (const event of events) {
-      console.log(
-        JSON.stringify({
-          ...withAttribution(event, attribution),
-          eventId: event.eventId ?? createEventIdentity(event),
-        }),
-      );
+  } else if (format === "sqlite") {
+    if (!supportsSqlite()) {
+      throw new Error(`--format sqlite ${sqliteRuntimeRequirement()}.`);
     }
+    const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "refract-sqlite-"));
+    try {
+      const { Persistence } = await loadPersistence();
+      const db = new Persistence({ dbPath: join(dir, "events.db") });
+      db.insertEvents(
+        pageTitle,
+        events.map((e) => ({
+          ...withAttribution(e, attribution),
+          eventId: e.eventId ?? createEventIdentity(e),
+        })),
+      );
+      db.close();
+      process.stdout.write(readFileSync(join(dir, "events.db")));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    return;
   } else if (format === "parquet") {
     // biome-ignore lint/suspicious/noExplicitAny: CJS interop — parquetjs-lite has no types
     const pkg: any = await import("parquetjs-lite");

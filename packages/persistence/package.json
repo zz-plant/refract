@@ -2,7 +2,7 @@
   "name": "@refract-org/persistence",
   "version": "0.1.2",
   "type": "module",
-  "private": true,
+  "private": false,
   "description": "Local SQLite persistence for Refract observation cache and claim storage",
   "license": "AGPL-3.0",
   "main": "./dist/src/index.js",
@@ -30,7 +30,10 @@
   "devDependencies": {},
   "sideEffects": false,
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "exports": {
     ".": {

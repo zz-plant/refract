@@ -1,4 +1,6 @@
-# Compatibility Matrix
+# Package Compatibility Matrix
+
+This document covers package versions and downstream consumers. For platforms, runtimes, input sources, output formats and tools, see the [platform compatibility page](./apps/docs/src/content/docs/compatibility.md) (published at https://zz-plant.github.io/refract/compatibility/).
 
 When updating `@refract-org/*` packages, downstream consumers — the apps in this repository and the projects outside it — must be checked for compatibility. This document defines the dependency chain and what breaks where.
 
@@ -13,13 +15,16 @@ When updating `@refract-org/*` packages, downstream consumers — the apps in th
     └── @refract-org/cli         (the `refract` command — needs all of the above; eval optional)
             └── clients/python   (Python SDK — wraps the CLI)
 
-@refract-org/persistence         (bun:sqlite cache — private, loaded lazily by the CLI's --cache)
+@refract-org/persistence         (node:sqlite cache — optional dependency, loaded lazily by the CLI's --cache)
 ```
 
 `bun run check:release` checks this order and the ranges along it: every internal
 dependency names the sibling's version in this tree (`^x.y.z`), nothing published
 depends on a private package, and a version already on npm carries the same source
-as this tree. `publish.yml` publishes in the order the script prints.
+as this tree. `publish.yml` publishes in the order the script prints. JSON Schema
+files in `packages/evidence-graph/schemas/` are generated from
+`scripts/json-schema.ts` and validated against the captured examples by
+`bun run check:schema`.
 
 ## Version Matrix
 
@@ -31,7 +36,7 @@ as this tree. `publish.yml` publishes in the order the script prints.
 | `@refract-org/mcp` | 0.1.15 | 0.1.15 | cli |
 | `@refract-org/eval` | 0.3.0 | 0.3.0 | cli (optional) |
 | `@refract-org/cli` | 0.15.0 | 0.15.0 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
-| `@refract-org/persistence` | 0.1.2 | private | cli `--cache` from a source checkout |
+| `@refract-org/persistence` | 0.1.2 | not yet published (publishes before cli) | cli `--cache`; programmatic SQLite storage |
 
 The npm column is what the registry served on that date, after 0.14.1 was
 published. 0.14.1 is 0.14.0 with one fix, in analyzers 0.10.3, for wikitext that

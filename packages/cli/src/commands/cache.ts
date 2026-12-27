@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Revision } from "@refract-org/evidence-graph";
+import { loadPersistence, sqliteRuntimeRequirement, supportsSqlite } from "../sqlite-runtime.js";
 
 const DEFAULT_CACHE_DIR = join(homedir(), ".wikihistory");
 
@@ -33,13 +34,16 @@ async function getPersistence(): Promise<{
     if (!existsSync(dir)) {
       mkdirSync(dir, { recursive: true });
     }
+    if (!supportsSqlite()) {
+      throw new Error(`Caching ${sqliteRuntimeRequirement()}. Run without --cache to skip caching.`);
+    }
     try {
-      const { Persistence } = await import("@refract-org/persistence");
+      const { Persistence } = await loadPersistence();
       _instance = new Persistence({ dbPath: join(dir, "refract.db") }) as unknown as typeof _instance;
-    } catch (_err) {
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
       throw new Error(
-        "Caching needs Bun and a source checkout: @refract-org/persistence uses bun:sqlite and is not on npm.\n" +
-          "Run without --cache to skip caching.",
+        `Caching needs @refract-org/persistence installed (${reason}).\n` + "Run without --cache to skip caching.",
       );
     }
   }

@@ -273,6 +273,8 @@ export interface CitationAnchors {
   citationsPerAnchor: Map<string, number>;
   /** The page's prose, normalized as anchors are, to check whether an anchor is still there. */
   normalizedProse: string;
+  /** Each anchor's normalized text, so callers do not normalize it again. */
+  normalizedByAnchor?: Map<string, string>;
 }
 
 /** Lowercase with whitespace runs as single spaces: the form anchors are compared in. */
@@ -316,7 +318,7 @@ function sentenceBefore(text: string, offset: number): string {
  * the sentence before each surviving marker is the anchor. Markers inside a
  * template or comment are removed with it, so those references have none.
  */
-export function extractCitationAnchors(wikitext: string): CitationAnchors {
+export function extractCitationAnchors(wikitext: string, options?: { strippedProse?: string }): CitationAnchors {
   const text = wikitext.replaceAll(MARK_OPEN, "").replaceAll(MARK_CLOSE, "");
   const spans: Array<{ start: number; end: number; key: string }> = [];
   for (const tag of matchRefTags(text)) {
@@ -328,6 +330,30 @@ export function extractCitationAnchors(wikitext: string): CitationAnchors {
     if (name) spans.push({ start: tag.start, end: tag.end, key: name });
   }
   spans.sort((a, b) => a.start - b.start);
+
+  const normalizedByAnchor = new Map<string, string>();
+  const normalizeCached = (value: string): string => {
+    let normalized = normalizedByAnchor.get(value);
+    if (normalized === undefined) {
+      normalized = normalizeAnchor(value);
+      normalizedByAnchor.set(value, normalized);
+    }
+    return normalized;
+  };
+
+  if (spans.length === 0) {
+    // No references to mark: reuse prose the caller already stripped when it is
+    // safe (control markers cannot survive that path), otherwise strip once.
+    const canReuse =
+      options?.strippedProse !== undefined && !wikitext.includes(MARK_OPEN) && !wikitext.includes(MARK_CLOSE);
+    const prose = canReuse ? (options?.strippedProse as string) : stripWikitextWithSections(text).text;
+    return {
+      byKey: new Map(),
+      citationsPerAnchor: new Map(),
+      normalizedProse: normalizeAnchor(prose),
+      normalizedByAnchor,
+    };
+  }
 
   const keys: string[] = [];
   let marked = "";
@@ -359,13 +385,18 @@ export function extractCitationAnchors(wikitext: string): CitationAnchors {
     const anchors = byKey.get(key) ?? [];
     if (!anchors.includes(anchor)) anchors.push(anchor);
     byKey.set(key, anchors);
-    const normalized = normalizeAnchor(anchor);
+    const normalized = normalizeCached(anchor);
     const holders = keysPerAnchor.get(normalized) ?? new Set<string>();
     holders.add(key);
     keysPerAnchor.set(normalized, holders);
   }
   const citationsPerAnchor = new Map([...keysPerAnchor].map(([anchor, holders]) => [anchor, holders.size]));
-  return { byKey, citationsPerAnchor, normalizedProse: normalizeAnchor(prose) };
+  return {
+    byKey,
+    citationsPerAnchor,
+    normalizedProse: normalizeAnchor(prose),
+    normalizedByAnchor,
+  };
 }
 
 /**

@@ -76,7 +76,9 @@ refract analyze "Bitcoin" --depth detailed --json
 
 This reads the page's latest 20 revisions. Give it a **page title**, not a URL. For another wiki, add `--api` with the address of its `api.php`.
 
-[Choose a history range and output mode](./docs/usage.md) · [Install compatibility](./COMPATIBILITY.md)
+No Node.js? Use a standalone binary for macOS, Linux or Windows (smoke-tested on each platform), Docker, or the install scripts in [`scripts/`](./scripts): `curl -fsSL https://raw.githubusercontent.com/zz-plant/refract/main/scripts/install.sh | sh` on macOS/Linux, or `scripts/install.ps1` on Windows.
+
+[Choose a history range and output mode](./docs/usage.md) · [Platform compatibility](./apps/docs/src/content/docs/compatibility.md) · [Package version matrix](./COMPATIBILITY.md)
 
 ## All commands
 
@@ -90,7 +92,7 @@ This reads the page's latest 20 revisions. Give it a **page title**, not a URL. 
 | [`refract linksearch`](./apps/docs/src/content/docs/cli.md#refract-linksearch) | The pages that link to a domain, as a list for `--pages-file` |
 | [`refract snapshot`](./apps/docs/src/content/docs/cli.md#refract-snapshot) | What the page said at the end of a given date |
 | [`refract drift`](./apps/docs/src/content/docs/cli.md#refract-drift) | How a page's governance signals shifted (bots, protection, revert asymmetry) |
-| [`refract export`](./apps/docs/src/content/docs/cli.md#refract-export) | The analysis as JSON, NDJSON, CSV, HTML or Parquet, optionally as a verification bundle |
+| [`refract export`](./apps/docs/src/content/docs/cli.md#refract-export) | The analysis as JSON, NDJSON, CSV, HTML, Parquet or SQLite, optionally as a verification bundle |
 | [`refract verify`](./apps/docs/src/content/docs/cli.md#refract-verify) | Whether a bundle's events, manifest hash, Merkle root and proofs agree |
 | [`refract delegation`](./apps/docs/src/content/docs/cli.md#refract-delegation) | Discrepancy records (STD-07) for another system to read |
 | [`refract watch`](./apps/docs/src/content/docs/cli.md#refract-watch) | New edits to a page, checked for every minute |
@@ -148,8 +150,8 @@ A citation doesn't prove that the source backs up the sentence, and new wording 
 |-----------|-------------|---------|
 | CLI | You want to look through a page's history, or export it | `refract export "Bitcoin" --from 369361755 --to 369393212 --format ndjson` |
 | Libraries | You already fetch revisions, or have your own versioned text | `buildRevisionEvents(revisions, { depth: "detailed" })` |
-| MCP | You want an AI agent to look up page histories | `refract mcp` |
-| Python | You work in Python and want events as dataclasses, DataFrames, or LangChain documents | `pip install "git+https://github.com/zz-plant/refract.git#subdirectory=clients/python"` |
+| MCP | You want an AI agent to look up page histories | `refract mcp` (stdio) or `refract mcp --http 3000` (Streamable HTTP) |
+| Python | You work in Python and want events as dataclasses, DataFrames, or LangChain documents | `pip install refract-py` (sync `Refract` and async `AsyncRefract`) |
 | Agent skill | You want your coding agent to pick the right command | `cp -R skills/refract ~/.claude/skills/` |
 | Viewer | You want to browse an exported file in a browser | [Hosted viewer](https://zz-plant.github.io/refract/viewer/); source in [`apps/ui`](./apps/ui) |
 
@@ -164,7 +166,7 @@ bun install
 bun run ci
 ```
 
-`bun run ci` runs every check GitHub runs on a pull request. While you work, `bun run check` does the same but runs only the tests your change can break, and `bun run fix` rewrites formatting, the API reference and the captured examples.
+`bun run ci` runs every check GitHub runs on a pull request. While you work, `bun run check` does the same but runs only the tests your change can break, and `bun run fix` rewrites formatting, the JSON Schema files, the API reference and the captured examples.
 
 The apps are workspaces with their own checks, run from their directories: `bun run lint`, `bun run test` and `bun run build` in `apps/docs` or `apps/ui`. The Python adapter uses Hatch and pytest in `clients/python`. CI runs them in `docs-site.yml`, `viewer.yml` and `python.yml`, separately from the engine gate.
 
@@ -175,7 +177,7 @@ The apps are workspaces with their own checks, run from their directories: `bun 
 | `@refract-org/analyzers` | Deterministic revision comparisons and enrichment |
 | `@refract-org/cli` | Commands and the local browser explorer |
 | `@refract-org/mcp` | MCP library; the executable is `refract mcp` from the CLI |
-| `@refract-org/persistence` | Local SQLite persistence; not published |
+| `@refract-org/persistence` | Local SQLite persistence (Node 22.5+ or Bun); optional dependency of the CLI for `--cache` |
 | `@refract-org/eval` | Evaluation harness and independently sourced labels |
 
 [Runnable examples](./examples/README.md) · [Benchmark corpus](./BENCHMARK.md) · [Repository map and related projects](./docs/repositories.md)

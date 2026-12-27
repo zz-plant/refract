@@ -38,6 +38,7 @@
   },
   "optionalDependencies": {
     "@refract-org/eval": "^0.3.0",
+    "@refract-org/persistence": "^0.1.2",
     "parquetjs-lite": "^0.8.7"
   },
   "devDependencies": {},

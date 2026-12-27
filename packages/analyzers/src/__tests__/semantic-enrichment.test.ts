@@ -22,6 +22,28 @@ function makeEvent(overrides?: Partial<EvidenceEvent>): EvidenceEvent {
   };
 }
 
+describe("computeCertaintyProfile", () => {
+  it("counts each distinct pattern once per category in one combined pass", async () => {
+    const { computeCertaintyProfile } = await import("../semantic-enrichment.js");
+    expect(
+      computeCertaintyProfile(
+        "The study demonstrated robust effects; it may possibly show evidence, however limited. Demonstrated again.",
+      ),
+    ).toEqual({ high: 2, medium: 1, low: 3, hedging: 1 });
+  });
+
+  it("still finds patterns inside longer words", async () => {
+    const { computeCertaintyProfile } = await import("../semantic-enrichment.js");
+    // "limited" inside "unlimited", "while" inside "meanwhile".
+    expect(computeCertaintyProfile("An unlimited budget; meanwhile, the plan proceeded.")).toEqual({
+      high: 0,
+      medium: 0,
+      low: 1,
+      hedging: 1,
+    });
+  });
+});
+
 describe("buildSemanticEnrichmentProvenance", () => {
   it("produces identical Merkle roots for identical parameters and snapshots", () => {
     const params = {

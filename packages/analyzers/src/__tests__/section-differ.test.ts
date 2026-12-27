@@ -162,6 +162,28 @@ describe("diffSections rename detection", () => {
   });
 });
 
+describe("extractSections offsets", () => {
+  it("slices unicode content by character offsets and reports UTF-8 byte offsets", () => {
+    const wikitext = "Préface — café\n\n== Histoire ==\nÉté à Paris\n";
+    const sections = sectionDiffer.extractSections(wikitext);
+    const lead = sections.find((s) => s.title === "");
+    const history = sections.find((s) => s.title === "Histoire");
+    expect(lead?.content).toBe("Préface — café");
+    expect(history?.content).toBe("Été à Paris");
+    expect(history?.byteOffset).toBe(new TextEncoder().encode("Préface — café\n\n").length);
+  });
+
+  it("can skip byte offsets while keeping the same titles and content", () => {
+    const wikitext = "Préface — café\n\n== Histoire ==\nÉté à Paris\n";
+    const withOffsets = sectionDiffer.extractSections(wikitext);
+    const withoutOffsets = sectionDiffer.extractSections(wikitext, { byteOffsets: false });
+    expect(withoutOffsets.map((s) => ({ title: s.title, content: s.content }))).toEqual(
+      withOffsets.map((s) => ({ title: s.title, content: s.content })),
+    );
+    expect(withoutOffsets.every((s) => s.byteOffset === 0)).toBe(true);
+  });
+});
+
 describe("sectionDiffer.extractSections on a hostile line", () => {
   it("stays linear on a line of '=' and whitespace", () => {
     // The heading pattern took time cubic or worse in such a line until 2026-09-24.

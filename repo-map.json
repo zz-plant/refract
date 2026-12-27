@@ -32,6 +32,7 @@
 		"docs_site": ".github/workflows/docs-site.yml",
 		"viewer": ".github/workflows/viewer.yml",
 		"python": ".github/workflows/python.yml",
+		"python_publish": ".github/workflows/python-publish.yml",
 		"publish": ".github/workflows/publish.yml",
 		"docker": ".github/workflows/docker-publish.yml",
 		"release": ".github/workflows/release.yml",
@@ -54,6 +55,8 @@
 		"test:coverage": "bun run test:coverage",
 		"audit": "bun run audit",
 		"check:licenses": "bun run check:licenses",
+		"check:schema": "bun run check:schema",
+		"schema:generate": "bun run schema:generate",
 		"check:unused": "bun run check:unused",
 		"docs:e2e": "bun run --cwd apps/docs test:e2e",
 		"docs:lighthouse": "bun run --cwd apps/docs test:lighthouse"
@@ -63,7 +66,12 @@
 		"REFRACT_INFERENCE_ENDPOINT": "optional OpenAI-compatible endpoint",
 		"REFRACT_INFERENCE_MODEL": "optional model name",
 		"REFRACT_OAuth_CLIENT_ID": "optional private-wiki OAuth client id",
-		"REFRACT_OAuth_CLIENT_SECRET": "optional private-wiki OAuth client secret"
+		"REFRACT_OAuth_CLIENT_SECRET": "optional private-wiki OAuth client secret",
+		"REFRACT_BINARY": "optional path to a refract CLI or standalone binary for the Python SDK",
+		"REFRACT_MCP_TOKEN": "optional bearer token required by refract mcp --http",
+		"REFRACT_MCP_AUTHORIZATION_SERVER": "optional OAuth authorization server advertised in protected-resource metadata",
+		"REFRACT_MCP_RESOURCE_URL": "optional external URL of the /mcp endpoint for protected-resource metadata",
+		"REFRACT_MCP_CORS_ORIGIN": "optional browser origin allowed to call refract mcp --http"
 	},
 	"invariants": [
 		"The deterministic pipeline never calls a model.",

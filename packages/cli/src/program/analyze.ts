@@ -1,8 +1,4 @@
 import type { Command } from "commander";
-import { attributionLines, withAttribution } from "../attribution.js";
-import { buildConfig, buildObservationReport, runAnalyze } from "../commands/analyze.js";
-import { runExplore } from "../commands/explore.js";
-import { runInit } from "../commands/init.js";
 import { bold, cyan, dim, formatEvent, gray, heading, red, success } from "../render.js";
 import { parseRevisionId } from "../revision-option.js";
 import { extractAuth, sourceOrExit, withAnalyzerConfig, withGlobal, withRevisionSource } from "./options.js";
@@ -39,6 +35,7 @@ export function addAnalyzeCommands(program: Command): void {
     .description("see a short example offline, using a made-up page")
     .option("-j, --json", "print the sample events as NDJSON")
     .action(async (opts) => {
+      const { runInit } = await import("../commands/init.js");
       await runInit({ json: !!opts.json });
     });
 
@@ -50,7 +47,7 @@ export function addAnalyzeCommands(program: Command): void {
     .option("--from <revId>", "start revision ID", parseRevisionId)
     .option("--to <revId>", "end revision ID", parseRevisionId)
     .option("--since <timestamp>", "read only from this time on (ISO 8601)")
-    .option("-c, --cache", "cache revisions in SQLite (~/.wikihistory/refract.db); needs Bun and a source checkout")
+    .option("-c, --cache", "cache revisions in SQLite (~/.wikihistory/refract.db); needs Node.js 22.5+ or Bun")
     .option("--pages-file <path>", "analyze each page in this file (one title per line)")
     .option("--brief-limit <n>", "max revisions in brief mode (default: 20)", parseInt)
     .option("--batch-concurrency <n>", "max pages to analyze in parallel (default: 3)", parseInt)
@@ -60,9 +57,11 @@ export function addAnalyzeCommands(program: Command): void {
   withAnalyzerConfig(analyzeCmd);
   withRevisionSource(analyzeCmd);
   analyzeCmd.action(async (page, opts) => {
+    const [{ buildConfig, buildObservationReport, runAnalyze }, { attributionLines, withAttribution }] =
+      await Promise.all([import("../commands/analyze.js"), import("../attribution.js")]);
     const pagesFile = opts.pagesFile as string | undefined;
     const auth = extractAuth(opts);
-    const source = sourceOrExit(opts);
+    const source = await sourceOrExit(opts);
 
     const config = buildConfig(opts);
 
@@ -91,6 +90,8 @@ export function addAnalyzeCommands(program: Command): void {
       process.exit(1);
     }
 
+    const isInteractive = process.stdout.isTTY && !opts.json;
+    const streamJson = !!opts.json && !opts.report;
     const analysis = await runAnalyze(
       page,
       opts.depth as string,
@@ -103,7 +104,21 @@ export function addAnalyzeCommands(program: Command): void {
       opts.cacheDir as string | undefined,
       auth,
       config,
-      { source },
+      // The explorer serves revisions, so keep their text only for it.
+      {
+        source,
+        releaseRevisionContent: !isInteractive,
+        ...(streamJson
+          ? {
+              onEvent: (
+                event: import("@refract-org/evidence-graph").EvidenceEvent,
+                attribution?: import("@refract-org/evidence-graph").SourceAttribution,
+              ) => {
+                console.log(JSON.stringify(withAttribution(event, attribution)));
+              },
+            }
+          : {}),
+      },
     );
 
     const { events, revisions, coverage, attribution } = analysis;
@@ -116,6 +131,7 @@ export function addAnalyzeCommands(program: Command): void {
     }
 
     if (opts.json) {
+      if (streamJson) return;
       for (const event of events) {
         console.log(JSON.stringify(withAttribution(event, attribution)));
       }
@@ -123,8 +139,8 @@ export function addAnalyzeCommands(program: Command): void {
     }
 
     // Interactive mode: auto-launch web UI when stdout is a TTY and no --json flag
-    const isInteractive = process.stdout.isTTY && !opts.json;
     if (isInteractive && events.length > 0) {
+      const { runExplore } = await import("../commands/explore.js");
       await runExplore(
         page,
         8899,

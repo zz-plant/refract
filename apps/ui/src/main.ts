@@ -31,7 +31,12 @@ import "./styles/main.css";
 
 let allEvents: EvidenceEvent[] = [];
 const embedOptions = parseEmbedOptions(window.location.search);
-let bundleMeta: { manifestHash?: string; merkleRoot?: string } = {};
+let bundleMeta: {
+	manifestHash?: string;
+	merkleRoot?: string;
+	bundleHash?: string;
+	bundleFormat?: "evidence" | "verification";
+} = {};
 
 const timelineView = new TimelineView({
 	container: document.getElementById("panel-timeline")!,
@@ -153,6 +158,8 @@ async function loadInitialData(): Promise<void> {
 			bundleMeta = {
 				manifestHash: remote.manifestHash,
 				merkleRoot: remote.merkleRoot,
+				bundleHash: remote.bundleHash,
+				bundleFormat: remote.bundleFormat,
 			};
 			if (remote.markers.length > 0) {
 				editVelocityChart.setMarkers(remote.markers);
@@ -212,9 +219,16 @@ function applyFilters(activeTypes: Set<EventType>): void {
 	updateAll(filtered);
 }
 
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 searchInput?.addEventListener("input", () => {
 	searchQuery = searchInput.value;
-	applyFilters(filter.getActiveTypes());
+	if (searchTimer !== undefined) clearTimeout(searchTimer);
+	// Filtering rebuilds the timeline and every panel; wait for a short pause in
+	// typing instead of doing that for each keystroke.
+	searchTimer = setTimeout(() => {
+		searchTimer = undefined;
+		applyFilters(filter.getActiveTypes());
+	}, 150);
 });
 
 searchInput?.addEventListener("keydown", (event) => {

@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("bun:sqlite", () => {
+vi.mock("node:sqlite", () => {
   const store = { revisions: [] as Record<string, unknown>[], claims: [] as Record<string, unknown>[] };
 
   class MockDB {
+    exec(_sql: string) {}
+
     run(sql: string, ...params: unknown[]) {
       if (sql.includes("INSERT OR REPLACE INTO revisions")) {
         const idx = store.revisions.findIndex((r) => r.rev_id === params[0]);
@@ -39,43 +41,42 @@ vi.mock("bun:sqlite", () => {
         else store.claims.push(row);
       }
     }
-    query(_sql: string) {
-      return {
-        all: (...params: unknown[]) => {
-          if (_sql.includes("FROM revisions")) {
-            const rows = _sql.includes("WHERE page_title = ?")
-              ? store.revisions.filter((r) => r.page_title === params[0])
-              : [...store.revisions];
-            if (_sql.includes("ORDER BY timestamp")) {
-              const dir = _sql.includes("DESC") ? -1 : 1;
-              rows.sort((a, b) => dir * String(a.timestamp).localeCompare(String(b.timestamp)));
-            }
-            const limit = params.length > 1 ? (params[params.length - 1] as number) : rows.length;
-            return rows.slice(0, limit);
-          }
-          if (_sql.includes("FROM claims")) {
-            return store.claims.filter((c) => c.page_title === params[0]);
-          }
-          return [];
-        },
-        get: (...params: unknown[]) => {
-          const idx = _sql.includes("FROM revisions") ? store.revisions.findIndex((r) => r.rev_id === params[0]) : -1;
-          return idx >= 0 ? store.revisions[idx] : null;
-        },
-      };
+    all(_sql: string, ...params: unknown[]) {
+      if (_sql.includes("FROM revisions")) {
+        const rows = _sql.includes("WHERE page_title = ?")
+          ? store.revisions.filter((r) => r.page_title === params[0])
+          : [...store.revisions];
+        if (_sql.includes("ORDER BY timestamp")) {
+          const dir = _sql.includes("DESC") ? -1 : 1;
+          rows.sort((a, b) => dir * String(a.timestamp).localeCompare(String(b.timestamp)));
+        }
+        const limit = params.length > 1 ? (params[params.length - 1] as number) : rows.length;
+        return rows.slice(0, limit);
+      }
+      if (_sql.includes("FROM claims")) {
+        return store.claims.filter((c) => c.page_title === params[0]);
+      }
+      return [];
     }
+
+    get(_sql: string, ...params: unknown[]) {
+      const idx = _sql.includes("FROM revisions") ? store.revisions.findIndex((r) => r.rev_id === params[0]) : -1;
+      return idx >= 0 ? store.revisions[idx] : undefined;
+    }
+
     prepare(sql: string) {
-      return { run: (...params: unknown[]) => this.run(sql, ...params) };
-    }
-    transaction(fn: () => void) {
-      return fn;
+      return {
+        run: (...params: unknown[]) => this.run(sql, ...params),
+        all: (...params: unknown[]) => this.all(sql, ...params),
+        get: (...params: unknown[]) => this.get(sql, ...params),
+      };
     }
     close() {
       store.revisions = [];
       store.claims = [];
     }
   }
-  return { Database: MockDB };
+  return { DatabaseSync: MockDB };
 });
 
 import { existsSync, unlinkSync } from "node:fs";

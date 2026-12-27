@@ -35,7 +35,7 @@ for (const event of events) event.eventId = createEventIdentity(event);
 
 ## Storage
 
-`@refract-org/persistence` is not on npm: import it from a source checkout, under Bun. It stores revisions and claim records, which is what the CLI's `--cache` uses. It has no event table: write events to NDJSON, or to your own table (see [Downstream](downstream.md#production-ingestion)).
+`@refract-org/persistence` is published and uses Node's built-in `node:sqlite`, so it runs on Node.js 22.5+ and Bun 1.5+ without a native module. It stores revisions, claims, checkpoints and events (with FTS5 text search), and is what the CLI's `--cache` uses as an optional dependency. For a one-file store, call `insertEvents(pageTitle, events)`; for analytics, NDJSON in DuckDB is still simpler (see [Downstream](downstream.md#production-ingestion)).
 
 ```typescript
 import { Persistence } from "@refract-org/persistence";
@@ -43,6 +43,8 @@ import { Persistence } from "@refract-org/persistence";
 const db = new Persistence({ dbPath: "refract.db" });
 db.insertRevisions(revisions);
 const saved = db.getRevisions("Earth"); // newest first, up to 100 unless you pass `limit`
+db.insertEvents("Earth", events);
+const removals = db.queryEvents({ pageTitle: "Earth", eventType: "citation_removed" });
 db.close();
 ```
 
@@ -62,7 +64,7 @@ import { createClaimIdentity, createEventIdentity } from "@refract-org/evidence-
 Key exports:
 - Interfaces: `EvidenceEvent`, `Revision`, `DeterministicFact`, `ModelInterpretation`, `ClaimLedger`, `ClaimLedgerEntry`, `ObservationReport`
 - Types: `EventType`, `EvidenceLayer`, `PolicyDimension`, `Depth`, `AnalyzerConfig`
-- Utilities: `createClaimIdentity`, `createEventIdentity`
+- Utilities: `createClaimIdentity`, `createEventIdentity`, `EVENT_TYPES` (runtime list), `SCHEMA_FILES` (published JSON Schema text)
 - Merkle tree: `createReplayManifest`, `buildMerkleTree`, `getMerkleProof`, `verifyMerkleProof`
 - `AnalyzerConfig`: the shape of the thresholds and windows analyzers take — similarity threshold for sentence matching, time windows for clusters and talk correlation, revert patterns, spike factors. Each analyzer function takes its own part of it as an options argument (see [`@refract-org/analyzers`](#refract-organalyzers)).
 - `DEFAULT_ANALYZER_CONFIG`: frozen default values for all configurable parameters
@@ -328,8 +330,7 @@ The `refract` / `wikihistory` CLI tool (20 commands: analyze, claim, classify, c
 
 ### `@refract-org/persistence`
 
-SQLite storage adapter for revisions and claim records (uses `bun:sqlite`). Not published to npm: import it from a
-source checkout, under Bun.
+SQLite storage adapter for revisions, claims, events and checkpoints. Published to npm; uses Node's built-in `node:sqlite`, so it runs on Node.js 22.5+ and Bun 1.5+ with no native dependency. The CLI installs it as an optional dependency and loads it only for `--cache`.
 
 ```typescript
 import { Persistence } from "@refract-org/persistence";
@@ -338,12 +339,13 @@ const db = new Persistence({ dbPath: "refract.db" });
 db.insertRevisions(revisions);
 const cached = db.getRevisions("Earth", { limit: 50, direction: "older" }); // newest first
 const known = db.hasRevision(cached[0].revId);
+db.insertEvents("Earth", events);
 db.close();
 ```
 
-Methods: `insertRevision`, `insertRevisions`, `getRevisions`, `hasRevision`, `getLatestTimestamp`, `insertClaim`, `getClaims`, `close`. All are synchronous.
+Methods: `insertRevision`, `insertRevisions`, `getRevisions`, `deleteRevisions`, `hasRevision`, `getLatestTimestamp`, `insertClaim`, `getClaims`, `saveCheckpoint`, `getCheckpoint`, `deleteCheckpoint`, `insertEvents`, `queryEvents`, `countEvents`, `aggregateEvents`, `close`. All are synchronous.
 
-Key exports: `Persistence` (class), `PersistenceAdapter` (interface), `PersistenceConfig`
+Key exports: `Persistence` (class), `PersistenceAdapter` (interface), `PersistenceConfig`, `EventQuery`, `StoredEvent`
 
 ### Observable Framework data loader
 
@@ -371,13 +373,14 @@ export class RefractLoader {
       const raw = readFileSync(this.path, "utf-8");
       return JSON.parse(raw) as Record<string, unknown>;
     }
-    const { Database } = await import("bun:sqlite");
-    const db = new Database(this.path, { readonly: true });
+    const { DatabaseSync } = await import("node:sqlite");
+    const db = new DatabaseSync(this.path, { readOnly: true });
     // The tables @refract-org/persistence creates.
-    const revisions = db.query("SELECT * FROM revisions").all();
-    const claims = db.query("SELECT * FROM claims").all();
+    const revisions = db.prepare("SELECT * FROM revisions").all();
+    const claims = db.prepare("SELECT * FROM claims").all();
+    const events = db.prepare("SELECT * FROM events").all();
     db.close();
-    return { revisions, claims };
+    return { revisions, claims, events };
   }
 }
 

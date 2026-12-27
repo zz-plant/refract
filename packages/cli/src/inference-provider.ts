@@ -1,18 +1,13 @@
 import { classifyHeuristic, revertDetector, wordOverlapRatio } from "@refract-org/analyzers";
 import type { InferenceBoundary, InferenceResult } from "@refract-org/evidence-graph";
 import { buildInferencePrompt, parseInferenceResponse } from "@refract-org/evidence-graph";
+import { INFERENCE_BOUNDARIES } from "./inference-boundaries.js";
+
+export { INFERENCE_BOUNDARIES };
 
 export interface InferenceProvider {
   infer(boundary: InferenceBoundary, input: Record<string, unknown>): Promise<InferenceResult>;
 }
-
-export const INFERENCE_BOUNDARIES = [
-  "revert",
-  "sentence_similarity",
-  "heuristic",
-  "template_signal",
-  "activity_spike",
-] as const satisfies readonly InferenceBoundary[];
 
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";

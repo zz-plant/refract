@@ -2,6 +2,7 @@
 Python SDK for Refract — wraps the Refract CLI via subprocess.
 """
 
+import asyncio
 import json
 import os
 import shutil
@@ -10,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 __all__ = [
+    "AsyncRefract",
     "DeterministicFact",
     "EvidenceEvent",
     "FactProvenance",
@@ -181,15 +183,59 @@ class RefractError(Exception):
     """Raised when the Refract CLI returns a non-zero exit code."""
 
 
+_CLI_MISSING_MESSAGE = (
+    "The Refract CLI is required but not found.\n"
+    "Install it: npm install -g @refract-org/cli, or download a standalone binary from "
+    "https://github.com/zz-plant/refract/releases\n"
+    "Or point REFRACT_BINARY at an installed refract executable.\n"
+    "Or ensure Node.js is installed: https://nodejs.org\n"
+    "Docs: https://zz-plant.github.io/refract/install/"
+)
+
+
+def _analyze_args(page: str, depth: str, kwargs: dict[str, str]) -> list[str]:
+    args = ["analyze", page, "--depth", depth, "--json"]
+    for key, value in kwargs.items():
+        args.extend([f"--{key.replace('_', '-')}", value])
+    return args
+
+
+def _export_args(page: str, format: str, flatten: bool, kwargs: dict[str, str]) -> list[str]:
+    args = ["export", page, "--format", format]
+    if flatten:
+        args.append("--flatten")
+    for key, value in kwargs.items():
+        args.extend([f"--{key.replace('_', '-')}", value])
+    return args
+
+
+def _parse_ndjson(stdout: str) -> list[EvidenceEvent]:
+    return [_parse_event(json.loads(line)) for line in stdout.strip().split("\n") if line]
+
+
+def _as_frame(events: list[EvidenceEvent], as_frame: bool, as_polars: bool) -> Any:
+    if as_polars:
+        import polars as pl  # type: ignore
+
+        return pl.DataFrame([_flatten_event(e) for e in events])
+    if as_frame:
+        import pandas as pd  # type: ignore
+
+        return pd.DataFrame([_flatten_event(e) for e in events])
+    return events
+
+
 class Refract:
     """Python SDK for Refract.
 
-    Wraps the `refract` CLI via subprocess. Requires the Refract CLI to be
-    installed (``npm install -g @refract-org/cli``).
+    Wraps the `refract` CLI via subprocess. Install the CLI with
+    ``npm install -g @refract-org/cli``, download a standalone binary, or set
+    ``REFRACT_BINARY``.
 
     Args:
-        binary: Path to the ``refract`` binary. If None, searches PATH for
-            ``refract`` then falls back to ``npx @refract-org/cli``.
+        binary: Path to the ``refract`` binary. If None, uses ``REFRACT_BINARY``
+            when set, then searches PATH for ``refract``, then falls back to
+            ``npx @refract-org/cli``.
     """
 
     def __init__(self, binary: str | None = None):
@@ -199,33 +245,33 @@ class Refract:
     def _find_binary(preferred: str | None) -> str:
         if preferred and (shutil.which(preferred) or os.path.exists(preferred)):
             return preferred
+        env_binary = os.environ.get("REFRACT_BINARY")
+        if env_binary:
+            if shutil.which(env_binary) or os.path.exists(env_binary):
+                return env_binary
+            raise RefractError(f"REFRACT_BINARY={env_binary!r} was not found or is not executable.")
         if shutil.which("refract"):
             return "refract"
         if shutil.which("npx"):
             return "npx"
         if shutil.which("node"):
             return "npx"
-        raise RefractError(
-            "The Refract CLI is required but not found.\n"
-            "Install it: npm install -g @refract-org/cli\n"
-            "Or ensure Node.js is installed: https://nodejs.org"
-        )
+        raise RefractError(_CLI_MISSING_MESSAGE)
+
+    @staticmethod
+    def _command(binary: str, args: list[str]) -> list[str]:
+        if binary == "npx":
+            return ["npx", "@refract-org/cli", *args]
+        if binary.endswith(".js"):
+            return ["node", binary, *args]
+        return [binary, *args]
 
     def _run(self, args: list[str]) -> str:
-        cmd = [self._binary, *args]
-        if self._binary == "npx":
-            cmd = ["npx", "@refract-org/cli", *args]
-        elif self._binary.endswith(".js"):
-            cmd = ["node", self._binary, *args]
+        cmd = self._command(self._binary, args)
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
         except FileNotFoundError as err:
-            raise RefractError(
-                "The Refract CLI is required but not found.\n"
-                "Install it: npm install -g @refract-org/cli\n"
-                "Or ensure Node.js is installed: https://nodejs.org\n"
-                "Docs: https://zz-plant.github.io/refract/install/"
-            ) from err
+            raise RefractError(_CLI_MISSING_MESSAGE) from err
         if result.returncode != 0:
             raise RefractError(f"refract CLI exited with code {result.returncode}: {result.stderr.strip()}")
         return result.stdout
@@ -250,24 +296,8 @@ class Refract:
         Returns:
             List of EvidenceEvent objects, or a DataFrame if as_frame/as_polars=True.
         """
-        args = ["analyze", page, "--depth", depth, "--json"]
-        for k, v in kwargs.items():
-            args.extend([f"--{k.replace('_', '-')}", v])
-        stdout = self._run(args)
-        # Parse NDJSON output
-        events = []
-        for line in stdout.strip().split("\n"):
-            if line:
-                events.append(_parse_event(json.loads(line)))
-        if as_polars:
-            import polars as pl  # type: ignore
-
-            return pl.DataFrame([_flatten_event(e) for e in events])
-        if as_frame:
-            import pandas as pd  # type: ignore
-
-            return pd.DataFrame([_flatten_event(e) for e in events])
-        return events
+        events = _parse_ndjson(self._run(_analyze_args(page, depth, kwargs)))
+        return _as_frame(events, as_frame, as_polars)
 
     def export(
         self,
@@ -291,24 +321,67 @@ class Refract:
         Returns:
             List of EvidenceEvent objects, or a DataFrame if as_frame/as_polars=True.
         """
-        args = ["export", page, "--format", format]
-        if flatten:
-            args.append("--flatten")
-        for k, v in kwargs.items():
-            args.extend([f"--{k.replace('_', '-')}", v])
-        stdout = self._run(args)
+        stdout = self._run(_export_args(page, format, flatten, kwargs))
         if format == "ndjson":
-            events = []
-            for line in stdout.strip().split("\n"):
-                if line:
-                    events.append(_parse_event(json.loads(line)))
-            if as_polars:
-                import polars as pl  # type: ignore
+            return _as_frame(_parse_ndjson(stdout), as_frame, as_polars)
+        return stdout
 
-                return pl.DataFrame([_flatten_event(e) for e in events])
-            if as_frame:
-                import pandas as pd
 
-                return pd.DataFrame([_flatten_event(e) for e in events])
-            return events
+class AsyncRefract:
+    """Async Python SDK for Refract.
+
+    Same CLI wrapper and arguments as :class:`Refract`, but runs the CLI with
+    ``asyncio.create_subprocess_exec`` so several analyses can run together.
+    """
+
+    def __init__(self, binary: str | None = None):
+        self._binary = Refract._find_binary(binary)
+
+    async def _run(self, args: list[str]) -> str:
+        cmd = Refract._command(self._binary, args)
+        try:
+            process = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+        except FileNotFoundError as err:
+            raise RefractError(_CLI_MISSING_MESSAGE) from err
+        try:
+            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=120)
+        except asyncio.TimeoutError:
+            process.kill()
+            await process.wait()
+            raise
+        if process.returncode != 0:
+            raise RefractError(
+                f"refract CLI exited with code {process.returncode}: {stderr.decode(errors='replace').strip()}"
+            )
+        return stdout.decode()
+
+    async def analyze(
+        self,
+        page: str,
+        depth: str = "brief",
+        as_frame: bool = False,
+        as_polars: bool = False,
+        **kwargs: str,
+    ) -> list[EvidenceEvent] | Any:
+        """Async version of :meth:`Refract.analyze`."""
+        events = _parse_ndjson(await self._run(_analyze_args(page, depth, kwargs)))
+        return _as_frame(events, as_frame, as_polars)
+
+    async def export(
+        self,
+        page: str,
+        format: str = "ndjson",
+        flatten: bool = False,
+        as_frame: bool = False,
+        as_polars: bool = False,
+        **kwargs: str,
+    ) -> list[EvidenceEvent] | Any:
+        """Async version of :meth:`Refract.export`."""
+        stdout = await self._run(_export_args(page, format, flatten, kwargs))
+        if format == "ndjson":
+            return _as_frame(_parse_ndjson(stdout), as_frame, as_polars)
         return stdout

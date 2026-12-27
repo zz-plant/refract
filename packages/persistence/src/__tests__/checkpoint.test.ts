@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-describe("Persistence checkpoints (bun:sqlite)", () => {
+describe("Persistence checkpoints (node:sqlite)", () => {
   it("saves, reads, updates, and deletes analysis checkpoints in SQLite", () => {
     const dir = mkdtempSync(join(tmpdir(), "refract-cp-"));
     try {

@@ -5,10 +5,16 @@ Connect an AI agent to Refract with `refract mcp`, and it can look up how a page
 ## Usage
 
 ```bash
+# stdio (local clients)
 refract mcp
+
+# Streamable HTTP (remote or containerized clients)
+refract mcp --http 3000
 ```
 
-This starts a server on stdin/stdout that runs until you stop it. It takes JSON-RPC 2.0 requests and returns structured responses.
+With no flags this starts a server on stdin/stdout that runs until you stop it. With `--http <port>` it serves Streamable HTTP at `http://127.0.0.1:<port>/mcp` (bind another address with `--host 0.0.0.0`). Both transports take JSON-RPC 2.0 requests and return structured responses; HTTP is stateless and holds no session.
+
+For HTTP, set `REFRACT_MCP_TOKEN` to require `Authorization: Bearer <token>` on every `/mcp` request. The server also serves `/.well-known/oauth-protected-resource` for clients that discover authorization servers; set `REFRACT_MCP_AUTHORIZATION_SERVER` to advertise your OAuth authorization server and put an authenticating gateway in front when you need full OAuth. `REFRACT_MCP_CORS_ORIGIN` enables CORS for a specific browser origin.
 
 ## Connecting an AI agent
 
@@ -48,9 +54,12 @@ With a source checkout instead of npm, point the command at the build:
 
 ## Permissions and data boundaries
 
-The MCP server is a local stdio process: it opens no port, has no login, and
-runs with the permissions of the user who started it. It does not edit wiki
-pages.
+With stdio, the MCP server is a local stdio process: it opens no port and has no login.
+With `--http`, it binds `127.0.0.1` by default and listens on the port you pass; set
+`REFRACT_MCP_TOKEN` before binding a non-loopback host. Either way it runs with the
+permissions of the user who started it and does not edit wiki pages. MCP sampling is
+offered on stdio only; over HTTP, `classify` needs an inference provider
+(`REFRACT_INFERENCE_API_KEY`).
 
 | Tool | Reads | Writes | Network or model |
 |---|---|---|---|
@@ -223,16 +232,40 @@ the CLI acknowledgment, and a separate one for each independent review.
 
 ## Protocol details
 
-- **Transport:** stdio (stdin for requests, stdout for responses)
-- **Format:** JSON-RPC 2.0
-- **Initialization:** Send `tools/list` to discover tools, `tools/call` to invoke
-- **Progress:** a `tools/call` whose `params._meta` holds a `progressToken` gets a `notifications/progress` for each step while it runs (a batch of revisions fetched, a retry and its wait, a long wait for a request slot, a page started or done), with the step in `message` and a `progress` count that rises by one each time. A call without a token gets none.
+- **Transports:** stdio (stdin for requests, stdout for responses) and Streamable HTTP (`POST /mcp`).
+- **Protocol versions:** the server negotiates `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05`, echoing the client's version when supported and otherwise offering `2025-11-25`.
+- **Format:** JSON-RPC 2.0. Notifications (no `id`) get no response; over HTTP they return `202` with an empty body. Batch arrays are rejected over HTTP.
+- **HTTP responses:** JSON by default; if the client sends `Accept: text/event-stream` without `application/json`, the response is one SSE `message` event. `GET /mcp` returns `405` (no server-initiated stream), `DELETE /mcp` returns `204`, and an unsupported `MCP-Protocol-Version` header returns `400`.
+- **Initialization:** Send `tools/list` to discover tools, `tools/call` to invoke, `resources/list`/`resources/read` for schema files, and `prompts/list`/`prompts/get` for ready-made prompts. `ping` returns `{}`.
+- **Progress:** on stdio, a `tools/call` whose `params._meta` holds a `progressToken` gets a `notifications/progress` for each step while it runs (a batch of revisions fetched, a retry and its wait, a long wait for a request slot, a page started or done), with the step in `message` and a `progress` count that rises by one each time. A call without a token gets none. HTTP calls do not emit progress notifications.
+
+### Resources
+
+The server publishes the generated JSON Schema files as MCP resources under `refract://schemas/`:
+
+| Resource | Contract |
+|---|---|
+| `refract://schemas/evidence-event` | `EvidenceEvent` (NDJSON event envelope) |
+| `refract://schemas/evidence-bundle` | `refract-evidence-bundle/v1` |
+| `refract://schemas/verification-bundle` | `refract-verification-bundle/v1` |
+| `refract://schemas/replay-manifest` | `refract-replay-manifest/v1` |
+| `refract://schemas/run-receipt` | `refract-run-receipt/v1` |
+| `refract://schemas/review-report` | `refract-review/v1` |
+
+### Prompts
+
+| Prompt | Arguments | What it asks the agent to do |
+|---|---|---|
+| `review-page` | `page`, optional `api` | Use `analyze` on the page, summarize changes with revision IDs and attribution, and leave acknowledgment to a person |
+| `trace-statement` | `page`, `statement`, optional `api` | Use `get_statement_history`, report status, transitions, latest match and caveats without overstating coverage |
 
 ## Authentication
 
 MCP tools don't take wiki credentials, so they only work on wikis anyone can read
 without signing in. For a private wiki, use the CLI with [`--api-key` or `--api-user`](./usage.md#other-mediawiki-instances).
 The `apiKey` parameter on `classify` is for the inference provider.
+
+HTTP transport authentication is separate: set `REFRACT_MCP_TOKEN` for a shared bearer token, or place the server behind an OAuth gateway and advertise it with `REFRACT_MCP_AUTHORIZATION_SERVER`. The server exposes `/.well-known/oauth-protected-resource` and returns `401` with `WWW-Authenticate: Bearer resource_metadata=...` when a token is required and missing or wrong.
 
 ## Passage matching and latest state
 

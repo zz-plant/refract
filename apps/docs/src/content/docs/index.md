@@ -74,7 +74,7 @@ npx @refract-org/cli@0.15.0 claim "Pluto" --text "ninth and smallest" --from 715
   </div>
   <div class="feature-card">
     <h3>Five export formats</h3>
-    <p>JSON, NDJSON, CSV, HTML or Parquet, ready for a notebook, a SQL query, or the browser viewer. <a href="cli.md#refract-export">Export options</a>.</p>
+    <p>JSON, NDJSON, CSV, HTML, Parquet or SQLite, ready for a notebook, a SQL query, or the browser viewer. <a href="cli.md#refract-export">Export options</a>.</p>
   </div>
   <div class="feature-card">
     <h3>Built for agents</h3>
@@ -128,7 +128,7 @@ npx @refract-org/cli@0.15.0 claim "Pluto" --text "ninth and smallest" --from 715
 
 <div class="agent-callout not-content">
   <p class="agent-command"><span class="agent-prompt" aria-hidden="true">$</span> refract mcp</p>
-  <p><code>refract mcp</code> starts a stdio MCP server with eight tools: <code>analyze</code>, <code>claim</code>, <code>export</code>, <code>snapshot</code>, <code>review</code>, <code>cron</code>, <code>classify</code> and <code>get_statement_history</code>. It works with Claude Code, Cursor, VS Code, Copilot, Claude Desktop and any MCP client, with no API key. Agents can also read this site as text and copy any code block as a prompt.</p>
+  <p><code>refract mcp</code> starts a stdio MCP server (or <code>refract mcp --http 3000</code> a Streamable HTTP server) with eight tools: <code>analyze</code>, <code>claim</code>, <code>export</code>, <code>snapshot</code>, <code>review</code>, <code>cron</code>, <code>classify</code> and <code>get_statement_history</code>, plus JSON Schema resources and two prompts. It works with Claude Code, Cursor, VS Code, Copilot, Claude Desktop and any MCP client, with no API key. Agents can also read this site as text and copy any code block as a prompt.</p>
   <div class="agent-links">
     <a href="agents/">Agents guide</a>
     <a href="llms.txt">llms.txt</a>

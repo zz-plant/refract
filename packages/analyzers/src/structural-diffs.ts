@@ -23,9 +23,9 @@ export interface ParsedContent {
 }
 
 /** Extract the sections, citations, wikilinks, categories and templates the diffs compare. */
-export function parseContent(wikitext: string): ParsedContent {
+export function parseContent(wikitext: string, options?: { byteOffsets?: boolean }): ParsedContent {
   return {
-    sections: sectionDiffer.extractSections(wikitext),
+    sections: sectionDiffer.extractSections(wikitext, options),
     citations: citationTracker.extractCitations(wikitext),
     wikilinks: extractWikilinks(wikitext),
     categories: extractCategories(wikitext),
@@ -85,7 +85,7 @@ function citationFacts(
     let kept = 0;
     let unsourced = 0;
     for (const anchor of anchors) {
-      const normalized = normalizeAnchor(anchor);
+      const normalized = own.normalizedByAnchor?.get(anchor) ?? normalizeAnchor(anchor);
       if (!later.normalizedProse.includes(normalized)) continue;
       kept++;
       if ((later.citationsPerAnchor.get(normalized) ?? 0) === 0) unsourced++;

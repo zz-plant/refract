@@ -17,7 +17,7 @@ built from this tree (`bun run build` at the repository root first, or set
 
 ## Repository Structure
 
-- `src/refract/` — Python package source: `Refract` (`analyze`, `export`), the dataclasses, `compute_survival_records`, `to_networkx`
+- `src/refract/` — Python package source: `Refract` and `AsyncRefract` (`analyze`, `export`), the dataclasses, `compute_survival_records`, `to_networkx`
 - `src/refract_eval.py`, `src/refract_langchain.py` — top-level modules shipped in the same wheel
 - `tests/` — pytest test suite
 - `pyproject.toml` — Project config (Hatch)
@@ -28,7 +28,7 @@ built from this tree (`bun run build` at the repository root first, or set
 - **Runtime:** Python 3.10+
 - **Package manager:** Hatch
 - **Tests:** pytest with coverage; ruff and mypy run in CI
-- **CI:** `.github/workflows/python.yml` at the repository root, on Python 3.10, 3.12, 3.13 and 3.14, against the installed wheel and the CLI built from the same commit
+- **CI:** `.github/workflows/python.yml` at the repository root, on Python 3.10, 3.12, 3.13 and 3.14 on Linux and 3.12 on macOS and Windows, against the installed wheel and the CLI built from the same commit; `python-publish.yml` publishes to PyPI via trusted publishing on release tags
 - **Commit style:** Conventional Commits
 
 ## Domain Boundary
@@ -48,7 +48,7 @@ hatch test     # Run pytest
 - **Build**: Hatch
 - **Test**: pytest
 - **Types**: dataclasses from `src/refract/__init__.py` mirror `@refract-org/evidence-graph` schemas
-- **CLI dependency**: Requires `refract` or `npx @refract-org/cli` on PATH
+- **CLI dependency**: Uses `REFRACT_BINARY` when set, then `refract` on PATH (standalone binary or npm install), then `npx @refract-org/cli`
 - **Error handling**: `RefractError` raised on non-zero CLI exit codes
 
 ## Forbidden

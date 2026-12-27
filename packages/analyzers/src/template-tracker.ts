@@ -42,23 +42,24 @@ export const templateTracker: TemplateTracker = {
   extractTemplates(wikitext: string): Template[] {
     const templates: Template[] = [];
     const seen = new Set<string>();
-    let i = 0;
+    let nextOpen = wikitext.indexOf("{{");
+    let nextClose = wikitext.indexOf("}}");
     let depth = 0;
     let start = -1;
 
-    while (i < wikitext.length) {
-      if (wikitext[i] === "{" && wikitext[i + 1] === "{") {
+    while (nextOpen >= 0 || nextClose >= 0) {
+      if (nextOpen >= 0 && (nextClose < 0 || nextOpen < nextClose)) {
         if (depth === 0) {
-          start = i;
+          start = nextOpen;
         }
         depth++;
-        i += 2;
-        continue;
-      }
-      if (wikitext[i] === "}" && wikitext[i + 1] === "}") {
+        const pos = nextOpen + 2;
+        nextOpen = wikitext.indexOf("{{", pos);
+        if (nextClose >= 0 && nextClose < pos) nextClose = wikitext.indexOf("}}", pos);
+      } else {
         depth--;
         if (depth === 0 && start >= 0) {
-          const raw = wikitext.slice(start, i + 2);
+          const raw = wikitext.slice(start, nextClose + 2);
           const inner = raw.slice(2, -2).trim();
           const firstBar = inner.indexOf("|");
           const firstName =
@@ -81,10 +82,10 @@ export const templateTracker: TemplateTracker = {
             });
           }
         }
-        i += 2;
-        continue;
+        const pos = nextClose + 2;
+        nextClose = wikitext.indexOf("}}", pos);
+        if (nextOpen >= 0 && nextOpen < pos) nextOpen = wikitext.indexOf("{{", pos);
       }
-      i++;
     }
 
     return templates;

@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zz-plant.github.io/refract/schemas/run-receipt.schema.json",
+  "title": "Refract RunReceipt",
+  "description": "Progress and outcome record written by `--receipt` (format refract-run-receipt/v1).",
+  "type": "object",
+  "required": [
+    "format",
+    "runId",
+    "traceId",
+    "refractVersion",
+    "command",
+    "argv",
+    "pid",
+    "startedAt",
+    "updatedAt",
+    "endedAt",
+    "durationMs",
+    "status",
+    "exitCode",
+    "stopReason",
+    "pages",
+    "revisionsFetched",
+    "api",
+    "errors"
+  ],
+  "properties": {
+    "format": {
+      "const": "refract-run-receipt/v1"
+    },
+    "runId": {
+      "type": "string"
+    },
+    "traceId": {
+      "type": "string"
+    },
+    "refractVersion": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "argv": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pid": {
+      "type": "integer"
+    },
+    "startedAt": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "endedAt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "durationMs": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "running",
+        "ok",
+        "failed",
+        "interrupted"
+      ]
+    },
+    "exitCode": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stopReason": {
+      "type": "string",
+      "enum": [
+        "running",
+        "completed",
+        "nonzero_exit",
+        "error",
+        "signal"
+      ]
+    },
+    "message": {
+      "type": "string"
+    },
+    "outcome": {
+      "type": "string"
+    },
+    "pages": {
+      "type": "object",
+      "required": [
+        "started",
+        "done",
+        "failed"
+      ],
+      "properties": {
+        "started": {
+          "type": "integer"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "failed": {
+          "type": "integer"
+        },
+        "last": {
+          "type": "string"
+        }
+      }
+    },
+    "revisionsFetched": {
+      "type": "integer"
+    },
+    "api": {
+      "type": "object",
+      "required": [
+        "requests",
+        "retries",
+        "retryWaitMs",
+        "queuedMs",
+        "longQueues",
+        "cacheHits",
+        "cacheMisses"
+      ],
+      "properties": {
+        "requests": {
+          "type": "integer"
+        },
+        "retries": {
+          "type": "integer"
+        },
+        "retryWaitMs": {
+          "type": "number"
+        },
+        "queuedMs": {
+          "type": "number"
+        },
+        "longQueues": {
+          "type": "integer"
+        },
+        "cacheHits": {
+          "type": "integer"
+        },
+        "cacheMisses": {
+          "type": "integer"
+        }
+      }
+    },
+    "lastEventAt": {
+      "type": "string"
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "page": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

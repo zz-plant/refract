@@ -1,7 +1,4 @@
 import { type Command, Option } from "commander";
-import { runDrift } from "../commands/drift.js";
-import { runLinkSearch } from "../commands/linksearch.js";
-import { runSnapshot } from "../commands/snapshot.js";
 import { parseRevisionId } from "../revision-option.js";
 import { extractAuth, withGlobal } from "./options.js";
 
@@ -17,6 +14,7 @@ export function addPageCommands(program: Command): void {
     .option("-j, --json", "print pages with their matching URLs as JSON");
   withGlobal(linksearchCmd, false);
   linksearchCmd.action(async (domain, opts) => {
+    const { runLinkSearch } = await import("../commands/linksearch.js");
     await runLinkSearch(
       domain,
       {
@@ -51,9 +49,10 @@ export function addPageCommands(program: Command): void {
       "revisions read on each side of the date to find reverted states (default: 10)",
       parseInt,
     )
-    .option("-c, --cache", "cache revisions in SQLite; needs Bun and a source checkout");
+    .option("-c, --cache", "cache revisions in SQLite; needs Node.js 22.5+ or Bun");
   withGlobal(snapshotCmd);
   snapshotCmd.action(async (page, opts) => {
+    const { runSnapshot } = await import("../commands/snapshot.js");
     await runSnapshot(
       page,
       opts.at as string,
@@ -80,6 +79,7 @@ export function addPageCommands(program: Command): void {
     .option("-f, --format <format>", "output format: ndjson, json, markdown", "ndjson");
   withGlobal(driftCmd);
   driftCmd.action(async (page, opts) => {
+    const { runDrift } = await import("../commands/drift.js");
     await runDrift(page, {
       apiUrl: opts.api as string | undefined,
       auth: extractAuth(opts),

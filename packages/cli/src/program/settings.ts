@@ -1,5 +1,5 @@
 /** The settings every command shares, read from the program's flags and the environment. */
-import { type ClientCredentials, DEFAULT_USER_AGENT } from "@refract-org/ingestion";
+import type { ClientCredentials } from "@refract-org/ingestion";
 import { REFRACT_VERSION } from "../version.js";
 
 export const DOCS_URL = "https://zz-plant.github.io/refract/";
@@ -11,7 +11,7 @@ export const DOCS_URL = "https://zz-plant.github.io/refract/";
  */
 export function cliUserAgent(operator: string | undefined): string {
   const named = operator?.trim();
-  if (!named) return DEFAULT_USER_AGENT.replace(/^Refract\/\S+/, `Refract/${REFRACT_VERSION}`);
+  if (!named) return `Refract/${REFRACT_VERSION} (https://github.com/zz-plant/refract; refract@nextconsensus.com)`;
   if (/[^\x20-\x7e]/.test(named)) {
     throw new Error(
       "The user agent takes printable ASCII only, such as: MyTool/1.0 (https://example.org/mytool; me@example.org)",

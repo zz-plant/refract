@@ -136,7 +136,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
    *   there.
    * @param options.userAgent  Sent as is. Without it, the one set with
    *   setDefaultUserAgent, or DEFAULT_USER_AGENT.
-   * @param options.minDelayMs  Least time between two requests (default 100).
+   * @param options.minDelayMs  Least time between two requests (default 25).
    * @param options.requestsPerMinute  Most requests in any 60 seconds. Unset,
    *   a client of a Wikimedia wiki shares WIKIMEDIA_REQUESTS_PER_MINUTE (180)
    *   with every other such client in the process, because Wikimedia counts a
@@ -175,7 +175,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
         : isWikimediaUrl(this.apiUrl)
           ? wikimediaBudget
           : undefined;
-    this.rateLimiter = new RateLimiter(options?.minDelayMs ?? 100, budget);
+    this.rateLimiter = new RateLimiter(options?.minDelayMs ?? 25, budget);
     this.concurrency =
       options?.maxConcurrent !== undefined
         ? new ConcurrencyLimit(options.maxConcurrent)
@@ -198,12 +198,24 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
 
   async fetchRevisions(pageTitle: string, options?: RevisionOptions): Promise<Revision[]> {
     const revisions: Revision[] = [];
+    for await (const revision of this.streamRevisions(pageTitle, options)) revisions.push(revision);
+    return revisions;
+  }
+
+  /**
+   * Yield a page's revisions in API order, one at a time, as `fetchRevisions` reads them. Each
+   * request carries up to the content limit, so callers processing revisions incrementally do
+   * not hold a whole history's wikitext in memory. Bound the run with `endRevId` when the
+   * caller already read metadata, so revisions added after that snapshot are not mixed in.
+   */
+  async *streamRevisions(pageTitle: string, options?: RevisionOptions): AsyncGenerator<Revision> {
     const limit = Math.min(options?.limit ?? MAX_REVISIONS_PER_REQUEST, MAX_REVISIONS_PER_REQUEST);
     let rvcontinue: string | undefined;
-
     let pageInfo: PageInfo | null = null;
     // Revisions already reported in a `revisions` event, so each event counts only its batch.
     let reported = 0;
+    let collected = 0;
+    let yielded = 0;
 
     while (true) {
       const params = new URLSearchParams({
@@ -246,6 +258,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
         break;
       }
 
+      const batch: Revision[] = [];
       for (const page of Object.values(data.query.pages)) {
         if (page.missing) continue;
         if (!pageInfo) {
@@ -253,29 +266,32 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
         }
         if (page.revisions) {
           for (const rev of page.revisions) {
-            revisions.push(this.mapRevision(rev, pageInfo));
+            batch.push(this.mapRevision(rev, pageInfo));
           }
         }
       }
+      collected += batch.length;
 
-      const more = !!data.continue?.rvcontinue && !(options?.limit !== undefined && revisions.length >= options.limit);
+      const more = !!data.continue?.rvcontinue && !(options?.limit !== undefined && collected >= options.limit);
       if (hasRunEventListeners()) {
-        const total = options?.limit !== undefined ? Math.min(revisions.length, options.limit) : revisions.length;
+        const total = options?.limit !== undefined ? Math.min(collected, options.limit) : collected;
         emitRunEvent({ type: "revisions", page: pageTitle, fetched: total - reported, total, more });
         reported = total;
       }
 
+      for (const revision of batch) {
+        if (options?.limit !== undefined && yielded >= options.limit) break;
+        yielded++;
+        yield revision;
+      }
+
       if (data.continue?.rvcontinue) {
         rvcontinue = data.continue.rvcontinue;
-        if (options?.limit !== undefined && revisions.length >= options.limit) break;
+        if (options?.limit !== undefined && collected >= options.limit) break;
       } else {
         break;
       }
     }
-
-    // A page of content-bearing revisions holds at most 50, whatever rvlimit
-    // asked for, so paging toward a limit can overshoot it by most of a page.
-    return options?.limit !== undefined ? revisions.slice(0, options.limit) : revisions;
   }
 
   async fetchPageMoves(pageTitle: string): Promise<PageMove[]> {
@@ -746,10 +762,7 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
   }
 
   async *revisions(pageTitle: string, options?: RevisionOptions): AsyncIterable<Revision> {
-    const revs = await this.fetchRevisions(pageTitle, options);
-    for (const rev of revs) {
-      yield rev;
-    }
+    yield* this.streamRevisions(pageTitle, options);
   }
 
   private mapRevision(raw: RawRevision, page: PageInfo): Revision {
@@ -977,16 +990,26 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
       ...new Set(revisions.flatMap((r) => (r.user && r.actorClass !== "ip" && !isIpAddress(r.user) ? [r.user] : []))),
     ].sort();
     const accounts = new Map<string, ReturnType<typeof classifyListedUser>>();
+    const chunks: string[][] = [];
     for (let i = 0; i < names.length; i += USERS_PER_REQUEST) {
-      const params = new URLSearchParams({
-        action: "query",
-        list: "users",
-        ususers: names.slice(i, i + USERS_PER_REQUEST).join("|"),
-        usprop: "registration|groups",
-        format: "json",
-        formatversion: "2",
-      });
-      const data = await this.getJson<UsersQueryResponse>(`${this.apiUrl}?${params.toString()}`);
+      chunks.push(names.slice(i, i + USERS_PER_REQUEST));
+    }
+    // The client's rate limiter and concurrency limit still apply; issuing the
+    // chunks together avoids waiting for each round trip in turn.
+    const responses = await Promise.all(
+      chunks.map((chunk) => {
+        const params = new URLSearchParams({
+          action: "query",
+          list: "users",
+          ususers: chunk.join("|"),
+          usprop: "registration|groups",
+          format: "json",
+          formatversion: "2",
+        });
+        return this.getJson<UsersQueryResponse>(`${this.apiUrl}?${params.toString()}`);
+      }),
+    );
+    for (const data of responses) {
       for (const user of data.query?.users ?? []) accounts.set(user.name, classifyListedUser(user));
     }
 

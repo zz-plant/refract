@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-describe("Persistence indexed event store & query engine (bun:sqlite)", () => {
+describe("Persistence indexed event store & query engine (node:sqlite)", () => {
   it("indexes events, facts, and FTS5 text, and supports corpus-wide queries and aggregations", () => {
     const dir = mkdtempSync(join(tmpdir(), "refract-query-"));
     try {

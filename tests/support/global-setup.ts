@@ -7,6 +7,9 @@ import { LIVE } from "./live.js";
  * without this they would test the last build, or fail in a clone that has none.
  */
 function build(): void {
+  // CI runs the build before this suite; setting REFRACT_SKIP_BUILD avoids a
+  // second compile while keeping local `bun run test` self-contained.
+  if (process.env.REFRACT_SKIP_BUILD === "1") return;
   const { status, stdout, stderr } = spawnSync("bun", ["run", "build"], { encoding: "utf8" });
   if (status !== 0) throw new Error(`bun run build failed, so no tests ran.\n${stdout ?? ""}${stderr ?? ""}`);
 }

@@ -39,7 +39,7 @@ bun run test    # builds the site, then checks links, titles and descriptions
 | `@refract-org/cli` | [![npm](https://img.shields.io/npm/v/@refract-org/cli)](https://www.npmjs.com/package/@refract-org/cli) | AGPL-3.0 | CLI tool (`refract` / `wikihistory`) |
 | `@refract-org/mcp` | [![npm](https://img.shields.io/npm/v/@refract-org/mcp)](https://www.npmjs.com/package/@refract-org/mcp) | AGPL-3.0 | MCP tool definitions and server; the executable is `refract mcp` in `@refract-org/cli` |
 | `@refract-org/eval` | [![npm](https://img.shields.io/npm/v/@refract-org/eval)](https://www.npmjs.com/package/@refract-org/eval) | AGPL-3.0 | Evaluation harness |
-| `@refract-org/persistence` | Not published | AGPL-3.0 | SQLite storage |
+| `@refract-org/persistence` | [![npm](https://img.shields.io/npm/v/@refract-org/persistence)](https://www.npmjs.com/package/@refract-org/persistence) | AGPL-3.0 | SQLite storage |
 | Observable recipe | — | — | [Copy-paste pattern](./src/content/docs/sdk.md#observable-framework-data-loader) for Observable Framework data loaders |
 
 ## Project status

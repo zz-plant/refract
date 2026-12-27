@@ -6,11 +6,7 @@
 		"bzip2",
 		"magick"
 	],
-	"ignoreDependencies": [
-		"@secretlint/secretlint-rule-preset-recommend",
-		"@refract-org/persistence",
-		"@refract-org/persistence"
-	],
+	"ignoreDependencies": ["@secretlint/secretlint-rule-preset-recommend"],
 	"ignore": [
 		"apps/docs/**",
 		"apps/ui/**",

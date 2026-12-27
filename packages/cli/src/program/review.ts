@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import type { Command } from "commander";
-import { acknowledgeReview, filterReviewEntries, observeReview, renderReview } from "../commands/review.js";
 import { parseRevisionId } from "../revision-option.js";
 import { extractAuth, withGlobal } from "./options.js";
 
@@ -22,6 +21,9 @@ export function addReviewCommand(program: Command): void {
     .option("--text <text>", "show only events containing this text");
   withGlobal(reviewCmd, false);
   reviewCmd.action(async (page, opts) => {
+    const { acknowledgeReview, filterReviewEntries, observeReview, renderReview } = await import(
+      "../commands/review.js"
+    );
     if (opts.ack) {
       if (page || opts.pagesFile || opts.from || opts.eventType || opts.text || opts.section || opts.sample) {
         throw new Error("--ack marks a whole saved report reviewed. Use it with --state-dir only.");

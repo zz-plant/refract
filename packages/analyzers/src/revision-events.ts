@@ -145,14 +145,16 @@ export function createRevisionEventStepper(options: RevisionStreamOptions = {}):
   const getAnchors = (rev: Revision): CitationAnchors => {
     const cached = anchorCache.get(rev.revId);
     if (cached) return cached;
-    const result = extractCitationAnchors(rev.content);
+    const result = extractCitationAnchors(rev.content, { strippedProse: getStripped(rev) });
     anchorCache.set(rev.revId, result);
     return result;
   };
   const getParsed = (rev: Revision): ParsedContent => {
     const cached = parsedCache.get(rev.revId);
     if (cached) return cached;
-    const result = parseContent(rev.content);
+    // Section byte offsets are not read by the diffs; skipping them avoids a
+    // full UTF-8 encode of every revision.
+    const result = parseContent(rev.content, { byteOffsets: false });
     parsedCache.set(rev.revId, result);
     return result;
   };

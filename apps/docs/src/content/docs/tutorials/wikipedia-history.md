@@ -31,7 +31,7 @@ refract analyze "Earth" --depth brief --json
 event. `detailed`, the default, includes the text, and without a range reads the whole
 history: tens of thousands of revisions for this page. Step 3 shows how to give a range.
 
-The `-c` flag caches revisions in SQLite. It needs Bun and a source checkout, and a
+The `-c` flag caches revisions in SQLite. It needs Node.js 22.5+ or Bun, and a
 cached range is reused only when both `--from` and `--to` are given.
 
 ### 2. Read the output

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "refract-py"
-version = "0.1.0"
+version = "0.2.0"
 description = "Python SDK for the Refract deterministic observation engine"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,10 +12,21 @@ license = "AGPL-3.0"
 authors = [{ name = "Refract" }]
 keywords = ["refract", "wikipedia", "revision-history", "evidence-graph"]
 classifiers = [
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "License :: OSI Approved :: GNU Affero General Public License v3",
 ]
+
+[project.urls]
+Homepage = "https://zz-plant.github.io/refract/"
+Repository = "https://github.com/zz-plant/refract"
+Documentation = "https://zz-plant.github.io/refract/python-sdk/"
 
 [project.optional-dependencies]
 dataframe = ["pandas"]

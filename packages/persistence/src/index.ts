@@ -1,4 +1,4 @@
-import { Database, type QueryBuilder, type Statement } from "bun:sqlite";
+import { DatabaseSync, type StatementSync } from "node:sqlite";
 import type { ClaimObject, EvidenceEvent, HiddenField, Revision } from "@refract-org/evidence-graph";
 import { createEventIdentity } from "@refract-org/evidence-graph";
 
@@ -73,31 +73,31 @@ export interface PersistenceAdapter {
 }
 
 export class Persistence implements PersistenceAdapter {
-  private db: Database;
-  private insertRevStmt: Statement;
-  private deleteRevStmt: Statement;
-  private insertClaimStmt: Statement;
-  private saveCheckpointStmt: Statement;
-  private deleteCheckpointStmt: Statement;
-  private insertEventStmt: Statement;
-  private deleteEventFactsStmt: Statement;
-  private insertEventFactStmt: Statement;
-  private deleteEventFtsStmt: Statement;
-  private insertEventFtsStmt: Statement;
-  private getRevisionsAsc: QueryBuilder;
-  private getRevisionsDesc: QueryBuilder;
-  private hasRevisionQuery: QueryBuilder;
-  private latestTimestampQuery: QueryBuilder;
-  private getClaimsQuery: QueryBuilder;
-  private getCheckpointQuery: QueryBuilder;
+  private db: DatabaseSync;
+  private insertRevStmt: StatementSync;
+  private deleteRevStmt: StatementSync;
+  private insertClaimStmt: StatementSync;
+  private saveCheckpointStmt: StatementSync;
+  private deleteCheckpointStmt: StatementSync;
+  private insertEventStmt: StatementSync;
+  private deleteEventFactsStmt: StatementSync;
+  private insertEventFactStmt: StatementSync;
+  private deleteEventFtsStmt: StatementSync;
+  private insertEventFtsStmt: StatementSync;
+  private getRevisionsAsc: StatementSync;
+  private getRevisionsDesc: StatementSync;
+  private hasRevisionQuery: StatementSync;
+  private latestTimestampQuery: StatementSync;
+  private getClaimsQuery: StatementSync;
+  private getCheckpointQuery: StatementSync;
 
   constructor(config: PersistenceConfig) {
-    this.db = new Database(config.dbPath);
-    this.db.run("PRAGMA journal_mode=WAL");
-    this.db.run("PRAGMA synchronous=NORMAL");
-    this.db.run("PRAGMA cache_size=-64000");
-    this.db.run("PRAGMA mmap_size=268435456");
-    this.db.run("PRAGMA busy_timeout=5000");
+    this.db = new DatabaseSync(config.dbPath);
+    this.db.exec("PRAGMA journal_mode=WAL");
+    this.db.exec("PRAGMA synchronous=NORMAL");
+    this.db.exec("PRAGMA cache_size=-64000");
+    this.db.exec("PRAGMA mmap_size=268435456");
+    this.db.exec("PRAGMA busy_timeout=5000");
     this.migrate();
 
     this.insertRevStmt = this.db.prepare(`
@@ -133,35 +133,35 @@ export class Persistence implements PersistenceAdapter {
     this.insertEventFtsStmt = this.db.prepare(
       "INSERT INTO events_fts (event_id, page_title, section, before_text, after_text) VALUES (?, ?, ?, ?, ?)",
     );
-    this.getRevisionsAsc = this.db.query(`
+    this.getRevisionsAsc = this.db.prepare(`
       SELECT rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available, hidden
       FROM revisions
       WHERE page_title = ?
       ORDER BY timestamp ASC
       LIMIT ?
     `);
-    this.getRevisionsDesc = this.db.query(`
+    this.getRevisionsDesc = this.db.prepare(`
       SELECT rev_id, page_id, page_title, timestamp, comment, content, size, minor, parent_id, content_available, hidden
       FROM revisions
       WHERE page_title = ?
       ORDER BY timestamp DESC
       LIMIT ?
     `);
-    this.hasRevisionQuery = this.db.query("SELECT 1 FROM revisions WHERE rev_id = ? LIMIT 1");
-    this.latestTimestampQuery = this.db.query("SELECT MAX(timestamp) as latest FROM revisions WHERE page_title = ?");
-    this.getClaimsQuery = this.db.query(`
+    this.hasRevisionQuery = this.db.prepare("SELECT 1 FROM revisions WHERE rev_id = ? LIMIT 1");
+    this.latestTimestampQuery = this.db.prepare("SELECT MAX(timestamp) as latest FROM revisions WHERE page_title = ?");
+    this.getClaimsQuery = this.db.prepare(`
       SELECT claim_id, identity_key, current_state, proposition_type,
              first_seen_rev_id, first_seen_at
       FROM claims WHERE page_title = ?
     `);
-    this.getCheckpointQuery = this.db.query(`
+    this.getCheckpointQuery = this.db.prepare(`
       SELECT scope_key, page_title, last_rev_id, state_json, updated_at
       FROM checkpoints WHERE scope_key = ? LIMIT 1
     `);
   }
 
   private migrate(): void {
-    this.db.run(`
+    this.db.exec(`
       CREATE TABLE IF NOT EXISTS revisions (
         rev_id INTEGER PRIMARY KEY,
         page_id INTEGER NOT NULL,
@@ -175,20 +175,20 @@ export class Persistence implements PersistenceAdapter {
       )
     `);
 
-    const columns = this.db.query("PRAGMA table_info(revisions)").all() as Array<{ name: string }>;
+    const columns = this.db.prepare("PRAGMA table_info(revisions)").all() as Array<{ name: string }>;
     if (!columns.some((column) => column.name === "parent_id"))
-      this.db.run("ALTER TABLE revisions ADD COLUMN parent_id INTEGER");
+      this.db.exec("ALTER TABLE revisions ADD COLUMN parent_id INTEGER");
     if (!columns.some((column) => column.name === "content_available"))
-      this.db.run("ALTER TABLE revisions ADD COLUMN content_available INTEGER");
+      this.db.exec("ALTER TABLE revisions ADD COLUMN content_available INTEGER");
     if (!columns.some((column) => column.name === "hidden"))
-      this.db.run("ALTER TABLE revisions ADD COLUMN hidden TEXT");
+      this.db.exec("ALTER TABLE revisions ADD COLUMN hidden TEXT");
 
-    this.db.run(`
+    this.db.exec(`
       CREATE INDEX IF NOT EXISTS idx_revisions_page
       ON revisions(page_title, timestamp)
     `);
 
-    this.db.run(`
+    this.db.exec(`
       CREATE TABLE IF NOT EXISTS claims (
         claim_id TEXT PRIMARY KEY,
         identity_key TEXT NOT NULL,
@@ -205,12 +205,12 @@ export class Persistence implements PersistenceAdapter {
       )
     `);
 
-    this.db.run(`
+    this.db.exec(`
       CREATE INDEX IF NOT EXISTS idx_claims_page
       ON claims(page_title)
     `);
 
-    this.db.run(`
+    this.db.exec(`
       CREATE TABLE IF NOT EXISTS checkpoints (
         scope_key TEXT PRIMARY KEY,
         page_title TEXT NOT NULL,
@@ -220,7 +220,7 @@ export class Persistence implements PersistenceAdapter {
       )
     `);
 
-    this.db.run(`
+    this.db.exec(`
       CREATE TABLE IF NOT EXISTS events (
         event_id TEXT PRIMARY KEY,
         page_title TEXT NOT NULL,
@@ -239,11 +239,11 @@ export class Persistence implements PersistenceAdapter {
       )
     `);
 
-    this.db.run("CREATE INDEX IF NOT EXISTS idx_events_page_ts ON events(page_title, timestamp)");
-    this.db.run("CREATE INDEX IF NOT EXISTS idx_events_type_ts ON events(event_type, timestamp)");
-    this.db.run("CREATE INDEX IF NOT EXISTS idx_events_ts ON events(timestamp)");
+    this.db.exec("CREATE INDEX IF NOT EXISTS idx_events_page_ts ON events(page_title, timestamp)");
+    this.db.exec("CREATE INDEX IF NOT EXISTS idx_events_type_ts ON events(event_type, timestamp)");
+    this.db.exec("CREATE INDEX IF NOT EXISTS idx_events_ts ON events(timestamp)");
 
-    this.db.run(`
+    this.db.exec(`
       CREATE TABLE IF NOT EXISTS event_facts (
         event_id TEXT NOT NULL,
         fact TEXT NOT NULL,
@@ -252,9 +252,9 @@ export class Persistence implements PersistenceAdapter {
       )
     `);
 
-    this.db.run("CREATE INDEX IF NOT EXISTS idx_event_facts_fact ON event_facts(fact, detail)");
+    this.db.exec("CREATE INDEX IF NOT EXISTS idx_event_facts_fact ON event_facts(fact, detail)");
 
-    this.db.run(`
+    this.db.exec(`
       CREATE VIRTUAL TABLE IF NOT EXISTS events_fts USING fts5(
         event_id UNINDEXED,
         page_title,
@@ -282,11 +282,11 @@ export class Persistence implements PersistenceAdapter {
   }
 
   insertRevisions(revisions: Revision[]): void {
-    this.db.transaction(() => {
+    this.transaction(() => {
       for (const rev of revisions) {
         this.insertRevision(rev);
       }
-    })();
+    });
   }
 
   getRevisions(pageTitle: string, options?: { limit?: number; direction?: "newer" | "older" }): Revision[] {
@@ -322,14 +322,14 @@ export class Persistence implements PersistenceAdapter {
   }
 
   deleteRevisions(revIds: readonly number[]): void {
-    this.db.transaction(() => {
+    this.transaction(() => {
       for (const revId of revIds) this.deleteRevStmt.run(revId);
-    })();
+    });
   }
 
   hasRevision(revId: number): boolean {
     const row = this.hasRevisionQuery.get(revId);
-    return row !== null;
+    return row != null;
   }
 
   getLatestTimestamp(pageTitle: string): string | undefined {
@@ -403,7 +403,7 @@ export class Persistence implements PersistenceAdapter {
   insertEvents(pageTitle: string, events: readonly EvidenceEvent[]): number {
     if (events.length === 0) return 0;
     let count = 0;
-    this.db.transaction(() => {
+    this.transaction(() => {
       for (const event of events) {
         const eventId = event.eventId ?? createEventIdentity(event);
         const stored: StoredEvent = { ...event, eventId, pageTitle };
@@ -431,8 +431,19 @@ export class Persistence implements PersistenceAdapter {
         this.insertEventFtsStmt.run(eventId, pageTitle, event.section ?? "", event.before ?? "", event.after ?? "");
         count++;
       }
-    })();
+    });
     return count;
+  }
+
+  private transaction(fn: () => void): void {
+    this.db.exec("BEGIN");
+    try {
+      fn();
+      this.db.exec("COMMIT");
+    } catch (err) {
+      this.db.exec("ROLLBACK");
+      throw err;
+    }
   }
 
   private buildEventFilter(query: EventQuery): { whereSql: string; params: Array<string | number> } {
@@ -518,14 +529,14 @@ export class Persistence implements PersistenceAdapter {
     const limit = query.limit ?? 1000;
     const offset = query.offset ?? 0;
     const sql = `SELECT e.json_payload FROM events e ${whereSql} ORDER BY e.timestamp ${dir}, e.event_id ASC LIMIT ? OFFSET ?`;
-    const rows = this.db.query(sql).all(...params, limit, offset) as Array<{ json_payload: string }>;
+    const rows = this.db.prepare(sql).all(...params, limit, offset) as Array<{ json_payload: string }>;
     return rows.map((r) => JSON.parse(r.json_payload) as StoredEvent);
   }
 
   countEvents(query: EventQuery = {}): number {
     const { whereSql, params } = this.buildEventFilter(query);
     const sql = `SELECT COUNT(*) as total FROM events e ${whereSql}`;
-    const row = this.db.query(sql).get(...params) as { total: number } | undefined;
+    const row = this.db.prepare(sql).get(...params) as { total: number } | undefined;
     return row?.total ?? 0;
   }
 
@@ -542,7 +553,7 @@ export class Persistence implements PersistenceAdapter {
         GROUP BY grp
         ORDER BY cnt DESC, grp ASC
       `;
-      const rows = this.db.query(sql).all(...params) as Array<{ grp: string; cnt: number }>;
+      const rows = this.db.prepare(sql).all(...params) as Array<{ grp: string; cnt: number }>;
       return rows.filter((r) => r.grp).map((r) => ({ key: r.grp, count: r.cnt }));
     }
 
@@ -561,7 +572,7 @@ export class Persistence implements PersistenceAdapter {
       GROUP BY grp
       ORDER BY cnt DESC, grp ASC
     `;
-    const rows = this.db.query(sql).all(...params) as Array<{ grp: string; cnt: number }>;
+    const rows = this.db.prepare(sql).all(...params) as Array<{ grp: string; cnt: number }>;
     return rows.map((r) => ({ key: r.grp ?? "", count: r.cnt }));
   }
 

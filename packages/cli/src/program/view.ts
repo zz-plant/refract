@@ -1,7 +1,4 @@
 import type { Command } from "commander";
-import { buildConfig } from "../commands/analyze.js";
-import { runExplore } from "../commands/explore.js";
-import { runVisualize } from "../commands/visualize.js";
 import { parseRevisionId } from "../revision-option.js";
 import { extractAuth, withAnalyzerConfig, withGlobal } from "./options.js";
 
@@ -15,6 +12,7 @@ export function addViewCommands(program: Command): void {
     .option("--all", "include every event type (default: sentence changes only)");
   withGlobal(visualizeCmd);
   visualizeCmd.action(async (page, opts) => {
+    const { runVisualize } = await import("../commands/visualize.js");
     await runVisualize(page, opts.format as string, !!opts.all, opts.api as string | undefined, extractAuth(opts));
   });
 
@@ -28,13 +26,14 @@ export function addViewCommands(program: Command): void {
     .option("--to <revId>", "end revision ID", parseRevisionId)
     .option("--since <timestamp>", "start timestamp")
     .option("--depth <depth>", "brief, detailed, forensic", "detailed")
-    .option(
-      "-c, --cache",
-      "reuse cached revisions when --from and --to are both given; needs Bun and a source checkout",
-    );
+    .option("-c, --cache", "reuse cached revisions when --from and --to are both given; needs Node.js 22.5+ or Bun");
   withGlobal(exploreCmd);
   withAnalyzerConfig(exploreCmd);
   exploreCmd.action(async (page, opts) => {
+    const [{ buildConfig }, { runExplore }] = await Promise.all([
+      import("../commands/analyze.js"),
+      import("../commands/explore.js"),
+    ]);
     const config = buildConfig(opts);
     await runExplore(
       page,
