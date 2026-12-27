@@ -4,7 +4,7 @@
 
 # Refract
 
-**`git log` for Wikipedia.**
+**`git log` for public knowledge.**
 
 See how a page's sentences, citations, and structure changed, revision by revision, as data you can check. It runs on your own computer, with no API key or AI model.
 

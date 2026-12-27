@@ -78,28 +78,32 @@ describe("run receipts and progress through the compiled CLI", () => {
     });
   });
 
-  it("leaves an interrupted receipt when a long-running command is stopped", async () => {
-    const receipt = join(dir, "watch.json");
-    const child = spawn(process.execPath, [CLI, "watch", "Library", "--api", api, "--receipt", receipt], {
-      env: ENV,
-    });
-    await new Promise<void>((done, fail) => {
-      child.stdout.on("data", (chunk: Buffer) => {
-        if (chunk.toString().includes("Watching")) done();
+  // Windows cannot deliver SIGTERM to a child process for a graceful receipt.
+  it.skipIf(process.platform === "win32")(
+    "leaves an interrupted receipt when a long-running command is stopped",
+    async () => {
+      const receipt = join(dir, "watch.json");
+      const child = spawn(process.execPath, [CLI, "watch", "Library", "--api", api, "--receipt", receipt], {
+        env: ENV,
       });
-      child.on("exit", () => fail(new Error("watch exited before it started")));
-    });
-    const running = JSON.parse(readFileSync(receipt, "utf-8"));
-    expect(running).toMatchObject({ command: "watch", status: "running", endedAt: null });
+      await new Promise<void>((done, fail) => {
+        child.stdout.on("data", (chunk: Buffer) => {
+          if (chunk.toString().includes("Watching")) done();
+        });
+        child.on("exit", () => fail(new Error("watch exited before it started")));
+      });
+      const running = JSON.parse(readFileSync(receipt, "utf-8"));
+      expect(running).toMatchObject({ command: "watch", status: "running", endedAt: null });
 
-    const exited = new Promise<number | null>((done) => child.on("exit", (code) => done(code)));
-    child.kill("SIGTERM");
-    expect(await exited).toBe(143);
-    expect(JSON.parse(readFileSync(receipt, "utf-8"))).toMatchObject({
-      status: "interrupted",
-      stopReason: "signal",
-      message: "stopped by SIGTERM",
-      exitCode: 143,
-    });
-  });
+      const exited = new Promise<number | null>((done) => child.on("exit", (code) => done(code)));
+      child.kill("SIGTERM");
+      expect(await exited).toBe(143);
+      expect(JSON.parse(readFileSync(receipt, "utf-8"))).toMatchObject({
+        status: "interrupted",
+        stopReason: "signal",
+        message: "stopped by SIGTERM",
+        exitCode: 143,
+      });
+    },
+  );
 });

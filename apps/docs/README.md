@@ -1,6 +1,6 @@
 # Refract Docs
 
-Public documentation for [Refract](https://github.com/zz-plant/refract), a git log for Wikipedia.
+Public documentation for [Refract](https://github.com/zz-plant/refract), a git log for public knowledge.
 
 ---
 

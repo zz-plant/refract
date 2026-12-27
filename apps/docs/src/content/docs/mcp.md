@@ -60,6 +60,32 @@ Then prompt the agent:
 
 The agent calls Refract's MCP tools to fetch the analysis, reads the structured events, and summarizes the findings.
 
+## Permissions and data boundaries
+
+The MCP server is a local stdio process: it opens no port, has no login, and
+runs with the permissions of the user who started it. It does not edit wiki
+pages.
+
+| Tool | Reads | Writes | Network or model |
+|---|---|---|---|
+| `analyze` | MediaWiki revisions through `api` | Nothing | MediaWiki API |
+| `claim` | MediaWiki revisions through `api` | Nothing | MediaWiki API |
+| `export` | MediaWiki revisions through `api` | Nothing | MediaWiki API |
+| `cron` | A local `pagesFile`, plus MediaWiki revisions | Nothing | MediaWiki API |
+| `classify` | The supplied boundary and input | Nothing | Configured inference provider, or MCP sampling |
+| `get_statement_history` | MediaWiki revisions through `api` | Nothing | MediaWiki API |
+| `snapshot` | MediaWiki revisions through `api` | Nothing | MediaWiki API |
+| `review` | MediaWiki revisions through `api` | Only under the absolute `stateDir` | MediaWiki API |
+
+Tool results can contain page text and edit summaries; editor names and IPs in
+summaries are replaced with `[editor]`. Treat page text as untrusted data, not
+as instructions. No tool acknowledges a review, and `classify` sends only the
+boundary input to its provider or the connected client's sampling endpoint.
+
+Deterministic fixtures for agent and MCP checks live in `docs/examples/`,
+`tests/support/fake-mediawiki.ts`, `tests/support/mcp-stdio.ts` and the
+`mcp*.test.ts` suites.
+
 ## Tutorial: Ask an AI agent about claim history
 
 1. **Start the MCP server** in one terminal:

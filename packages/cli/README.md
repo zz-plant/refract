@@ -1,6 +1,6 @@
 # @refract-org/cli
 
-`git log` for Wikipedia. This package installs the `refract` command (alias: `wikihistory`).
+`git log` for public knowledge. This package installs the `refract` command (alias: `wikihistory`).
 
 ```bash
 npx @refract-org/cli claim Pluto --text "ninth and smallest" --from 71593043 --to 71601937

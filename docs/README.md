@@ -1,6 +1,6 @@
 # Refract Documentation
 
-Refract is a git log for Wikipedia. See how a page's text and citations changed,
+Refract is a git log for public knowledge. See how a page's text and citations changed,
 with links to the revisions so you can check for yourself.
 
 The [documentation site](https://zz-plant.github.io/refract/) has the CLI reference,

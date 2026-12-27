@@ -4,7 +4,7 @@
   "mcpName": "io.github.zz-plant/refract",
   "type": "module",
   "private": false,
-  "description": "git log for Wikipedia: see how a page's sentences, citations, and structure changed, revision by revision",
+  "description": "git log for public knowledge: see how a page's sentences, citations, and structure changed, revision by revision",
   "license": "AGPL-3.0",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",

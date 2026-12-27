@@ -16,7 +16,7 @@ export async function runInit(options: { json?: boolean } = {}): Promise<void> {
   }
 
   console.log();
-  console.log("  Refract is a git log for Wikipedia.");
+  console.log("  Refract is a git log for public knowledge.");
   console.log("  Here's an example you can read offline: five versions of a page about a");
   console.log("  made-up library. The dates, revision numbers, and link are made up too.");
   console.log();
@@ -39,7 +39,7 @@ export async function runInit(options: { json?: boolean } = {}): Promise<void> {
     console.log();
   }
 
-  console.log("  Real Wikipedia pages go through the same analysis. The sample text is in");
+  console.log("  Live wiki pages go through the same analysis. The sample text is in");
   console.log("  packages/cli/src/onboarding-sample.ts in the Refract repository.");
   console.log();
   console.log("  Get these changes as data (still offline):");
