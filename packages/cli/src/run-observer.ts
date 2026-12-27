@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, renameSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, statSync, writeSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { emitRunEvent, onRunEvent, type RunEvent, setRunTraceId } from "@refract-org/ingestion";
+import { atomicWriteJson } from "./atomic-write.js";
 import { plural } from "./plural.js";
 import { REFRACT_VERSION } from "./version.js";
 
@@ -216,13 +217,6 @@ export function receiptPath(given: string, startedAt: string, command: string, r
   return join(given, `${stamp}-${command.replace(/[^a-zA-Z0-9_-]/g, "_")}-${runId}.json`);
 }
 
-function writeAtomic(path: string, value: unknown): void {
-  mkdirSync(dirname(path), { recursive: true });
-  const tmp = `${path}.tmp-${process.pid}`;
-  writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`);
-  renameSync(tmp, path);
-}
-
 /** The last line `--progress text` prints: how the run ended and what it did. */
 export function summarizeRun(receipt: RunReceipt): string {
   const verb = receipt.status === "ok" ? "finished" : receipt.status === "interrupted" ? "interrupted" : "failed";
@@ -359,7 +353,7 @@ export function startRunObservation(options: RunObservationOptions): RunObservat
     if (!receiptFile) return;
     lastWrite = now();
     try {
-      writeAtomic(receiptFile, receipt());
+      atomicWriteJson(receiptFile, receipt(), { mkdir: true });
     } catch (err) {
       stderr.write(`refract: could not write the run receipt ${receiptFile}: ${(err as Error).message}\n`);
     }
