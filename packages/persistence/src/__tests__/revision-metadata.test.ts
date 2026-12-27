@@ -50,3 +50,24 @@ it("retains which parts are hidden, and deletes revisions with their text", () =
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("reopens an existing cache idempotently", () => {
+  const dir = mkdtempSync(join(tmpdir(), "refract-cache-reopen-"));
+  try {
+    const script = `
+      import {Persistence} from "./packages/persistence/dist/src/index.js";
+      const path = process.argv[1];
+      const first = new Persistence({dbPath:path});
+      first.insertRevisions([{revId:1,pageId:1,pageTitle:'Page',timestamp:'2025-01-01T00:00:00Z',comment:'',content:'Text',size:4,minor:false}]);
+      first.close();
+      const second = new Persistence({dbPath:path});
+      second.insertRevisions([{revId:2,pageId:1,pageTitle:'Page',timestamp:'2025-01-02T00:00:00Z',comment:'',content:'More',size:4,minor:false}]);
+      console.log(JSON.stringify(second.getRevisions('Page',{direction:'newer'})));
+      second.close();
+    `;
+    const revisions = JSON.parse(execFileSync("bun", ["--eval", script, join(dir, "cache.db")], { encoding: "utf8" }));
+    expect(revisions.map((revision: { revId: number }) => revision.revId)).toEqual([1, 2]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

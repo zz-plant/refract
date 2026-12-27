@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("home page and command palette reach a concept page", async ({ page }) => {
 	await page.goto("/refract/");
-	await expect(page.locator("h1")).toContainText("git log for Wikipedia");
+	await expect(page.locator("h1")).toContainText(
+		"git log for public knowledge",
+	);
 	await page.locator("button[data-open-modal]").click();
 	await expect(page.locator("#command-palette")).toBeVisible();
 	const input = page.locator("#command-palette-input");
@@ -36,4 +38,28 @@ test("concept pages and the agents guide render", async ({ page }) => {
 		await page.goto(path);
 		await expect(page.locator("h1")).toContainText(heading);
 	}
+});
+
+test("hero revision scrubber updates the sentence and diff link", async ({
+	page,
+}) => {
+	await page.goto("/refract/");
+	const first = page.locator('[data-hero-point][data-time="13:39 UTC"]');
+	await first.click();
+	await expect(first).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator("[data-hero-sentence]")).toContainText(
+		"ninth and smallest",
+	);
+	await expect(page.locator("[data-hero-time]")).toHaveText("13:39 UTC");
+	await expect(page.locator("[data-hero-link]")).toHaveAttribute(
+		"href",
+		/oldid=71593043/,
+	);
+	await first.press("ArrowRight");
+	await expect(
+		page.locator('[data-hero-point][data-time="13:41 UTC"]'),
+	).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator("[data-hero-sentence]")).toContainText(
+		"was until recently considered",
+	);
 });

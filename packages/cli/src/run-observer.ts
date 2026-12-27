@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, mkdirSync, openSync, renameSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
-import { emitRunEvent, onRunEvent, type RunEvent } from "@refract-org/ingestion";
+import { emitRunEvent, onRunEvent, type RunEvent, setRunTraceId } from "@refract-org/ingestion";
 import { plural } from "./plural.js";
 import { REFRACT_VERSION } from "./version.js";
 
@@ -149,6 +149,8 @@ export type StopReason = "running" | "completed" | "nonzero_exit" | "error" | "s
 export interface RunReceipt {
   format: "refract-run-receipt/v1";
   runId: string;
+  /** Correlation ID sent as `X-Refract-Trace-Id` on every wiki request in this run. */
+  traceId: string;
   refractVersion: string;
   command: string;
   /** The arguments the run was given, with credential values replaced by `***`. */
@@ -290,6 +292,8 @@ export function startRunObservation(options: RunObservationOptions): RunObservat
   const now = options.now ?? Date.now;
   const stderr = options.stderr ?? process.stderr;
   const runId = randomUUID().slice(0, 8);
+  const traceId = randomUUID().replaceAll("-", "");
+  setRunTraceId(traceId);
   const startedMs = now();
   const startedAt = new Date(startedMs).toISOString();
   const tally = emptyTally();
@@ -316,6 +320,7 @@ export function startRunObservation(options: RunObservationOptions): RunObservat
     return {
       format: "refract-run-receipt/v1",
       runId,
+      traceId,
       refractVersion: REFRACT_VERSION,
       command: options.command,
       argv,
@@ -403,6 +408,7 @@ export function startRunObservation(options: RunObservationOptions): RunObservat
     });
     endedMs = now();
     unsubscribe();
+    setRunTraceId(null);
     if (options.progress === "text") stderr.write(`refract: ${summarizeRun(receipt())}\n`);
     if (fd !== undefined) {
       try {

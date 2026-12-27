@@ -58,7 +58,7 @@ import {
 import { protectionExpiry, protectionLevel, protectionReasonCategory } from "./protection-log.js";
 import { ConcurrencyLimit, MinuteBudget, RateLimiter } from "./rate-limiter.js";
 import type { RevisionMetadata } from "./revision-metadata.js";
-import { emitRunEvent, hasRunEventListeners, hostOf } from "./run-events.js";
+import { emitRunEvent, getRunTraceId, hasRunEventListeners, hostOf } from "./run-events.js";
 import { type RawVisibilityLogEntry, type VisibilityLogEvent, visibilityLogEvent } from "./visibility-log.js";
 import {
   defaultMaxlag,
@@ -641,6 +641,8 @@ export class MediaWikiClient implements RevisionFetcher, RevisionSource, DiffFet
         Accept: "application/json",
         "Accept-Encoding": "gzip",
       };
+      const traceId = getRunTraceId();
+      if (traceId) headers["X-Refract-Trace-Id"] = traceId;
 
       if (token) {
         headers.Authorization = `Bearer ${token}`;

@@ -234,7 +234,7 @@ export const PAGES: Record<string, (text: string) => string> = {
   "docs/mcp.md": (text) => updateToolPage(text, MCP_TOOLS),
   "apps/docs/src/content/docs/mcp.md": (text) => updateToolPage(text, MCP_TOOLS),
   ".well-known/mcp/server-card.json": (text) => updateToolCard(text, MCP_TOOLS),
-  "apps/docs/public/.well-known/mcp/server-card.json": (text) => updateToolCard(text, MCP_TOOLS),
+  "apps/docs/public/mcp/server-card.json": (text) => updateToolCard(text, MCP_TOOLS),
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
