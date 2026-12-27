@@ -119,6 +119,7 @@ function selectPinnedEvent(events: EvidenceEvent[]): EvidenceEvent | undefined {
 }
 
 function applyLoadedEvents(events: EvidenceEvent[]): void {
+	document.body.classList.remove("loading");
 	allEvents = events;
 	exportCtrl.setData(events);
 	const allTypes = collectEventTypes(events);
@@ -177,6 +178,7 @@ async function loadInitialData(): Promise<void> {
 		applyLoadedEvents(events);
 	} catch (err) {
 		console.warn("Could not load initial data:", err);
+		document.body.classList.remove("loading");
 	} finally {
 		throbber.stop();
 		if (embedOptions.embed) notifyEmbedHeight(window);
