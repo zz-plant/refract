@@ -46,6 +46,17 @@ export type RunEvent = RunEventBody & { at: string };
 export type RunEventListener = (event: RunEvent) => void;
 
 const listeners: RunEventListener[] = [];
+let activeTraceId: string | null = null;
+
+/** Sets the trace ID sent as `X-Refract-Trace-Id` on requests in this process, or clears it. */
+export function setRunTraceId(traceId: string | null): void {
+  activeTraceId = traceId;
+}
+
+/** The trace ID currently attached to requests, if any. */
+export function getRunTraceId(): string | null {
+  return activeTraceId;
+}
 
 /**
  * Calls `listener` with every run event emitted from now on, in this process, until the returned

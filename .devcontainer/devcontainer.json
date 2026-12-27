@@ -1,6 +1,6 @@
 {
 	"name": "Refract",
-	"image": "oven/bun:1.4.5",
+	"image": "oven/bun:1.5.0",
 	"features": {
 		"ghcr.io/devcontainers/features/node:1": { "version": "22" },
 		"ghcr.io/devcontainers/features/python:1": { "version": "3.12" },

@@ -70,7 +70,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         if: github.ref == 'refs/heads/main'
         with:
-          bun-version: "1.4.5"
+          bun-version: "1.5.0"
       - name: Tag the version if it is new
         id: main
         if: github.ref == 'refs/heads/main'
@@ -94,6 +94,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -102,7 +103,7 @@ jobs:
           ref: ${{ needs.guard.outputs.sha }}
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.4.5"
+          bun-version: "1.5.0"
 
       - uses: actions/setup-node@v7
         with:
@@ -130,8 +131,8 @@ jobs:
         run: bun scripts/check-release.ts --registry --pack
 
       - name: Publish packages
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # npm trusted publishing exchanges this job's OIDC token for a
+        # short-lived publish credential; no long-lived NPM_TOKEN is stored.
         run: |
           # Resolve npm from the Node toolchain explicitly. setup-bun puts a
           # bun-backed `npm` earlier in PATH, and bun's implementation does not
@@ -249,6 +250,26 @@ jobs:
             echo "Publish failed for:$FAILED"
             exit 1
           fi
+
+      - name: Pack release tarballs
+        run: |
+          NPM="$(dirname "$(which node)")/npm"
+          rm -rf release-artifacts && mkdir -p release-artifacts
+          for pkg in $(bun scripts/check-release.ts --order); do
+            (cd "$pkg" && "$NPM" pack --pack-destination "$GITHUB_WORKSPACE/release-artifacts")
+          done
+          ls -l release-artifacts
+
+      - name: Attest release tarballs
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release-artifacts/*.tgz
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-tarballs-${{ needs.guard.outputs.tag }}
+          path: release-artifacts/*.tgz
+          retention-days: 30
 
       # The registry reads mcpName from the npm package to confirm ownership of
       # the name in server.json, so this has to follow the npm publish above.
