@@ -1,7 +1,7 @@
 # Page changes to review
 
-Report: 2b6390406c1c8b12d4b0958ecf06f1a4c855d447116dffd0a806c33067b4fc6f
-Made with Refract 0.16.0. Covers edits to the article, not its talk page.
+Report: da3074ecb6479dbc81252b1b19117b1ea78f6d3ad40c320f099a8e81c50d8359
+Made with Refract 0.16.1. Covers edits to the article, not its talk page.
 
 ## Rivergate Library (fictional)
 
@@ -29,6 +29,6 @@ After:
 (empty)
 ```
 
-Once you've read the full report, mark it reviewed: refract review --state-dir './review-state' --ack 2b6390406c1c8b12d4b0958ecf06f1a4c855d447116dffd0a806c33067b4fc6f
+Once you've read the full report, mark it reviewed: refract review --state-dir './review-state' --ack da3074ecb6479dbc81252b1b19117b1ea78f6d3ad40c320f099a8e81c50d8359
 
 That covers everything in the report, including the 9 hidden by your filters.

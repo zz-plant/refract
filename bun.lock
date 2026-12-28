@@ -59,7 +59,7 @@
     },
     "packages/cli": {
       "name": "@refract-org/cli",
-      "version": "0.16.0",
+      "version": "0.16.1",
       "bin": {
         "refract": "dist/src/cli.js",
         "wikihistory": "dist/src/cli.js",
@@ -105,7 +105,7 @@
         "@refract-org/evidence-graph": "^0.6.1",
       },
       "devDependencies": {
-        "@refract-org/cli": "^0.16.0",
+        "@refract-org/cli": "^0.16.1",
       },
     },
     "packages/persistence": {
