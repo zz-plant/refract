@@ -12,7 +12,7 @@ Refract 0.15 is a deterministic observation engine for versioned public knowledg
 
 ## How to help
 
-- Pick up a scoped task from [`.github/workqueue/`](./.github/workqueue/) with `status: ready`.
+- Browse the scoped tasks in [`.github/workqueue/`](./.github/workqueue/); `status: proposed` items need a decision before starting, so ask in a discussion first.
 - Look for [good first issues](https://github.com/zz-plant/refract/labels/good%20first%20issue), or open a [discussion](https://github.com/zz-plant/refract/discussions) about what you would like Refract to observe.
 - Read [CONTRIBUTING.md](./CONTRIBUTING.md) and [ARCHITECTURE.md](./ARCHITECTURE.md) before changing code.
 
