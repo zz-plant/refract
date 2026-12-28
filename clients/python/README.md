@@ -12,7 +12,7 @@ Once the PyPI trusted publisher is registered and a release is published, `pip i
 
 That installs the adapter; it still needs the Refract CLI. Pick one:
 
-- `npm install -g @refract-org/cli@0.16.0` (Node.js 20+; pin the version you want)
+- `npm install -g @refract-org/cli@0.16.1` (Node.js 20+; pin the version you want)
 - a standalone binary from the [GitHub releases](https://github.com/zz-plant/refract/releases) (macOS, Linux, Windows; no Node.js needed)
 - set `REFRACT_BINARY=/path/to/refract` or pass `Refract(binary="/path/to/refract")`
 

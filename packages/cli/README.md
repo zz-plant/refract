@@ -1,6 +1,6 @@
 # @refract-org/cli
 
-`git log` for public knowledge. This package installs the `refract` command (aliases: `wikihistory` and `refract-mcp`, where `refract-mcp` runs `refract mcp`).
+`git log` for public knowledge. This package installs the `refract` command (alias: `wikihistory`).
 
 ```bash
 npx @refract-org/cli claim Pluto --text "ninth and smallest" --from 71593043 --to 71601937
@@ -38,7 +38,7 @@ refract init
 | `diff --wiki-a <url> --wiki-b <url> <topic>` | Cross-wiki comparison of a topic |
 | `eval` | Run evaluation harness against benchmark pages |
 | `classify <boundary>` | Make one judgment call, such as whether an edit is a revert, with the default rule or a model you choose |
-| `mcp` | Start Model Context Protocol server (stdio, or Streamable HTTP with `--http <port>`); `refract-mcp` is an alias for this command |
+| `mcp` | Start Model Context Protocol server (stdio, or Streamable HTTP with `--http <port>`) |
 
 ### Options
 

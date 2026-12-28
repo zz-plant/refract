@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1 (2026-12-28)
+
+### Fixed
+- **`npx @refract-org/cli` works again.** The CLI package no longer adds a third, different `bin` target: npm cannot choose an executable when a package has more than one distinct bin target, so 0.16.0's `npx @refract-org/cli` failed with "could not determine executable to run". `refract mcp` is unchanged; the `refract-mcp` launcher stays in `@refract-org/mcp`, which now invokes `refract` explicitly when it falls back to npx.
+
 ## 0.16.0 (2026-12-27)
 
 ### Added
