@@ -54,6 +54,15 @@ this checklist next to a release or an incident.
    `gh workflow run python-publish.yml --ref main`, or let the next release tag
    run it. If a tag only changes JS packages, the upload skips existing files.
 
+7. A package that has never been published cannot use npm OIDC trusted
+   publishing for its first upload; npm answers the PUT with 404 until the
+   package exists. Publish it once with a maintainer token (`npm login`, then
+   `npm publish --access public` in the package directory) and register the
+   trusted publisher in the package's npm settings; later releases can use the
+   workflow again. This applies to `@refract-org/persistence` until its first
+   publish. If the publish job fails after the CLI reached npm, run the `MCP
+   registry` workflow manually so `server.json` catches up.
+
 ## Container rollback
 
 1. Pull the previous immutable version tag (or digest) instead of retagging
