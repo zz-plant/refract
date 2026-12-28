@@ -62,14 +62,13 @@
       "version": "0.16.0",
       "bin": {
         "refract": "dist/src/cli.js",
-        "refract-mcp": "dist/src/mcp-bin.js",
         "wikihistory": "dist/src/cli.js",
       },
       "dependencies": {
         "@refract-org/analyzers": "^0.11.1",
         "@refract-org/evidence-graph": "^0.6.1",
         "@refract-org/ingestion": "^0.10.1",
-        "@refract-org/mcp": "^0.1.16",
+        "@refract-org/mcp": "^0.1.17",
         "commander": "^15.1.0",
       },
       "optionalDependencies": {
@@ -98,7 +97,7 @@
     },
     "packages/mcp": {
       "name": "@refract-org/mcp",
-      "version": "0.1.16",
+      "version": "0.1.17",
       "bin": {
         "refract-mcp": "dist/src/bin.js",
       },

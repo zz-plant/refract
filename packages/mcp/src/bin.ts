@@ -20,7 +20,9 @@ try {
   commandArgs = [join(dirname(manifestPath), bin), "mcp", ...args];
 } catch {
   command = process.platform === "win32" ? "npx.cmd" : "npx";
-  commandArgs = ["-y", "@refract-org/cli", "mcp", ...args];
+  // Name the package and the `refract` bin explicitly: npx cannot infer a bin
+  // when a package has more than one distinct bin target.
+  commandArgs = ["-y", "-p", "@refract-org/cli", "refract", "mcp", ...args];
 }
 
 const child = spawn(command, commandArgs, {

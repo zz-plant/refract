@@ -1,6 +1,6 @@
 {
   "name": "@refract-org/mcp",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "type": "module",
   "private": false,
   "description": "MCP server launcher and tools for Refract \u2014 exposes deterministic knowledge-change observation as AI agent tools",
