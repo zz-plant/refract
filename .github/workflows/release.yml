@@ -174,4 +174,4 @@ jobs:
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$TAG" dist-bin/refract-* dist-bin/SHA256SUMS --clobber
+        run: gh release upload "$TAG" dist-bin/refract-* dist-bin/SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
