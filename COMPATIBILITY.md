@@ -129,7 +129,7 @@ Consumers SHOULD accept events with the same minor schema version and MAY accept
 
 ## Last audit
 
-The cross-repo audit ([MAINT-01](./.github/workqueue/MAINT-01.md)) last ran on
+The cross-repo audit last ran on
 2026-12-08, against `f07e1c1`. The sibling repositories it once named now live
 in this repository or no longer exist, so it covers `apps/ui`, `apps/docs`,
 `clients/python` and `demo-data/` here, and the two external consumers above.
