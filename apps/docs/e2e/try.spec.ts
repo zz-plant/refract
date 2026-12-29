@@ -102,6 +102,43 @@ test("a title shows what its latest edits changed", async ({ page }) => {
 	);
 });
 
+test("a changed word keeps the space before it, and a mark gains none", async ({
+	page,
+}) => {
+	const versions = [
+		"The library is open until six every weekday of the year. Books can be borrowed.",
+		"The library is open until eight, every weekday of the year. Books can be borrowed.",
+	];
+	await page.route("https://*.wikipedia.org/**", (route) =>
+		route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			json: {
+				query: {
+					pages: [
+						{
+							pageid: 1,
+							title: "Library",
+							revisions: versions.map((content, i) => ({
+								revid: i + 1,
+								timestamp: `2026-01-0${i + 1}T00:00:00Z`,
+								comment: "",
+								size: content.length,
+								slots: { main: { content } },
+							})),
+						},
+					],
+				},
+			},
+		}),
+	);
+	await page.goto("/refract/try/");
+	await page.getByLabel("Page title or address").fill("Library");
+	await page.getByRole("button", { name: "See the changes" }).click();
+	await expect(page.locator("[data-try-result] blockquote").first()).toHaveText(
+		"The library is open until six eight, every weekday of the year",
+	);
+});
+
 test("a page that isn't there, and a site that isn't Wikipedia", async ({
 	page,
 }) => {

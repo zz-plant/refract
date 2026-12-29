@@ -213,7 +213,7 @@ function toLine(event: EvidenceEvent, label: string): Line {
 				? wordDiff(before, after)
 				: [
 						{ op: "del" as const, text: before },
-						{ op: "add" as const, text: after },
+						{ op: "add" as const, text: before && after ? ` ${after}` : after },
 					].filter(({ text }) => text),
 	};
 }
