@@ -1,0 +1,137 @@
+/**
+ * Compares the edits Refract credits with adding and removing words with the ones WikiWho does, over
+ * fixed ranges of four English Wikipedia pages, and prints the tables in docs/benchmarks/wikiwho.md.
+ *
+ *   bun scripts/benchmark-wikiwho.ts     (needs `bun run build` first, and access to both services)
+ *
+ * WikiWho follows every token of a page and says which revision it came in with and which ones took it
+ * out. Refract compares each revision with the one before and lists changed sentences, citations,
+ * templates, links and categories. So the two can be compared on one question: which edit added, or
+ * removed, this word? benchmarks.yml runs this when the script changes, for anyone whose own machine
+ * can't reach the two services.
+ */
+import { buildRevisionEvents, wordDiff } from "@refract-org/analyzers";
+import type { EvidenceEvent } from "@refract-org/evidence-graph";
+import { MediaWikiClient } from "@refract-org/ingestion";
+
+export const RANGES = [
+  { page: "Bitcoin", from: 345930425, to: 369393212 },
+  { page: "Pluto", from: 71593043, to: 71601937 },
+  { page: "GPT-4", from: 1358825976, to: 1368364186 },
+  { page: "CRISPR", from: 1356786191, to: 1369215477 },
+];
+
+const USER_AGENT = "RefractBenchmark/1.0 (https://github.com/zz-plant/refract)";
+
+export interface Token {
+  str: string;
+  o_rev_id: number;
+  /** Revisions that took the token out, oldest first. */
+  out: number[];
+}
+type Bag = Map<string, number>;
+
+/** Words as both sides can count them: lower case, letters and digits, markup and punctuation dropped. */
+export function toWords(text: string): string[] {
+  return text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+function bag(words: Iterable<string>): Bag {
+  const counts: Bag = new Map();
+  for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
+  return counts;
+}
+const size = (words: Bag) => [...words.values()].reduce((sum, n) => sum + n, 0);
+
+/** How many words of `a` are also in `b`, each counted as often as it is in both. */
+export function overlap(a: Bag, b: Bag): number {
+  let shared = 0;
+  for (const [word, n] of a) shared += Math.min(n, b.get(word) ?? 0);
+  return shared;
+}
+
+/** WikiWho's tokens by the revision that `edit` names for each, as words. */
+export function byEdit(tokens: readonly Token[], edit: (token: Token) => number | undefined): Map<number, Bag> {
+  const words = new Map<number, string[]>();
+  for (const token of tokens) {
+    const revision = edit(token);
+    if (revision === undefined) continue;
+    const list = words.get(revision) ?? [];
+    list.push(...toWords(token.str));
+    words.set(revision, list);
+  }
+  return new Map([...words].map(([revision, list]) => [revision, bag(list)]));
+}
+
+/** The words Refract's events at one revision say were added or removed. */
+export function changedWords(events: readonly EvidenceEvent[], op: "add" | "del"): Bag {
+  const words: string[] = [];
+  for (const { eventType, before, after } of events) {
+    // This event carries the whole section, changed or not. The others say what changed in it.
+    if (eventType === "section_reorganized") continue;
+    for (const part of wordDiff(before, after)) if (part.op === op) words.push(...toWords(part.text));
+  }
+  return bag(words);
+}
+
+export interface Agreement {
+  agreed: number;
+  total: number;
+}
+
+/** Of the words WikiWho dates to an edit in the range, how many Refract reports at that same edit. */
+export function agreement(wikiwho: Map<number, Bag>, events: readonly EvidenceEvent[], op: "add" | "del"): Agreement {
+  const result = { agreed: 0, total: 0 };
+  for (const [revision, words] of wikiwho) {
+    const reported = changedWords(
+      events.filter(({ toRevisionId }) => toRevisionId === revision),
+      op,
+    );
+    result.agreed += overlap(words, reported);
+    result.total += size(words);
+  }
+  return result;
+}
+
+async function wikiwhoTokens(page: string, revision: number): Promise<Token[]> {
+  const url = `https://wikiwho.wmcloud.org/en/api/v1.0.0-beta/rev_content/${encodeURIComponent(page)}/${revision}/?o_rev_id=true&editor=false&token_id=false&in=false&out=true`;
+  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(180_000) });
+  if (!response.ok) throw new Error(`WikiWho answered ${response.status} for ${page} at ${revision}`);
+  const { revisions } = (await response.json()) as { revisions: Array<Record<string, { tokens: Token[] }>> };
+  return revisions[0][String(revision)].tokens;
+}
+
+const percent = ({ agreed, total }: Agreement) =>
+  total === 0
+    ? "–"
+    : `${((100 * agreed) / total).toFixed(1)}% (${agreed.toLocaleString("en-US")} of ${total.toLocaleString("en-US")})`;
+
+if (import.meta.main) {
+  const client = new MediaWikiClient({ userAgent: USER_AGENT });
+  const sums = { added: { agreed: 0, total: 0 }, removed: { agreed: 0, total: 0 } };
+  console.log("| Page | Edits | Words added: same edit | Words removed: same edit |\n|---|---|---|---|");
+  for (const { page, from, to } of RANGES) {
+    const revisions = await client.fetchRevisions(page, { direction: "newer", startRevId: from, endRevId: to });
+    const events = buildRevisionEvents(revisions);
+    const inRange = new Set(revisions.slice(1).map(({ revId }) => revId));
+    const within = (revision?: number) => (revision && inRange.has(revision) ? revision : undefined);
+
+    // Words on the page at the end, by the edit that brought them in.
+    const added = agreement(
+      byEdit(await wikiwhoTokens(page, to), ({ o_rev_id }) => within(o_rev_id)),
+      events,
+      "add",
+    );
+    // Words on the page at the start, by the first edit that took them out.
+    const removed = agreement(
+      byEdit(await wikiwhoTokens(page, from), ({ out }) => within(out.find((revision) => revision > from))),
+      events,
+      "del",
+    );
+    for (const [name, one] of Object.entries({ added, removed })) {
+      sums[name as keyof typeof sums].agreed += one.agreed;
+      sums[name as keyof typeof sums].total += one.total;
+    }
+    console.log(`| ${page} | ${inRange.size} | ${percent(added)} | ${percent(removed)} |`);
+  }
+  console.log(`| All | | ${percent(sums.added)} | ${percent(sums.removed)} |`);
+}
