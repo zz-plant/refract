@@ -12,6 +12,16 @@
 # because reproducibility is the whole point: a trailing window changes every
 # day. Full-history analysis is not used because the largest pages exceed any
 # fixed heap (see observe.yml).
+#
+# Each page ends at the revision the manifest in this repo gives for it, so a
+# newer Refract reads the same revisions. A page the manifest doesn't have yet
+# is read to its latest revision.
+#
+# REFRACT_CLI runs another copy of Refract, such as one installed from npm, so
+# that the version in the manifest is one a reader can install. By default it is
+# the one built in this checkout.
+#
+# package-corpus.ts turns the result into a dataset to publish.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -35,7 +45,8 @@ PAGES=(
 
 mkdir -p "$OUT"
 MANIFEST="$OUT/manifest.json"
-VERSION=$(node -p "require('./package.json').version")
+REFRACT_CLI="${REFRACT_CLI:-packages/cli/dist/src/cli.js}"
+VERSION=$(node "$REFRACT_CLI" --version)
 
 echo '{' > "$MANIFEST.tmp"
 echo "  \"refractVersion\": \"$VERSION\"," >> "$MANIFEST.tmp"
@@ -50,8 +61,14 @@ for PAGE in "${PAGES[@]}"; do
   SLUG="${PAGE// /_}"; SLUG="${SLUG//,/}"
   FILE="$OUT/$SLUG.jsonl"
   echo "=== $PAGE ==="
-  if node packages/cli/dist/src/cli.js analyze "$PAGE" --depth detailed --json \
-      --since "$WINDOW_START" > "$FILE.tmp" 2> "$OUT/$SLUG.log"; then
+  LAST=$(node -e '
+    const { existsSync, readFileSync } = require("node:fs");
+    const [, file, page] = process.argv;
+    const pages = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).pages : [];
+    console.log(pages.find((entry) => entry.page === page)?.lastRevisionId ?? "");
+  ' "$MANIFEST" "$PAGE")
+  if node "$REFRACT_CLI" analyze "$PAGE" --depth detailed --json \
+      --since "$WINDOW_START" ${LAST:+--to "$LAST"} > "$FILE.tmp" 2> "$OUT/$SLUG.log"; then
     mv "$FILE.tmp" "$FILE"
     COUNT=$(wc -l < "$FILE" | tr -d ' ')
     SHA=$(shasum -a 256 "$FILE" | cut -d' ' -f1)
