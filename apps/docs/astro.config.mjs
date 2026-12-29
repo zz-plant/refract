@@ -210,6 +210,7 @@ export default defineConfig({
 						),
 						page("RAG provenance", "tutorials/rag-provenance", "Code"),
 						page("MCP agent", "tutorials/mcp-agent", "Agents"),
+						page("Remote MCP server", "tutorials/remote-mcp", "Agents"),
 						page(
 							"Scheduled monitoring",
 							"tutorials/scheduled-monitoring",

@@ -67,6 +67,10 @@ export const LLMS_SECTIONS = [
 				page: "tutorials/mcp-agent",
 				note: "connect an agent, then have it analyze a page, track a claim, classify a boundary with a model and verify the results",
 			},
+			{
+				page: "tutorials/remote-mcp",
+				note: "run `refract mcp --http` on a server behind HTTPS and a bearer token, with a Docker Compose example, every `REFRACT_MCP_*` setting and what a token holder can do",
+			},
 		],
 	},
 	{
