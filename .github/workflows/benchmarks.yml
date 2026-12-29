@@ -1,0 +1,41 @@
+# Runs the WikiWho comparison, which needs Wikipedia and WikiWho, and prints its
+# table in the run's summary. By hand, or on a pull request that changes the
+# script, for a contributor whose own machine can't reach the two services.
+#
+# A pull request runs its author's code here, so the job must stay on
+# `pull_request` (never `pull_request_target`), with a read-only token that is
+# not left in the checkout, and no secrets.
+name: Benchmarks
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/benchmark-wikiwho.ts
+      - .github/workflows/benchmarks.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  wikiwho:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Compare with WikiWho
+        run: |
+          set -o pipefail
+          bun scripts/benchmark-wikiwho.ts --misses | tee -a "$GITHUB_STEP_SUMMARY"
