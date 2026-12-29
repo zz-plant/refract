@@ -20,6 +20,8 @@ See how a page's sentences, citations, and structure changed, revision by revisi
 
 On 24 August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet. Wikipedia's Pluto article went through 43 revisions in under an hour that afternoon. Here's how the first sentence changed along the way:
 
+![Eight versions of the first sentence of Wikipedia's Pluto article, each shown at the minute it was saved on August 24, 2006. It starts as "Pluto is the ninth and smallest" at 13:39 UTC and ends as "Pluto was considered the ninth and smallest" at 14:37. The table below has every version.](./docs/examples/pluto.svg)
+
 | UTC | First sentence | Source |
 |-----|----------------|--------|
 | 13:39 | Pluto **is** the ninth and smallest of the traditional planets of the Solar system, though its status as a planet has been disputed… | [revision](https://en.wikipedia.org/w/index.php?oldid=71593043) |
@@ -140,6 +142,12 @@ A citation doesn't prove that the source backs up the sentence, and new wording 
 | Python | You work in Python and want events as dataclasses, DataFrames, or LangChain documents | `refract-py` (sync `Refract` and async `AsyncRefract`; [install from git until PyPI publish is enabled](./clients/python/README.md)) |
 | Agent skill | You want your coding agent to pick the right command | `npx skills add zz-plant/refract -g` |
 | Viewer | You want to browse an exported file in a browser | [Hosted viewer](https://zz-plant.github.io/refract/viewer/); source in [`apps/ui`](./apps/ui) |
+
+The viewer, showing its sample data:
+
+[![Refract's viewer with three numbered marks. 1: a selected event in the revision timeline, a sentence that was modified. 2: the word-level diff for that event, with removed words struck through and added words in green. 3: a chart of citations added, removed and replaced.](./docs/images/viewer.png)](https://zz-plant.github.io/refract/viewer/)
+
+**1** Every change, in order. **2** What changed in the one you picked, word by word. **3** Citations added, removed and replaced.
 
 [Library adapter and data integrations](./docs/integrations.md) · [MCP setup](./docs/mcp.md) · [Agent skill](./skills/refract/SKILL.md) · [Private wiki access](./docs/usage.md#other-mediawiki-instances)
 

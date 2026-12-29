@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-labelledby="title desc">
+  <title id="title">Wikipedia's first sentence about Pluto, August 24, 2006</title>
+  <desc id="desc">In under an hour the wording goes from "Pluto is the ninth and smallest" to "Pluto was considered the ninth and smallest", through 6 versions in between.</desc>
+  <style>
+    .f { opacity: 0; animation: show 20.8s linear infinite; }
+    @keyframes show { 0% { opacity: 0 } 0.8% { opacity: 1 } 12.500% { opacity: 1 } 13.300% { opacity: 0 } 100% { opacity: 0 } }
+    @media (prefers-reduced-motion: reduce) { .f { animation: none } .f:last-of-type { opacity: 1 } }
+  </style>
+  <rect width="960" height="440" rx="14" fill="#0f172a"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <text x="48" y="58" font-size="20" fill="#94a3b8">Wikipedia, “Pluto”, first sentence · August 24, 2006</text>
+    <path d="M48 374H912" stroke="#475569" stroke-width="3"/>
+    <circle cx="48" cy="374" r="6" fill="#64748b"/><circle cx="62" cy="374" r="6" fill="#64748b"/><circle cx="80" cy="374" r="6" fill="#64748b"/><circle cx="355" cy="374" r="6" fill="#64748b"/><circle cx="494" cy="374" r="6" fill="#64748b"/><circle cx="514" cy="374" r="6" fill="#64748b"/><circle cx="666" cy="374" r="6" fill="#64748b"/><circle cx="912" cy="374" r="6" fill="#64748b"/>
+    <text x="48" y="412" font-size="16" fill="#94a3b8">13:39</text>
+    <text x="912" y="412" text-anchor="end" font-size="16" fill="#94a3b8">14:37</text>
+    <text x="480" y="412" text-anchor="middle" font-size="16" fill="#94a3b8">Text by Wikipedia contributors, CC BY-SA 4.0</text>
+  <g class="f" style="animation-delay:0.0s">
+    <text x="48" y="112" font-size="25" fill="#94a3b8"><tspan font-weight="700" fill="#f8fafc">13:39</tspan> UTC</text>
+    <text x="912" y="112" text-anchor="end" font-size="18" fill="#94a3b8">revision 71593043</text>
+    <text x="48" y="178" font-size="42" font-weight="700" fill="#f8fafc">Pluto <tspan fill="#fbbf24">is</tspan></text>
+    <text x="48" y="222" font-size="20" fill="#cbd5e1">the ninth and smallest of the traditional planets of the Solar system, though its status</text>
+    <text x="48" y="252" font-size="20" fill="#cbd5e1">as a planet has been disputed in recent years</text>
+    <circle cx="48" cy="374" r="11" fill="#fbbf24"/>
+  </g>
+  <g class="f" style="animation-delay:2.6s">
+    <text x="48" y="112" font-size="25" fill="#94a3b8"><tspan font-weight="700" fill="#f8fafc">13:40</tspan> UTC</text>
+    <text x="912" y="112" text-anchor="end" font-size="18" fill="#94a3b8">revision 71593165</text>
+    <text x="48" y="178" font-size="42" font-weight="700" fill="#f8fafc">Pluto <tspan fill="#fbbf24">is</tspan></text>
+    <text x="48" y="222" font-size="20" fill="#cbd5e1">the ninth and smallest of the traditional planets of the Solar system, but on August 24,</text>
+    <text x="48" y="252" font-size="20" fill="#cbd5e1">2006 it was 'demoted' and stripped of its planetary status by the International</text>
+    <text x="48" y="282" font-size="20" fill="#cbd5e1">Astronomical Union at their Prague meeting</text>
+    <circle cx="62" cy="374" r="11" fill="#fbbf24"/>
+  </g>
+  <g class="f" style="animation-delay:5.2s">
+    <text x="48" y="112" font-size="25" fill="#94a3b8"><tspan font-weight="700" fill="#f8fafc">13:41</tspan> UTC</text>
+    <text x="912" y="112" text-anchor="end" font-size="18" fill="#94a3b8">revision 71593296</text>
+    <text x="48" y="178" font-size="42" font-weight="700" fill="#f8fafc">Pluto <tspan fill="#fbbf24">was until recently considered</tspan></text>
+    <text x="48" y="222" font-size="20" fill="#cbd5e1">the ninth and smallest of the traditional planets of the Solar system, but on August 24,</text>
+    <text x="48" y="252" font-size="20" fill="#cbd5e1">2006 it was 'demoted' and stripped of its planetary status by the International</text>
+    <text x="48" y="282" font-size="20" fill="#cbd5e1">Astronomical Union at their Prague meeting</text>
+    <circle cx="80" cy="374" r="11" fill="#fbbf24"/>
+  </g>
+  <g class="f" style="animation-delay:7.8s">
+    <text x="48" y="112" font-size="25" fill="#94a3b8"><tspan font-weight="700" fill="#f8fafc">13:59</tspan> UTC</text>
+    <text x="912" y="112" text-anchor="end" font-size="18" fill="#94a3b8">revision 71595967</text>
+    <text x="48" y="178" font-size="42" font-weight="700" fill="#f8fafc">Pluto <tspan fill="#fbbf24">is considered</tspan></text>
+    <text x="48" y="222" font-size="20" fill="#cbd5e1">the ninth and smallest of the traditional planets of the Solar system, except by the</text>
+    <text x="48" y="252" font-size="20" fill="#cbd5e1">IAU: on August 24, 2006 it was 'demoted' and stripped of its planetary status by the</text>
+    <text x="48" y="282" font-size="20" fill="#cbd5e1">International Astronomical Union at their Prague meeting</text>
+    <circle cx="355" cy="374" r="11" fill="#fbbf24"/>
+  </g>
+  <g class="f" style="animation-delay:10.4s">
+    <text x="48" y="112" font-size="25" fill="#94a3b8"><tspan font-weight="700" fill="#f8fafc">14:09</tspan> UTC</text>
+    <text x="912" y="112" text-anchor="end" font-size="18" fill="#94a3b8">revision 71597482</text>
+    <text x="48" y="178" font-size="42" font-weight="700" fill="#f8fafc">Pluto <tspan fill="#fbbf24">is widely considered</tspan></text>
+    <text x="48" y="222" font-size="20" fill="#cbd5e1">the ninth and smallest of the traditional planets of the Solar system</text>
+    <circle cx="494" cy="374" r="11" fill="#fbbf24"/>
+  </g>
+  <g class="f" style="animation-delay:13.0s">
+    <text x="48" y="112" font-size="25" fill="#94a3b8"><tspan font-weight="700" fill="#f8fafc">14:10</tspan> UTC</text>
+    <text x="912" y="112" text-anchor="end" font-size="18" fill="#94a3b8">revision 71597671</text>
+    <text x="48" y="178" font-size="42" font-weight="700" fill="#f8fafc">Pluto <tspan fill="#fbbf24">was considered</tspan></text>
+    <text x="48" y="222" font-size="20" fill="#cbd5e1">the ninth and smallest of the traditional planets of the Solar system</text>
+    <circle cx="514" cy="374" r="11" fill="#fbbf24"/>
+  </g>
+  <g class="f" style="animation-delay:15.6s">
+    <text x="48" y="112" font-size="25" fill="#94a3b8"><tspan font-weight="700" fill="#f8fafc">14:20</tspan> UTC</text>
+    <text x="912" y="112" text-anchor="end" font-size="18" fill="#94a3b8">revision 71599252</text>
+    <text x="48" y="178" font-size="42" font-weight="700" fill="#f8fafc">Pluto <tspan fill="#fbbf24">at one time was considered</tspan></text>
+    <text x="48" y="222" font-size="20" fill="#cbd5e1">the ninth and smallest of the traditional planets of the Solar system by the IAU and the</text>
+    <text x="48" y="252" font-size="20" fill="#cbd5e1">general public for much of the twentieth century, and into the early 21st</text>
+    <circle cx="666" cy="374" r="11" fill="#fbbf24"/>
+  </g>
+  <g class="f" style="animation-delay:18.2s">
+    <text x="48" y="112" font-size="25" fill="#94a3b8"><tspan font-weight="700" fill="#f8fafc">14:37</tspan> UTC</text>
+    <text x="912" y="112" text-anchor="end" font-size="18" fill="#94a3b8">revision 71601937</text>
+    <text x="48" y="178" font-size="42" font-weight="700" fill="#f8fafc">Pluto <tspan fill="#fbbf24">was considered</tspan></text>
+    <text x="48" y="222" font-size="20" fill="#cbd5e1">the ninth and smallest of the planets of the Solar system by the International</text>
+    <text x="48" y="252" font-size="20" fill="#cbd5e1">Astronomical Union (IAU) and the general public for much of the twentieth century, and</text>
+    <text x="48" y="282" font-size="20" fill="#cbd5e1">into the early 21st</text>
+    <circle cx="912" cy="374" r="11" fill="#fbbf24"/>
+  </g>
+  </g>
+</svg>
