@@ -114,7 +114,7 @@ function cutoffOf(date: string): string {
  * restoration. Ingestion keeps its own copy because the boundary lets
  * analyzers import nothing from it.
  */
-function exactRestorations<R extends SnapshotRevision>(sorted: readonly R[], windowHours: number): Set<number> {
+export function exactRestorations<R extends SnapshotRevision>(sorted: readonly R[], windowHours: number): Set<number> {
   const windowMs = windowHours * 60 * 60 * 1000;
   const lastIndexBySha1 = new Map<string, number>();
   const reverted = new Set<number>();

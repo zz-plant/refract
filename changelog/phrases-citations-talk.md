@@ -1,0 +1,4 @@
+### Added
+- **`phraseHistory` says when a phrase entered and left a section, each time** (`@refract-org/analyzers`, #112). It gives the first and last appearance, whether the phrase is there now, and every stay between, each with its revision and sentence. `complete` is `false` when it ran out of requests.
+- **`sentenceCitations` lists the citations on one sentence** (`@refract-org/analyzers`, #111). Each source is labelled by its site, title, publisher, work, or author and year. Compare two revisions to see which sources an edit added or removed.
+- **`talkEdits` and `talkActivityAround` say which talk-page sections were being edited around an article edit** (`@refract-org/analyzers`, #110). They read the talk page's revision list, so no talk page is fetched, and headings that may name an editor are left out.

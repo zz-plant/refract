@@ -35,7 +35,7 @@ export interface ClosingExcerptOptions {
 }
 
 /** Text folded for comparison: compatibility forms, one kind of quote and hyphen, single spaces, lower case. */
-function fold(s: string): string {
+export function fold(s: string): string {
   return (
     s
       .normalize("NFKC")

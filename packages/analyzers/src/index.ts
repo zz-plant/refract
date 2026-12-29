@@ -169,6 +169,15 @@ export {
   windowPageMoves,
 } from "./page-move-detector.js";
 export type {
+  PhraseHistory,
+  PhraseHistoryOptions,
+  PhraseRevision,
+  PhraseSighting,
+  PhraseStretch,
+  SectionFetcher,
+} from "./phrase-history.js";
+export { phraseHistory } from "./phrase-history.js";
+export type {
   PropagationOptions,
   TextBorrowingSpan,
   TextPropagationResult,
@@ -201,6 +210,8 @@ export {
   extractKeyTerms,
   extractQuantitativeFindings,
 } from "./semantic-enrichment.js";
+export type { CitedSource, CitedSourceKind, SentenceCitations } from "./sentence-citations.js";
+export { sentenceCitations } from "./sentence-citations.js";
 export { wordOverlapRatio } from "./sentence-diff.js";
 export type { EditStretch, SlotChange, SlotEdit, SlotRead, SlotRevision } from "./slot-edits.js";
 export { editStretches, slotEdits, undoneSlotChanges } from "./slot-edits.js";
@@ -228,6 +239,8 @@ export {
 } from "./talk-closes.js";
 export type { TalkCorrelationOptions } from "./talk-correlator.js";
 export { correlateTalkRevisions } from "./talk-correlator.js";
+export type { TalkEdit, TalkEditMetadata, TalkSectionActivity, TalkWindow } from "./talk-edits.js";
+export { talkActivityAround, talkEdits } from "./talk-edits.js";
 export type {
   CloseOutcome,
   ProcessEdit,

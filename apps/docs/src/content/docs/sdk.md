@@ -311,6 +311,38 @@ const snapshot = await snapshotAt(
 
 `locateChange` reads leads through `fetchSections` as it is: `(ids) => client.fetchSections(ids, 0)`.
 
+**A phrase, a sentence's sources, and the talk page.** `phraseHistory` says when a phrase entered and left a section, each time. `sentenceCitations` lists the citations attached to one sentence. `talkEdits` and `talkActivityAround` say which talk-page sections were being edited around a moment, without fetching the talk page.
+
+```typescript
+import { MediaWikiClient } from "@refract-org/ingestion";
+import {
+  definitionalSentence,
+  phraseHistory,
+  sentenceCitations,
+  talkActivityAround,
+  talkEdits,
+} from "@refract-org/analyzers";
+
+const client = new MediaWikiClient();
+const revisions = await client.fetchRevisionMetadata("Pluto", { limit: 50_000 });
+
+// When did "dwarf planet" enter the lead, and did it ever leave?
+const history = await phraseHistory(revisions, "dwarf planet", (ids, section) => client.fetchSections(ids, section));
+console.log(history.first, history.presentNow, history.stretches.length);
+if (!history.complete) console.warn("Stopped at maxRequests; later stretches may be missing");
+
+// Which sources stand behind the opening definition today?
+const [latest] = await client.fetchRevisions("Pluto", { limit: 1 });
+const definition = definitionalSentence(latest.content, "Pluto");
+if (definition) console.log(sentenceCitations(latest.content, definition)?.sources);
+
+// What was being discussed when the phrase came in?
+const talk = talkEdits(await client.fetchRevisionMetadata("Talk:Pluto", { limit: 50_000 }));
+if (history.first) console.log(talkActivityAround(talk, history.first.timestamp));
+```
+
+`phraseHistory` reads up to 50 revisions a request and stops at `maxRequests`, 40 by default. A stay or an absence that lasted a few edits between revisions it read can be missed. `sentenceCitations` returns `null` when the text doesn't have the sentence. `talkEdits` drops headings that may name an editor.
+
 Key exports:
 - **Event pipeline** (0.5.1+): `buildRevisionEvents`, `annotateEvents`, and the per-pair steps `parseContent`, `computeStructuralDiffs`, `detectEditorialSignals`
 - Instances: `sectionDiffer`, `citationTracker`, `revertDetector`, `templateTracker`, `protectionTracker`
@@ -319,7 +351,9 @@ Key exports:
 - Privacy: `redactEditorIdentity` (removes editor names from summary text)
 - Parsers: `sanitizeWikitext`, `extractHeadingMap`, `extractWikilinks`, `extractCategories`, `countCitations`, `countCitationsByKind`, `matchShortFootnotes`, `countKeywordMentions`, `deriveSectionHeading`, `findSectionForText` and `buildSectionCharMap` (0.5.1+); `stripWikitext`, `stripWikitextSections`, `stripLead`, `stripSection`
 - **Passage histories and dates**: `claimHistory(revisions, text, { page })` (what `refract claim` and `get_statement_history` report), `findPassageMatch`, `nearestPassage`; `locateChange(candidates, isNew, fetchLeads, { k })` and `locateTransitions` (the edit inside a bracket that made a change); `snapshotAt(fetchers, title, date, { scope, section, excludeRevertedStates })` (what `refract snapshot` reports)
+- **Phrases and sources**: `phraseHistory(metadata, phrase, fetchSections, { section, at, maxRequests, revertedStates })`, `sentenceCitations(wikitext, sentence)`
 - **Wording**: `sameWording`, `contentWords`, `definitionalSentence(wikitext, title, { lang })`, `definitionHead(sentence, { lang })`, `DEFINITION_COPULAS` (en, de, es, fr); `also: DEFINITION_OPENINGS` reads three further openings where a sentence is otherwise not read
+- **Talk pages**: `talkEdits(metadata)`, `talkActivityAround(edits, timestamp, { beforeDays, afterDays })`
 - Cross-revision: `correlateTalkRevisions`, `diffObservations`, `parseTalkThreads`, `diffTalkThreads`, `diffTemplateParams`, `diffCategories`, `diffWikilinks`
 - Clusters & activity: `detectEditClusters`, `detectTalkActivitySpikes`
 - **Semantic enrichment** (v0.5.0+): `computeCertaintyProfile`, `computeDirectionSignal`, `computeEditMagnitude`, `computeContentChange`, `extractKeyTerms`, `extractQuantitativeFindings`
