@@ -4,8 +4,6 @@
 
 # Refract
 
-**`git log` for public knowledge.**
-
 See how a page's sentences, citations, and structure changed, revision by revision, as data you can check. It runs on your own computer, with no API key or AI model.
 
 [Documentation](https://zz-plant.github.io/refract/) · [Why Refract exists](https://zz-plant.github.io/refract/why-refract/) · [CLI reference](https://zz-plant.github.io/refract/cli/) · [Compared to XTools and WikiBlame](https://zz-plant.github.io/refract/compare/)
