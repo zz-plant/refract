@@ -5,7 +5,7 @@
 1. **Clone and build**: `git clone https://github.com/zz-plant/refract && cd refract && bun install && bun run build`. The Bun version is in [mise.toml](./mise.toml); `mise install` gets it.
 2. **Run the checks**: `bun run ci` should pass before you change anything
 3. **Pick a task**: [Good first issues](https://github.com/zz-plant/refract/labels/good%20first%20issue) are scoped for new contributors. If none fit, start a [discussion](https://github.com/zz-plant/refract/discussions) about what you would like to work on.
-4. **Read the architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md) — 5 minutes, saves hours of wrong turns
+4. **Read the architecture**: [ARCHITECTURE.md](./ARCHITECTURE.md), about 5 minutes
 5. **Build a custom analyzer**: [Tutorial](https://zz-plant.github.io/refract/tutorials/custom-analyzer/) steps through the full cycle
 6. **Follow the recipe**: [docs/contributor-recipes.md](./docs/contributor-recipes.md) lists every file to change for a new flag, command, MCP tool, analyzer or event type
 7. **Run `bun run ci` before opening a PR**. It is the same command GitHub runs, so a pass here is a pass there. While you work, `bun run check` runs only the tests your change can break, `bun run test:watch` keeps the suite running as you edit, and `bun run fix` rewrites what a script can: formatting, the JSON Schema files, the API reference and the captured examples. `bun run docs:dev` and `bun run ui:dev` start the app dev servers.
@@ -14,9 +14,9 @@
 
 | Package | Read first | Test command |
 |---|---|---|
-| `evidence-graph` | Types and schemas — no runtime deps | `bun run test` |
+| `evidence-graph` | Types and schemas, no runtime deps | `bun run test` |
 | `ingestion` | MediaWiki client, rate limiter | `bun run test` |
-| `analyzers` | Deterministic analyzers — pure functions over wikitext | `bun run test` |
+| `analyzers` | Deterministic analyzers, pure functions over wikitext | `bun run test` |
 | `cli` | Commander-based CLI | `bun run build` |
 | `eval` | Evaluation harness, ground truth labels | `bun run test` |
 
@@ -34,7 +34,7 @@ Use Conventional Commits: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test
 ## Code Style
 
 - TypeScript throughout
-- No comments unless explaining a non-obvious constraint (not what code does — what it must not do)
+- No comments unless explaining a non-obvious constraint (what the code must not do, rather than what it does)
 
 ## Pull Requests
 
@@ -67,7 +67,7 @@ The release version is `packages/cli/package.json`'s, and its tag is `v<version>
 - ❌ Prediction or forecasting modules
 - ❌ Automated Wikipedia editing or templating
 - ❌ Claims about "truth" or "accuracy" of Wikipedia content
-- ❌ Healthcare-specific vocabulary (drug names, FDA, clinical trials, payer language) — this repo is domain-agnostic
+- ❌ Healthcare-specific vocabulary (drug names, FDA, clinical trials, payer language): this repo is domain-agnostic
 
 ## What Belongs in Refract vs. NextConsensus
 
@@ -79,6 +79,6 @@ It belongs in refract if it is:
 
 Domain-specific classification (e.g., healthcare safety vs. efficacy), materiality
 scoring, and decision workflows belong in downstream applications like
-[NextConsensus](https://nextconsensus.com) — not in this repository.
+[NextConsensus](https://nextconsensus.com): not in this repository.
 
 See [repository-boundary.md](./docs/repository-boundary.md) for the full boundary.

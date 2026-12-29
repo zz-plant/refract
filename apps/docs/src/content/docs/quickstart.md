@@ -71,5 +71,5 @@ This searches the latest 50 revisions, so the first match is the first one among
 ## Next steps
 
 - [Review changes to wiki pages you rely on](../../../../../docs/review.md)
-- [CLI reference](cli.md) — flags and output formats
-- [Data integrations](integrations.md) — use the results in your own tools
+- [CLI reference](cli.md): flags and output formats
+- [Data integrations](integrations.md): use the results in your own tools

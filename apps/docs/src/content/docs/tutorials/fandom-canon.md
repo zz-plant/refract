@@ -1,12 +1,12 @@
 ---
 title: "Tutorial: Track canon changes on a Fandom wiki"
-description: "Monitor how a Fandom wiki's canon pages change over time: when lore-critical statements appear, disappear, or are rewritten — and how editorial consensus…"
+description: "Monitor how a Fandom wiki's canon pages change over time: when lore-critical statements appear, disappear, or are rewritten, and how editorial consensus…"
 ---
 
 ## Goal
 
 Monitor how a Fandom wiki's canon pages change over time: when lore-critical
-statements appear, disappear, or are rewritten — and how editorial consensus shifts.
+statements appear, disappear, or are rewritten, and how editorial consensus shifts.
 
 ## Steps
 
@@ -71,14 +71,14 @@ Fandom wikis differ from Wikipedia in important ways:
 | Signal | On Wikipedia | On Fandom wikis |
 |--------|-------------|-----------------|
 | **`sentence_first_seen`** | New factual claim | New character backstory, power level, or timeline entry |
-| **`sentence_removed`** | Claim removed (possibly contested) | Retcon — lore being erased or rewritten |
+| **`sentence_removed`** | Claim removed (possibly contested) | Retcon: lore being erased or rewritten |
 | **`category_added` / `category_removed`** | Content tagging change | Canon classification shift (e.g., "Canon characters" → "Legends characters") |
 | **`template_added`** | Policy template | "Citation needed" on lore claims, "Speculation" tags |
-| **`revert_detected`** | Editorial dispute | Canon war — competing interpretations of what's official |
+| **`revert_detected`** | Editorial dispute | Canon war: competing interpretations of what's official |
 
 **Retcon detection pattern**: Watch for `sentence_removed` on a long-standing claim
 followed by `sentence_first_seen` with different text in the same section. This is
-the mechanical signature of a retcon — old lore replaced by new canon.
+the mechanical signature of a retcon: old lore replaced by new canon.
 
 **Canon divergence across wikis**: Compare the same topic across two Fandom wikis with
 `refract diff`. Divergence in categories or template usage between wikis signals

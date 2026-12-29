@@ -37,19 +37,19 @@ reports have different structures. Use the CLI to review and acknowledge a repor
 
 ## What you'll see
 
-**Timeline** — Every event, in the order the file lists them. Click an event to see the word-level diff of what changed. Filter by event type to narrow the view.
+**Timeline**: Every event, in the order the file lists them. Click an event to see the word-level diff of what changed. Filter by event type to narrow the view.
 
-**Citations** — Bar chart of citation additions, removals, and replacements per revision, plus a table of every citation change.
+**Citations**: Bar chart of citation additions, removals, and replacements per revision, plus a table of every citation change.
 
-**Model confidence** — The confidence score of each event on the `model_interpretation` layer.
+**Model confidence**: The confidence score of each event on the `model_interpretation` layer.
 
-**Disputes** — Revert clusters, events per day (with reverts), and talk page activity.
+**Disputes**: Revert clusters, events per day (with reverts), and talk page activity.
 
-**Wording changes** — One card per sentence event (first seen, modified, removed, reintroduced), with the before and after text.
+**Wording changes**: One card per sentence event (first seen, modified, removed, reintroduced), with the before and after text.
 
-**Event schema** — Every top-level field in the loaded events, with its types and the share of events that have it.
+**Event schema**: Every top-level field in the loaded events, with its types and the share of events that have it.
 
-**Export** — Download filtered data as JSON, JSONL, or CSV.
+**Export**: Download filtered data as JSON, JSONL, or CSV.
 
 ## Stack
 

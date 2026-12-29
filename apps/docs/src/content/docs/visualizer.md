@@ -50,7 +50,7 @@ Revert clusters with run-scoped pseudonymous actor pairs (`Actor_1 ↺ Actor_2` 
 
 ### Language Changes
 
-Card grid of sentence observations — first seen, modified, removed, or reintroduced.
+Card grid of sentence observations: first seen, modified, removed, or reintroduced.
 
 ### Schema Inspector
 
@@ -58,7 +58,7 @@ Every JSON key in the loaded data with inferred types and presence percentage.
 
 ## Export
 
-Download filtered data as JSON, JSONL, or CSV using the toolbar buttons. Filters apply to exports — narrow by event type first, then export.
+Download filtered data as JSON, JSONL, or CSV using the toolbar buttons. Filters apply to exports, so narrow by event type first, then export.
 
 ## Source
 

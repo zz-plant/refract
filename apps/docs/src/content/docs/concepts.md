@@ -30,10 +30,10 @@ Wikipedia API → Fetch → Analyze → Report → (optional) Validate
 
 | Stage | What it does | Reproducible? |
 |-------|-------------|---------------|
-| **Fetch** | Retrieves revisions from the MediaWiki API, handles rate limits, pagination | Yes — same API + same page → same revisions |
-| **Analyze** | Runs deterministic analyzers — section diffs, citation tracking, revert detection, template classification, category/wikilink extraction | Yes — pure functions, no external state |
-| **Report** | Assembles structured events with revision, section, and timestamp provenance | Yes — deterministic ID via SHA-256 content hash |
-| **Validate** | Optional: compares pipeline output against ground truth labels (eval package) | Yes — deterministic comparison |
+| **Fetch** | Retrieves revisions from the MediaWiki API, handles rate limits, pagination | Yes: same API + same page → same revisions |
+| **Analyze** | Runs deterministic analyzers: section diffs, citation tracking, revert detection, template classification, category/wikilink extraction | Yes: pure functions, no external state |
+| **Report** | Assembles structured events with revision, section, and timestamp provenance | Yes: deterministic ID via SHA-256 content hash |
+| **Validate** | Optional: compares pipeline output against ground truth labels (eval package) | Yes: deterministic comparison |
 
 ![ObservationReport structure](observation-report.svg)
 
@@ -45,9 +45,9 @@ Wikipedia API → Fetch → Analyze → Report → (optional) Validate
 
 The `--depth` flag controls how much text each event carries. Every level runs the same analyzers and emits the same event types:
 
-- **`brief`** — `before` and `after` are left empty, and without a range only the latest 20 revisions are read.
-- **`detailed`** (default) — events carry the changed text.
-- **`forensic`** — as `detailed`, plus both revisions' full wikitext on every event. Output is large; give it a revision range.
+- **`brief`**: `before` and `after` are left empty, and without a range only the latest 20 revisions are read.
+- **`detailed`** (default): events carry the changed text.
+- **`forensic`**: as `detailed`, plus both revisions' full wikitext on every event. Output is large; give it a revision range.
 
 See [depth reference](depth.md).
 
@@ -69,11 +69,11 @@ The pipeline produces timed `EvidenceEvent` objects with 27 event types, all mec
 
 `refract analyze` and `refract export` take the talk events from the ten talk-page edits that precede the last analyzed revision, so a long range sees only the most recent discussion.
 
-The event schema includes a `modelInterpretation` field and `model_interpretation` evidence layer — these are never set by Refract's deterministic engine. They exist for downstream consumers to attach semantic analysis without modifying the event stream.
+The event schema includes a `modelInterpretation` field and a `model_interpretation` evidence layer. Refract never sets either. They're there so your own application can attach its analysis without changing the events.
 
-Analyzers accept configurable parameters (similarity thresholds, time windows, revert patterns) via `AnalyzerConfig`, passed from the CLI or SDK. This allows users to tune detection sensitivity without modifying analyzer code.
+Analyzers accept configurable parameters (similarity thresholds, time windows, revert patterns) via `AnalyzerConfig`, passed from the CLI or SDK, so you can make detection stricter or looser without changing the code.
 
-The pipeline can also produce an `ObservationReport` — a structured aggregate that groups events by claim with a `ClaimLedger` tracking each claim's lifecycle across revisions.
+The pipeline can also produce an `ObservationReport`, which groups events by claim. Its `ClaimLedger` follows each claim across revisions.
 
 See [schema.md](schema.md) for the full reference.
 
@@ -83,7 +83,7 @@ See [schema.md](schema.md) for the full reference.
 
 Every analyzer threshold is a judgment call: what counts as a revert, how close together edits must be to form a cluster, how similar two sentences must be to count as "modified" rather than "removed and added." These thresholds accept optional overrides via `AnalyzerConfig`. The `FactProvenance` type has a `parameters` field for recording them; facts on events from `refract analyze` and `refract export` carry `fact` and `detail` only.
 
-Each threshold is a **BYO-inference boundary** — a typed function signature where a model can replace the default heuristic:
+Each threshold is a **BYO-inference boundary** (bring your own inference): a typed function signature where a model can replace the default heuristic.
 
 | Boundary | Default (mechanical) | Pluggable (model) |
 |----------|----------------------|--------------------|
@@ -93,18 +93,18 @@ Each threshold is a **BYO-inference boundary** — a typed function signature wh
 | Edit cluster detection | Time window + min size | "Are these edits semantically related?" |
 | Heuristic classification | Size thresholds + comment patterns | "What kind of edit is this?" |
 
-The defaults work offline with no configuration required. Consumers supply a model at any boundary through the library, and can record the path taken — `similaritySource: "model"` or `"default"` — in `FactProvenance.parameters`.
+The defaults work offline with no configuration required. Consumers supply a model at any boundary through the library, and can record which one was used (`similaritySource: "model"` or `"default"`) in `FactProvenance.parameters`.
 
-The engine itself stays rule-based, and every point where judgment comes in is explicit, typed, and versioned. When models get better, you can swap in a new one without waiting for a Refract release.
+The engine itself stays rule-based, and each boundary is explicit, typed, and versioned. You can switch to a newer model without waiting for a Refract release.
 
 ## Two-knowledge split
 
 Refract separates mechanical observation from ground truth verification:
 
-1. **Deterministic layer** — what changed, byte-for-byte reproducible. All analyzers, all events. No model involved.
-2. **Ground truth layer** — independently verified outcome labels (talk page consensus, RFC closures, ArbCom decisions) stored in `@refract-org/eval`. Used for validation, never redefined by pipeline output.
+1. **Deterministic layer**: what changed, byte-for-byte reproducible. All analyzers, all events. No model involved.
+2. **Ground truth layer**: independently verified outcome labels (talk page consensus, RFC closures, ArbCom decisions) stored in `@refract-org/eval`. Used for validation, never redefined by pipeline output.
 
-Model-assisted interpretation happens downstream — in NextConsensus, in consumer applications, or anywhere else that builds on Refract's event stream. The diagram above shows this boundary: everything inside the dashed box is Refract. Everything labeled "Downstream" is external.
+Any interpretation with a model happens downstream, in NextConsensus or another application that reads Refract's events. In the diagram above, everything inside the dashed box is Refract, and everything labeled "Downstream" is external.
 
 ## What's left out
 
@@ -113,39 +113,39 @@ Model-assisted interpretation happens downstream — in NextConsensus, in consum
 - Prediction, sentiment analysis, and editor scoring
 - Compliance, policy violations, and whether a change matters to a decision
 
-Model-assisted classification is available at explicit BYO-inference boundaries (via `refract classify` or boundary config). When a model is used, the event records it — the deterministic pipeline itself never calls one.
+Model-assisted classification is available at explicit BYO-inference boundaries (via `refract classify` or boundary config). When a model is used, the event records it.
 
 ## Independent ground truth
 
-The eval package stores outcome labels independently from pipeline output. These labels are collected from talk page discussions, RFC closures, and arbitration decisions — human consensus about what happened. The evaluation harness compares pipeline events against these labels to measure analyzer accuracy without feedback loops.
+The eval package stores outcome labels separately from pipeline output. They come from talk page discussions, RFC closures, and arbitration decisions, so they record what people agreed had happened. The evaluation harness compares events with these labels to measure how accurate the analyzers are.
 
 ## References
 
-Refract builds on research in peer production, computational social science, and knowledge evolution. The following work informs its architecture and assumptions:
+Refract's design draws on this research in peer production, computational social science, and how knowledge changes.
 
 ### Wikipedia and peer production
 
-- **Viégas, Wattenberg, & McKeon (2007)** — *The Hidden Order of Wikipedia*. Visualizing the edit history of Wikipedia articles reveals patterns of cooperation and conflict.
-- **Halfaker, Geiger, Morgan, & Riedl (2013)** — *The Rise and Decline of an Open Collaboration System: How Wikipedia's reaction to popularity is causing its decline*. American Behavioral Scientist. Documents the systemic pressures that shape Wikipedia's editorial dynamics.
-- **Kittur & Kraut (2008)** — *Harnessing the Wisdom of Crowds in Wikipedia: Quality through Coordination*. Proceedings of CSCW. Shows that coordination structures, not just contributor count, determine article quality.
-- **Keegan, Gergle, & Contractor (2013)** — *Hot Off the Wiki: Structures and Dynamics of Wikipedia's Coverage of Breaking News Events*. American Behavioral Scientist. Analyzes how Wikipedia responds to real-world events — the pattern Refract's edit cluster detector captures.
-- **Müller-Birn, Dobusch, & Herbsleb (2013)** — *Work-to-rule: The emergence of algorithmic regulation in Wikipedia*. Proceedings of OpenSym. How policy templates and automated tools enforce editorial norms.
+- **Viégas, Wattenberg, & McKeon (2007)**: *The Hidden Order of Wikipedia*. Visualizing the edit history of Wikipedia articles reveals patterns of cooperation and conflict.
+- **Halfaker, Geiger, Morgan, & Riedl (2013)**: *The Rise and Decline of an Open Collaboration System: How Wikipedia's reaction to popularity is causing its decline*. American Behavioral Scientist. Documents the systemic pressures that shape Wikipedia's editorial dynamics.
+- **Kittur & Kraut (2008)**: *Harnessing the Wisdom of Crowds in Wikipedia: Quality through Coordination*. Proceedings of CSCW. Shows that coordination structures, not just contributor count, determine article quality.
+- **Keegan, Gergle, & Contractor (2013)**: *Hot Off the Wiki: Structures and Dynamics of Wikipedia's Coverage of Breaking News Events*. American Behavioral Scientist. Analyzes how Wikipedia responds to real-world events, the pattern Refract's edit cluster detector looks for.
+- **Müller-Birn, Dobusch, & Herbsleb (2013)**: *Work-to-rule: The emergence of algorithmic regulation in Wikipedia*. Proceedings of OpenSym. How policy templates and automated tools enforce editorial norms.
 
 ### Content dynamics and claim evolution
 
-- **Adler, de Alfaro, Pye, & Raman (2008)** — *Measuring Author Contributions to the Wikipedia*. WikiWho system for sentence-level authorship attribution. Refract differs by tracking sentence *lifecycle* rather than who wrote it.
-- **Ferschke, Gurevych, & Rittberger (2013)** — *The Impact of Topic Bias on Quality Flaw Prediction in Wikipedia*. Proceedings of ACL. Analyzes how cleanup templates correlate with content quality and how topic bias affects quality assessment.
+- **Adler, de Alfaro, Pye, & Raman (2008)**: *Measuring Author Contributions to the Wikipedia*. WikiWho system for sentence-level authorship attribution. Refract differs by tracking sentence *lifecycle* rather than who wrote it.
+- **Ferschke, Gurevych, & Rittberger (2013)**: *The Impact of Topic Bias on Quality Flaw Prediction in Wikipedia*. Proceedings of ACL. Analyzes how cleanup templates correlate with content quality and how topic bias affects quality assessment.
 
 ### Provenance and evidence infrastructure
 
-- **Buneman, Khanna, & Tan (2001)** — *Why and Where: A Characterization of Data Provenance*. ICDT. Foundational work on data provenance that motivates Refract's `FactProvenance` and `inputHashes` design.
-- **Carroll, Bizer, Hayes, & Stickler (2005)** — *Named Graphs, Provenance and Trust*. WWW. Semantic web provenance patterns that influenced Refract's `EvidenceLayer` taxonomy (`observed`, `policy_coded`, `model_interpretation`).
-- **Merkle (1980)** — *Protocols for Public Key Cryptosystems*. IEEE S&P. Merkle tree construction used in Refract's replay manifests for observation integrity verification.
-- **Moreau et al. (2011)** — *The Open Provenance Model core specification (v1.1)*. Future Generation Computer Systems. Provenance modeling patterns that informed `FactProvenance` design (analyzer, version, inputHashes).
+- **Buneman, Khanna, & Tan (2001)**: *Why and Where: A Characterization of Data Provenance*. ICDT. Foundational work on data provenance that motivates Refract's `FactProvenance` and `inputHashes` design.
+- **Carroll, Bizer, Hayes, & Stickler (2005)**: *Named Graphs, Provenance and Trust*. WWW. Semantic web provenance patterns that influenced Refract's `EvidenceLayer` taxonomy (`observed`, `policy_coded`, `model_interpretation`).
+- **Merkle (1980)**: *Protocols for Public Key Cryptosystems*. IEEE S&P. Merkle tree construction used in Refract's replay manifests for observation integrity verification.
+- **Moreau et al. (2011)**: *The Open Provenance Model core specification (v1.1)*. Future Generation Computer Systems. Provenance modeling patterns that informed `FactProvenance` design (analyzer, version, inputHashes).
 
 ### Decision intelligence (relevant to downstream consumers)
 
-- **Kahneman & Tversky (1979)** — *Prospect Theory: An Analysis of Decision under Risk*. Econometrica. Foundational work on how humans make judgments under uncertainty — the cognitive context Refract's deterministic event stream is designed to anchor.
-- **Tetlock & Gardner (2015)** — *Superforecasting: The Art and Science of Prediction*. Calibration and debiasing techniques that downstream consumers can apply to model interpretation built on top of Refract's event stream.
-- **Sackett et al. (1996)** — *Evidence Based Medicine: What it is and what it isn't*. BMJ. Defines the evidence hierarchy that healthcare downstream consumers (e.g., NextConsensus) use to weight source types.
-- **Guyatt et al. (2008)** — *GRADE: an emerging consensus on rating quality of evidence and strength of recommendations*. BMJ. The GRADE framework for evidence quality assessment — a model for how downstream consumers might score source reliability.
+- **Kahneman & Tversky (1979)**: *Prospect Theory: An Analysis of Decision under Risk*. Econometrica. Foundational work on how people make judgments under uncertainty.
+- **Tetlock & Gardner (2015)**: *Superforecasting: The Art and Science of Prediction*. Calibration and debiasing techniques that downstream consumers can apply to model interpretation built on top of Refract's event stream.
+- **Sackett et al. (1996)**: *Evidence Based Medicine: What it is and what it isn't*. BMJ. Defines the evidence hierarchy that healthcare downstream consumers (e.g., NextConsensus) use to weight source types.
+- **Guyatt et al. (2008)**: *GRADE: an emerging consensus on rating quality of evidence and strength of recommendations*. BMJ. The GRADE framework for evidence quality assessment, which downstream consumers could use as a model for scoring source reliability.

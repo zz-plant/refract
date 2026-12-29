@@ -7,15 +7,15 @@ Refract turns revision histories into deterministic, verifiable events: what cha
 
 ## What Refract is
 
-Refract is an open observation engine for versioned public knowledge. It reads a page's revision history and reports what changed between revisions as typed events: sentences introduced, removed or reworded; citations added, dropped or replaced; templates, sections, links, categories, reverts, talk-page threads, protection changes and hidden revisions. Every event carries the revision pair, section, timestamp and facts that produced it. The same revisions, analyzer version and settings produce the same output, byte for byte; no model is required.
+Refract is an open observation engine for versioned public knowledge. It reads a page's revision history and reports what changed between revisions as typed events: sentences introduced, removed or reworded; citations added, dropped or replaced; templates, sections, links, categories, reverts, talk-page threads, protection changes and hidden revisions. Every event has its revision pair, section and timestamp, and the facts that produced it. The same revisions, analyzer version and settings produce the same output, byte for byte; no model is required.
 
-It is infrastructure, not an answer engine. It shows what changed and leaves the meaning to you or your application.
+It shows what changed. What a change means is up to you or your application.
 
 ## The problem it solves
 
-Public knowledge is edited continuously, but its change record is hard to use. A page history shows one diff at a time. Editor analytics describe who edited or how much. Current-page APIs and RAG retrievers return the latest text and drop the history. Raw dumps preserve everything and explain nothing. Anyone who needs a reliable answer to "what changed, when, and where?" has to assemble a scraper, a wikitext parser, a diff pipeline and a provenance scheme — and every team's version disagrees with the next.
+Public pages change all the time, and it's hard to work with the record of those changes. A page history shows one diff at a time. Editor analytics say who edited, or how much. APIs that return the current page, and the RAG systems that read them, drop the history. Raw dumps keep everything and explain nothing. To find out what changed, when, and where, you have to build a scraper, a wikitext parser, a diff pipeline and a way to record where each result came from. Every team that does this gets slightly different answers.
 
-Refract turns that repeated work into a shared observation layer: one deterministic event model, one set of source adapters, one verification story.
+Refract does that work once. Everyone who uses it gets the same event model, the same source adapters and the same way to check the results.
 
 ## Where it fits in the ecosystem
 
@@ -24,32 +24,30 @@ Refract sits between revision sources and the people and systems that depend on 
 | Layer | Examples | What it does |
 |---|---|---|
 | Sources | MediaWiki APIs (Wikipedia, Fandom, any MediaWiki wiki), XML dumps, Wayback snapshots, Git histories, dated HTML/Markdown/text copies | Hold the raw revisions |
-| **Observation** | **Refract** | **Turns revisions into typed, provenance-carrying events; verifies and exports them** |
+| **Observation** | **Refract** | **Turns revisions into typed events that say where they came from; verifies and exports them** |
 | Consumers | Researchers and journalists, review workflows, RAG and agent pipelines, data tools (DuckDB, pandas, Parquet/SQLite), model evaluations, domain applications | Decide what a change means and what to do about it |
 
-Open downstream examples include [NextConsensus](https://nextconsensus.com), a commercial healthcare application built on Refract, and ism.wiki, a public record of how definitions changed. Both keep their interpretation, domain logic and presentation downstream; Refract stays domain-neutral. See [how Refract relates to NextConsensus](https://github.com/zz-plant/refract/blob/main/docs/refract-and-nextconsensus.md), [how ism.wiki uses Refract](https://github.com/zz-plant/refract/blob/main/docs/refract-and-ism-wiki.md) and [the repository boundary](https://github.com/zz-plant/refract/blob/main/docs/repository-boundary.md).
+Open downstream examples include [NextConsensus](https://nextconsensus.com), a commercial healthcare application built on Refract, and ism.wiki, a public record of how definitions changed. Both keep their interpretation, domain logic and presentation in their own code, and Refract stays domain-neutral. See [how Refract relates to NextConsensus](https://github.com/zz-plant/refract/blob/main/docs/refract-and-nextconsensus.md), [how ism.wiki uses Refract](https://github.com/zz-plant/refract/blob/main/docs/refract-and-ism-wiki.md) and [the repository boundary](https://github.com/zz-plant/refract/blob/main/docs/repository-boundary.md).
 
-Refract is not a fact-checker, a truth engine, an editor-attribution tool, a sentiment analyzer, a predictor, or an automated editor. Those are legitimate jobs for other layers.
+Refract is not a fact-checker, a truth engine, an editor-attribution tool, a sentiment analyzer, a predictor, or an automated editor. Use other tools for those jobs.
 
-## Why the world is worse off without it
+## What it makes easier
 
-- **The public record is harder to audit.** When a sentence, citation or section changes, the trail back to the revision and the facts is buried in raw diffs. A shared, reproducible record makes claims about change checkable by anyone.
-- **Every team pays the same tax.** Without a common engine, each project rebuilds wiki parsing, diff classification and provenance, with different bugs and incompatible outputs.
-- **RAG and agents lose the history.** Retrieval returns current text as if it had always said that. Refract exposes whether a passage is stable, contested, new or removed.
-- **Evaluations lack dated ground truth.** Without a record of what was public at a cutoff, leakage, provenance and recency tests become guesswork.
-- **Silent changes go unnoticed.** Teams relying on a set of pages miss removals, rewrites and citation churn unless something tracks the difference.
-- **Closed tools ask for trust without inspection.** An open, testable observation layer lets anyone read the rules, reproduce the output and fork it.
+- **Checking a change.** The trail from a changed sentence, citation or section back to its revision is usually buried in raw diffs. Here it's part of the event, and anyone can reproduce it.
+- **Starting a project.** You don't have to write your own wiki parsing, diff classification and source tracking, or reconcile your output with someone else's.
+- **Retrieval.** RAG systems return the current text as if the page had always said that. The events show whether a passage is stable, contested, new or removed.
+- **Testing models.** Tests for leakage, sourcing and recency need a record of what was public on a given date.
+- **Watching pages.** Without something tracking the differences, it's easy to miss a removal, a rewrite or a changed citation on a page you rely on.
+- **Checking the tool.** The code is open, so you can read the rules, reproduce the output, or fork it.
 
-## Why it is hard to build something better
+## What it handles
 
-A better replacement would have to match more than a diff function:
-
-- **Correctness on real histories.** Wikitext is messy and MediaWiki is large: templates and refs, multilingual text, redirects, moves, hidden revisions, protection logs, talk pages, malformed markup and adversarial inputs. Years of edge cases live in the analyzers and their tests.
-- **A stable contract.** 27 event types, versioned schemas, deterministic event identities, published JSON Schema and packages that downstream code can depend on without re-reading internals.
-- **Reproducibility and verification.** Byte-identical output for the same inputs and version, replay manifests, Merkle proofs, signed bundles and offline verification — not a fresh model call each run.
-- **Privacy by default.** No editor names or IPs in events, run-scoped pseudonyms, and only coarse account class and age metadata.
-- **A real distribution surface.** CLI, Node/Bun packages, Python SDK, MCP stdio and HTTP, browser viewer, Docker and standalone binaries on macOS, Linux and Windows.
-- **An open boundary and an ecosystem.** AGPL-3.0 keeps improvements in the open; downstream users such as NextConsensus and ism.wiki exercise the engine on real problems and upstream general fixes. A closed replacement would ask the world to trust the record without seeing how it is made.
+- **Real histories**: templates and refs, multilingual text, redirects, moves, hidden revisions, protection logs, talk pages, malformed markup and adversarial inputs.
+- **A stable format**: 27 event types, versioned schemas, event IDs that stay the same from run to run, and a published JSON Schema.
+- **Verification**: byte-identical output for the same inputs and version, replay manifests, Merkle proofs, signed bundles, and offline checks.
+- **Privacy**: events contain no editor names or IPs. Pseudonyms last for one run, and only a coarse account class and age are recorded.
+- **Ways to run it**: CLI, Node/Bun packages, Python SDK, MCP over stdio and HTTP, browser viewer, Docker, and standalone binaries for macOS, Linux and Windows.
+- **License**: AGPL-3.0, which keeps improvements open. NextConsensus and ism.wiki run it on real problems and send general fixes back.
 
 ## Who this is for
 

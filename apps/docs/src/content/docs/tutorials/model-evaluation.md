@@ -9,7 +9,7 @@ Use Wikipedia page histories to test AI models: whether they use information fro
 their cutoff, cite sources that never existed, or repeat contested claims as fact.
 Other people can rerun your tests and get the same evidence.
 
-**Python users**: skip the CLI examples below and use `refract_eval` directly —
+**Python users**: skip the CLI examples below and use `refract_eval` directly:
 `build_leakage_benchmark()`, `check_provenance()`, `score_retrieval_quality()`.
 [→ Python SDK tutorial](python-sdk.md)
 
@@ -86,7 +86,7 @@ WHERE "eventType" = 'sentence_first_seen'
 ```
 
 Run the benchmark, test each model against the same claims, publish the leakage
-rates per model per month past cutoff. The data is reproducible — include the
+rates per model per month past cutoff. The data is reproducible, so include the
 Refract version and commit hash in your paper.
 
 ## 2. Retrieval quality: does a system present contested claims as fact?
@@ -221,7 +221,7 @@ model trained in June that answers with January information is stale.
 ## Using the Python eval adapter
 
 All of the above workflows have a Python equivalent. Install `refract-py` and use
-`refract_eval` directly — no CLI needed:
+`refract_eval` directly, without the CLI:
 
 ```python
 from refract_eval import build_leakage_benchmark, check_provenance, score_retrieval_quality
@@ -263,8 +263,8 @@ A reviewer runs the same commands on the same revisions, gets the same hashes.
 
 ## Next steps
 
-- [Combat revisionism tutorial](combating-revisionism.md) — deterministic audit trail
-- [RAG provenance tutorial](rag-provenance.md) — stability-weighted retrieval
-- [BYO-inference tutorial](byo-inference.md) — model-augmented classification
-- [MCP agent tutorial](mcp-agent.md) — connect AI agents to Refract
-- [Summarization tutorial](summarization.md) — model-generated event summaries
+- [Combat revisionism tutorial](combating-revisionism.md): deterministic audit trail
+- [RAG provenance tutorial](rag-provenance.md): stability-weighted retrieval
+- [BYO-inference tutorial](byo-inference.md): model-augmented classification
+- [MCP agent tutorial](mcp-agent.md): connect AI agents to Refract
+- [Summarization tutorial](summarization.md): model-generated event summaries

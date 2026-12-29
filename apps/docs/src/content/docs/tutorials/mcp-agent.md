@@ -105,7 +105,7 @@ and timestamp.
 
 ## Step 4: Classify a boundary with a model
 
-The MCP server supports sampling — it can request the host's LLM to interpret events:
+The MCP server supports sampling, so it can ask the host's LLM to interpret events:
 
 > "Classify the most recent edit to the ChatGPT page using a model. Is it a revert,
 > a major content addition, or a minor edit?"
@@ -145,7 +145,7 @@ across runs and confirm that they match.
 | `classify` | Classify a boundary with a model | `boundary`, `input`, `apiKey`, `model` |
 
 All tools return typed events with `schemaVersion`, `FactProvenance`, and deterministic
-hashes — structured data the agent can reason about, not unstructured text.
+hashes, as structured data.
 
 ## Validation
 
@@ -164,6 +164,6 @@ npx @modelcontextprotocol/inspector npx -y @refract-org/cli mcp
 
 ## Next steps
 
-- [MCP reference](../mcp.md) — full protocol, tool schemas, all parameters
-- [RAG provenance tutorial](rag-provenance.md) — using stability signals in retrieval
-- [Downstream integration](../downstream.md) — production patterns for consuming events
+- [MCP reference](../mcp.md): full protocol, tool schemas, all parameters
+- [RAG provenance tutorial](rag-provenance.md): using stability signals in retrieval
+- [Downstream integration](../downstream.md): production patterns for consuming events

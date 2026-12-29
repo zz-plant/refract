@@ -213,9 +213,9 @@ integration without AGPL obligations. See [nextconsensus.com](https://nextconsen
 
 ## Community
 
-- [Contributing](./CONTRIBUTING.md) — how to get started
-- [Roadmap](./ROADMAP.md) — what is being worked on
-- [Discussions](https://github.com/zz-plant/refract/discussions) — questions, ideas
+- [Contributing](./CONTRIBUTING.md): how to get started
+- [Roadmap](./ROADMAP.md): what is being worked on
+- [Discussions](https://github.com/zz-plant/refract/discussions): questions, ideas
 - [Code of Conduct](./.github/CODE_OF_CONDUCT.md)
 - [Security](./.github/SECURITY.md)
 - [Changelog](./CHANGELOG.md)

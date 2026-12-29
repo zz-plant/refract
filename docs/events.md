@@ -262,4 +262,4 @@ Every event now carries deterministic enrichment fields computed from the `befor
 | `quantitativeFindings` | `QuantitativeFinding[]` | Extracted numbers (p-values, hazard ratios, n-values, CIs) |
 | `actorCohort` | `ActorCohortSummary` | Ephemeral run-scoped pseudonymous actor labels (`Actor_1`, `Actor_2`), distinct actor counts, and the [kind and age of the account](#the-kind-of-account-behind-an-edit) behind the change |
 
-All fields are optional (`?`). Existing consumers ignore them. All computed deterministically — no model, no API, byte-reproducible.
+All fields are optional (`?`). Existing consumers ignore them. All are computed deterministically, with no model or API, and are byte-reproducible.

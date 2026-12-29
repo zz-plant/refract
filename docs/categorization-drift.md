@@ -1,6 +1,6 @@
 # Categorization Drift Detection in Public Deliberation Systems
 
-**Status:** Draft spec — milestone M-CD-1 (idea #12)
+**Status:** Draft spec, milestone M-CD-1 (idea #12)
 **Scope:** Domain-neutral. Observes public MediaWiki and other revision histories.
 **Pairs with:** `docs/constitutional-drift.md` (milestone M-CDME-1, ideas #14 + #5).
 **Owner surface:** `refract` (observation engine) + downstream applications for interpretation.
@@ -13,26 +13,24 @@ Institutions routinely absorb structural critiques by reclassifying them.
 A complaint that a governing assumption is wrong becomes a ticket about a
 missed notification; a challenge to a policy's premise becomes a discussion
 about an editor's tone; a request to reconsider a rule becomes a "won't fix"
-because the reporter used the wrong form. The critique does not disappear —
-it is **downgraded in category**, which moves it out of the path that could
-change the rule.
+because the reporter used the wrong form. The critique is still there, but it's
+been **downgraded in category**, and the people who could change the rule no
+longer see it.
 
 This is *categorization drift*: the systematic reclassification of
 structural objections into operational, interpersonal, or procedural tickets.
-It is invisible in aggregate metrics (the ticket was closed, the SLA was
-met) and visible only by reading the original wording against the final
-classification.
+Aggregate metrics don't show it (the ticket was closed, the SLA was met). You
+have to compare the original wording with the final classification.
 
 This milestone defines an observation layer that detects categorization
-drift in **public** deliberation systems — Wikipedia administrative
+drift in **public** deliberation systems: Wikipedia administrative
 noticeboards, deletion discussions, and (where available) public issue
-trackers exposed via MediaWiki or open APIs. No NDAs, no IRBs, no private
+trackers exposed via MediaWiki or open APIs. It needs no NDAs, IRBs or private
 data.
 
-It is the most immediately legible demo of the Possibility / Authority /
-Necessity frame: showing a structural critique being quietly reclassified
-into a ticket is visceral to engineers and funders in a way that a pure
-schema is not.
+It's also the easiest demo of the Possibility / Authority / Necessity frame to
+follow. Engineers and funders can watch a structural critique become a ticket,
+which is easier to grasp than a schema.
 
 ---
 
@@ -49,8 +47,8 @@ schema is not.
 | Semantic enrichment (v0.5.0+) | Direction signal, certainty profile, content change type |
 | Claim-state timelines | Anchors an objection's trajectory to revisions |
 
-Categorization drift detection is **classification rules on top of these
-primitives**, not new ingestion.
+Detecting categorization drift takes **classification rules on top of these
+primitives**, and no new ingestion.
 
 ---
 
@@ -62,14 +60,14 @@ Examples: "this policy contradicts itself", "the bot is enforcing a
 non-existent rule", "this deletion rationale cites a guideline that was
 superseded".
 
-An objection has a **trajectory** — the sequence of states it passes through:
+An objection has a **trajectory**, the sequence of states it passes through:
 
-1. **Filed** — first appears as a structural critique.
-2. **Acknowledged** — someone with standing responds to the substance.
-3. **Reclassified** — the thread's category, template, or heading changes
+1. **Filed**: first appears as a structural critique.
+2. **Acknowledged**: someone with standing responds to the substance.
+3. **Reclassified**: the thread's category, template, or heading changes
    (e.g., from "policy discussion" to "user conduct", or from "bug" to
    "by design").
-4. **Resolved / absorbed / closed** — terminal state.
+4. **Resolved / absorbed / closed**: terminal state.
 
 **Categorization drift** is detected when an objection's terminal state is a
 reclassification (step 3) rather than a substantive response (step 2), OR
@@ -107,9 +105,9 @@ v1 uses deterministic, auditable heuristics rather than model calls:
 - A **reclassification** is detected when an operational marker appears in a
   template or heading change applied to the objection's thread.
 
-These heuristics are deliberately conservative and documented. They will
-miss objections and will false-positive on procedural redirects. The output
-always includes the source revisions so a reader can verify.
+These heuristics are conservative. They will miss some objections and will
+flag some procedural redirects by mistake. The output always includes the
+source revisions so a reader can verify.
 
 ### 4.3 Cross-cutting: drift concentration
 
@@ -199,11 +197,10 @@ For each corpus, the run produces an `ObjectionTrace` per objection and a
 - **#12** observes how structural critiques are absorbed: objection
   trajectories, reclassification, drift rates.
 
-They are **complementary halves of the same mechanism**. A rule migration
-(#14) that precedes a rise in reclassification (#12) is a candidate
-constitutional-drift event with visible human cost. Running both on the same
-corpus lets a reader see not just that power concentrated, but that the
-concentration had consequences for who could make objections land.
+A rule migration (#14) that precedes a rise in reclassification (#12) is a
+candidate constitutional-drift event. Running both on the same corpus lets a
+reader see whether objections were less likely to get a substantive answer once
+rule-making power had concentrated.
 
 **Recommended execution:** run #12 and #14 together on corpus 1 (Wikipedia
 policy/noticeboard pages) as a single milestone, so the report can show both
@@ -213,10 +210,10 @@ halves. Separate record types, shared corpus, shared report template.
 
 ## 8. What this milestone does NOT do
 
-- It does not attribute intent to moderators. Observations are
-  revision-anchored facts; "deliberate suppression" is an interpretation.
+- It does not attribute intent to moderators. "Deliberate suppression" is an
+  interpretation.
 - It does not predict which objections will be reclassified.
-- It does not replace human review. Outputs are inputs to review.
+- It does not replace human review.
 - It does not introduce model calls. v1 is heuristic and auditable.
 
 ---
@@ -240,10 +237,8 @@ halves. Separate record types, shared corpus, shared report template.
 2. Add the two record types to `packages/evidence-graph` (types only).
 3. Implement structural/operational marker detection and lifecycle
    classification in `packages/analyzers`.
-4. Add a CLI surface emitting NDJSON.
+4. Add a CLI command that writes NDJSON.
 5. Write the report template; run on corpus 1 alongside #14.
-6. Publish; use as the empirical anchor for the ethotechnics #11 profile.
+6. Publish, and use the results in the ethotechnics #11 profile.
 
-*This spec is a design document, not an implementation.*
-EOF
-echo "written"
+*This spec is a design document.*

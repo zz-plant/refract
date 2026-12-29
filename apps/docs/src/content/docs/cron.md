@@ -38,7 +38,7 @@ For each page:
    no events for, and **resolved** if the previous observation had it inside this
    run's window and its revision, compared again, has no events left. An event that is
    merely older than the window is neither.
-4. Writes this run's events as the page's observation — unless the run found none, in
+4. Writes this run's events as the page's observation, unless the run found none, in
    which case the previous observation is kept, so the next run still has something
    to compare against.
 5. Merges a claim-level report into `reports/<page>.json`.
@@ -88,7 +88,7 @@ Total new events: 2
 
 "No longer seen" is the count of resolved events.
 
-`refract cron` exits **1 when there are new events** — and also 1 when anything fails,
+`refract cron` exits **1 when there are new events**, and also 1 when anything fails,
 so the exit code alone cannot tell a change from an error. Read the
 `Total new events: N` line: a run that printed it finished; a run that did not, failed.
 
@@ -123,7 +123,7 @@ Everything `cron` saves between runs is in one directory: `--cache-dir <dir>`, o
 
 | Path | Holds |
 |---|---|
-| `<dir>/observations/<page>.json` | The page's last observation — the events the next run compares against |
+| `<dir>/observations/<page>.json` | The page's last observation: the events the next run compares against |
 | `<dir>/reports/<page>.json` | The merged claim-level report |
 
 `<page>` is the title with every character outside `A–Z a–z 0–9 _ -` replaced by `_`.
@@ -231,7 +231,7 @@ The CLI needs Node.js or Bun and a filesystem, so it cannot run inside a Cloudfl
 Worker. Two patterns work:
 
 - Run `refract cron` (or `analyze --since … --json`) on a scheduled runner, and send
-  the results to the platform — D1, R2, a queue.
+  the results to the platform: D1, R2, a queue.
 - Import the library packages (`@refract-org/ingestion`, `@refract-org/analyzers`) in
   the Worker and fetch and diff revisions there, keeping the previous observation in
   D1 or KV. The Worker needs `nodejs_compat`: the packages use `node:crypto`.
@@ -252,6 +252,6 @@ line, ready for `jq` or DuckDB:
     duckdb -c "SELECT eventType, count(*) FROM 'events.ndjson' GROUP BY 1 ORDER BY 2 DESC"
 ```
 
-A `--since` window diffs each revision in it against the one before — except the
+A `--since` window diffs each revision in it against the one before, except the
 first, whose parent lies outside the window. Open the window a little before the
 period you care about (eight days for a week, above).

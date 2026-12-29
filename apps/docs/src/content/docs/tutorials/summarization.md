@@ -77,7 +77,7 @@ Connect any MCP client and ask:
 
 The agent calls `refract analyze` via MCP, receives structured events, and
 synthesizes a summary. Every claim in the summary is backed by a deterministic
-event with a hash — the agent can cite provenance.
+event with a hash, so the agent can cite where it came from.
 
 ## Step 4: Keep the events and the summary apart
 
@@ -101,6 +101,6 @@ Any OpenAI-compatible endpoint works:
 
 ## Next steps
 
-- [BYO-inference tutorial](byo-inference.md) — replacing heuristics with models at each boundary
-- [MCP agent tutorial](mcp-agent.md) — connect AI coding agents to Refract
-- [RAG provenance tutorial](rag-provenance.md) — stability signals for retrieval
+- [BYO-inference tutorial](byo-inference.md): replacing heuristics with models at each boundary
+- [MCP agent tutorial](mcp-agent.md): connect AI coding agents to Refract
+- [RAG provenance tutorial](rag-provenance.md): stability signals for retrieval

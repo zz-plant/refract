@@ -140,7 +140,7 @@ Export page analysis as structured JSON.
 
 ### `cron`
 
-Re-observe pages — for scheduled monitoring. Reports each page's event count from a
+Re-observe pages, for scheduled monitoring. Reports each page's event count from a
 `brief` analysis of English Wikipedia; it keeps no state between calls and sends no
 notifications. `refract cron` on the command line does both.
 

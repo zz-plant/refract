@@ -1,17 +1,17 @@
 ---
 title: "Tutorial: Add a non-Wikipedia data source"
-description: "Connect Refract to a wiki or knowledge base that isn't Wikipedia — Confluence, GitHub wikis, Notion, or any other source that keeps revisions. You write…"
+description: "Connect Refract to a wiki or knowledge base that isn't Wikipedia: Confluence, GitHub wikis, Notion, or any other source that keeps revisions. You write…"
 ---
 
 ## Goal
 
-Connect Refract to a wiki or knowledge base that isn't Wikipedia — Confluence,
+Connect Refract to a wiki or knowledge base that isn't Wikipedia: Confluence,
 GitHub wikis, Notion, or any other source that keeps revisions. You write a small
 adapter, and the rest works as it is.
 
 ## How the adapter surface works
 
-Refract's ingestion pipeline consumes `Revision[]` — an array of revision objects
+Refract's ingestion pipeline consumes `Revision[]`, an array of revision objects
 with content, timestamps, and metadata. The `MediaWikiClient` is one implementation
 of this interface. Any source that can produce `Revision[]` works.
 
@@ -90,7 +90,7 @@ console.log(`Found ${events.length} events across ${revisions.length} revisions`
 
 | If you need | Use |
 |---|---|
-| Wikipedia or any MediaWiki wiki | `refract analyze "Page" --api <url>` — no code needed |
+| Wikipedia or any MediaWiki wiki | `refract analyze "Page" --api <url>`, no code needed |
 | A non-MediaWiki source | Write an adapter function (pattern above) |
 | An adapter that others might use | Contribute it to `examples/` in the refract monorepo |
 | Private/authenticated sources | [Private wiki tutorial](private-wiki.md) |
@@ -124,6 +124,6 @@ pipeline: adapter → analyzer integration → tests → eval.
 
 ## Next steps
 
-- [Private wiki tutorial](private-wiki.md) — authenticated MediaWiki instances
-- [Custom analyzer tutorial](custom-analyzer.md) — build a new analyzer
-- [Downstream integration](../downstream.md) — production patterns
+- [Private wiki tutorial](private-wiki.md): authenticated MediaWiki instances
+- [Custom analyzer tutorial](custom-analyzer.md): build a new analyzer
+- [Downstream integration](../downstream.md): production patterns
