@@ -18,11 +18,11 @@ Esta es la versión en español del [inicio rápido](../quickstart.md). El resto
 Necesitas Node.js 20 o posterior, npm y conexión a internet:
 
 ```bash
-npm install -g @refract-org/cli@0.16.1
+npm install -g @refract-org/cli@0.16.2
 refract --version
 ```
 
-Si prefieres no instalarlo, `npx @refract-org/cli@0.16.1` ejecuta los mismos comandos. En [instalación](../install.md) hay otras opciones, como un ejecutable que no necesita Node.js.
+Si prefieres no instalarlo, `npx @refract-org/cli@0.16.2` ejecuta los mismos comandos. En [instalación](../install.md) hay otras opciones, como un ejecutable que no necesita Node.js.
 
 ### Elegir la Wikipedia
 
