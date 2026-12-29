@@ -45,7 +45,7 @@ describe("the WikiWho comparison", () => {
     expect(agreement(wikiwho, events, "add")).toEqual({
       agreed: 1,
       total: 2,
-      misses: [{ revision: 3, words: ["daily"] }],
+      misses: [{ revision: 3, count: 1, words: ["daily"] }],
     });
   });
 });

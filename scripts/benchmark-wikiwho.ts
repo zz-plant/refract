@@ -1,6 +1,6 @@
 /**
  * Compares the edits Refract credits with adding and removing words with the ones WikiWho does, over
- * fixed ranges of four English Wikipedia pages, and prints the tables in docs/benchmarks/wikiwho.md.
+ * fixed ranges of five English Wikipedia pages, and prints the table in docs/benchmarks/wikiwho.md.
  *
  *   bun scripts/benchmark-wikiwho.ts [--misses]     (needs `bun run build` first, and access to both services)
  *
@@ -80,7 +80,7 @@ export interface Agreement {
   agreed: number;
   total: number;
   /** The words Refract didn't report at the edit WikiWho names, by edit. */
-  misses: Array<{ revision: number; words: string[] }>;
+  misses: Array<{ revision: number; count: number; words: string[] }>;
 }
 
 /** Of the words WikiWho dates to an edit in the range, how many Refract reports at that same edit. */
@@ -96,7 +96,7 @@ export function agreement(wikiwho: Map<number, Bag>, events: readonly EvidenceEv
     result.total += size(words);
     if (agreed < size(words)) {
       const missed = [...words].filter(([word, n]) => n > (reported.get(word) ?? 0)).map(([word]) => word);
-      result.misses.push({ revision, words: missed });
+      result.misses.push({ revision, count: size(words) - agreed, words: missed });
     }
   }
   return result;
@@ -164,8 +164,8 @@ if (import.meta.main) {
       sums[op as keyof typeof sums].agreed += one.agreed;
       sums[op as keyof typeof sums].total += one.total;
       if (process.argv.includes("--misses"))
-        for (const { revision, words } of one.misses)
-          console.error(`${page} ${op} ${revision}: ${words.join(" ").slice(0, 400)}`);
+        for (const { revision, count, words } of one.misses)
+          console.error(`${page} ${op} ${revision} (${count}): ${words.join(" ").slice(0, 400)}`);
     }
     console.log(`| ${page} | ${edits} | ${percent(added)} | ${percent(removed)} |`);
   }
