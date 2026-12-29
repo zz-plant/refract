@@ -2,7 +2,9 @@
  * Compares the edits Refract credits with adding and removing words with the ones WikiWho does, over
  * fixed ranges of four English Wikipedia pages, and prints the tables in docs/benchmarks/wikiwho.md.
  *
- *   bun scripts/benchmark-wikiwho.ts     (needs `bun run build` first, and access to both services)
+ *   bun scripts/benchmark-wikiwho.ts [--misses]     (needs `bun run build` first, and access to both services)
+ *
+ * --misses also lists, on stderr, the words the two disagree on.
  *
  * WikiWho follows every token of a page and says which revision it came in with and which ones took it
  * out. Refract compares each revision with the one before and lists changed sentences, citations,
@@ -76,31 +78,45 @@ export function changedWords(events: readonly EvidenceEvent[], op: "add" | "del"
 export interface Agreement {
   agreed: number;
   total: number;
+  /** The words Refract didn't report at the edit WikiWho names, by edit. */
+  misses: Array<{ revision: number; words: string[] }>;
 }
 
 /** Of the words WikiWho dates to an edit in the range, how many Refract reports at that same edit. */
 export function agreement(wikiwho: Map<number, Bag>, events: readonly EvidenceEvent[], op: "add" | "del"): Agreement {
-  const result = { agreed: 0, total: 0 };
+  const result: Agreement = { agreed: 0, total: 0, misses: [] };
   for (const [revision, words] of wikiwho) {
     const reported = changedWords(
       events.filter(({ toRevisionId }) => toRevisionId === revision),
       op,
     );
-    result.agreed += overlap(words, reported);
+    const agreed = overlap(words, reported);
+    result.agreed += agreed;
     result.total += size(words);
+    if (agreed < size(words)) {
+      const missed = [...words].filter(([word, n]) => n > (reported.get(word) ?? 0)).map(([word]) => word);
+      result.misses.push({ revision, words: missed });
+    }
   }
   return result;
 }
 
 async function wikiwhoTokens(page: string, revision: number): Promise<Token[]> {
   const url = `https://wikiwho.wmcloud.org/en/api/v1.0.0-beta/rev_content/${encodeURIComponent(page)}/${revision}/?o_rev_id=true&editor=false&token_id=false&in=false&out=true`;
-  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(180_000) });
-  if (!response.ok) throw new Error(`WikiWho answered ${response.status} for ${page} at ${revision}`);
+  let response: Response;
+  // WikiWho works a long page out when it is first asked for, and answers 408 until it has.
+  for (let attempt = 1; ; attempt++) {
+    response = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(180_000) });
+    if (response.ok) break;
+    if (response.status !== 408 || attempt === 5)
+      throw new Error(`WikiWho answered ${response.status} for ${page} at ${revision}`);
+    await new Promise((done) => setTimeout(done, 45_000));
+  }
   const { revisions } = (await response.json()) as { revisions: Array<Record<string, { tokens: Token[] }>> };
   return revisions[0][String(revision)].tokens;
 }
 
-const percent = ({ agreed, total }: Agreement) =>
+const percent = ({ agreed, total }: Pick<Agreement, "agreed" | "total">) =>
   total === 0
     ? "–"
     : `${((100 * agreed) / total).toFixed(1)}% (${agreed.toLocaleString("en-US")} of ${total.toLocaleString("en-US")})`;
@@ -131,6 +147,10 @@ if (import.meta.main) {
       sums[name as keyof typeof sums].agreed += one.agreed;
       sums[name as keyof typeof sums].total += one.total;
     }
+    if (process.argv.includes("--misses"))
+      for (const [op, { misses }] of Object.entries({ added, removed }))
+        for (const { revision, words } of misses)
+          console.error(`${page} ${op} ${revision}: ${words.join(" ").slice(0, 400)}`);
     console.log(`| ${page} | ${inRange.size} | ${percent(added)} | ${percent(removed)} |`);
   }
   console.log(`| All | | ${percent(sums.added)} | ${percent(sums.removed)} |`);

@@ -42,6 +42,10 @@ describe("the WikiWho comparison", () => {
       t.o_rev_id > 1 ? t.o_rev_id : undefined,
     );
     const events = [event(2, "open until six", "open until eight"), event(4, "", "daily")];
-    expect(agreement(wikiwho, events, "add")).toEqual({ agreed: 1, total: 2 });
+    expect(agreement(wikiwho, events, "add")).toEqual({
+      agreed: 1,
+      total: 2,
+      misses: [{ revision: 3, words: ["daily"] }],
+    });
   });
 });

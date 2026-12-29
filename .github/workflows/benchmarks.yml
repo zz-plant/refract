@@ -36,4 +36,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - name: Compare with WikiWho
-        run: bun scripts/benchmark-wikiwho.ts | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          bun scripts/benchmark-wikiwho.ts --misses | tee -a "$GITHUB_STEP_SUMMARY"
