@@ -62,7 +62,7 @@ It reads MediaWiki APIs (Wikipedia, Fandom and any other MediaWiki wiki), XML du
 - **Researchers and journalists** who need to show when a statement appeared, changed, or lost its citation.
 - **Developers feeding wiki content to RAG pipelines or agents** who want the history of a page as well as its current text.
 - **Anyone who relies on a set of wiki pages** and wants to see what changed since they last checked.
-- **Teams building domain applications on top of revision history**, such as NextConsensus and ism.wiki, who need a neutral observation layer they can trust and inspect.
+- **Developers building an application on revision history.** I use it that way for NextConsensus and ism.wiki.
 
 You can run it on Wikipedia or any other MediaWiki wiki, and on documents you already have: a file's history in a Git repository (`--git`), or a folder of dated copies in HTML, Markdown or text (`--snapshots`). It doesn't crawl the web, but `--wayback` reads the Internet Archive's copies of one page.
 

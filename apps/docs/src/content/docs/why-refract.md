@@ -27,7 +27,7 @@ Refract sits between revision sources and the people and systems that depend on 
 | **Observation** | **Refract** | **Turns revisions into typed events that say where they came from; verifies and exports them** |
 | Consumers | Researchers and journalists, review workflows, RAG and agent pipelines, data tools (DuckDB, pandas, Parquet/SQLite), model evaluations, domain applications | Decide what a change means and what to do about it |
 
-Open downstream examples include [NextConsensus](https://nextconsensus.com), a commercial healthcare application built on Refract, and ism.wiki, a public record of how definitions changed. Both keep their interpretation, domain logic and presentation in their own code, and Refract stays domain-neutral. See [how Refract relates to NextConsensus](https://github.com/zz-plant/refract/blob/main/docs/refract-and-nextconsensus.md), [how ism.wiki uses Refract](https://github.com/zz-plant/refract/blob/main/docs/refract-and-ism-wiki.md) and [the repository boundary](https://github.com/zz-plant/refract/blob/main/docs/repository-boundary.md).
+Refract's author uses it in two projects: [NextConsensus](https://nextconsensus.com), a commercial healthcare application built on Refract, and ism.wiki, a public record of how definitions changed. Both keep their interpretation, domain logic and presentation in their own code, and Refract stays domain-neutral. See [how Refract relates to NextConsensus](https://github.com/zz-plant/refract/blob/main/docs/refract-and-nextconsensus.md), [how ism.wiki uses Refract](https://github.com/zz-plant/refract/blob/main/docs/refract-and-ism-wiki.md) and [the repository boundary](https://github.com/zz-plant/refract/blob/main/docs/repository-boundary.md).
 
 Refract is not a fact-checker, a truth engine, an editor-attribution tool, a sentiment analyzer, a predictor, or an automated editor. Use other tools for those jobs.
 
@@ -47,7 +47,7 @@ Refract is not a fact-checker, a truth engine, an editor-attribution tool, a sen
 - **Verification**: byte-identical output for the same inputs and version, replay manifests, Merkle proofs, signed bundles, and offline checks.
 - **Privacy**: events contain no editor names or IPs. Pseudonyms last for one run, and only a coarse account class and age are recorded.
 - **Ways to run it**: CLI, Node/Bun packages, Python SDK, MCP over stdio and HTTP, browser viewer, Docker, and standalone binaries for macOS, Linux and Windows.
-- **License**: AGPL-3.0, which keeps improvements open. NextConsensus and ism.wiki run it on real problems and send general fixes back.
+- **License**: AGPL-3.0, which keeps improvements open. General fixes made for NextConsensus and ism.wiki come back here.
 
 ## Who this is for
 
