@@ -17,7 +17,7 @@ Measured on 29 December 2026 with Refract 0.16.1 (commit `bb01973`).
 
 ## Where they differ
 
-- **Citations kept in a bibliography list.** Refract tracks citations inside `<ref>` tags. On Climate change, one edit swapped the 2024 edition of a paper for the 2025 one in the list of sources, with its long author list, and Refract reported only that the section had changed. That one edit is most of the page's gap.
+- **Citations kept in a bibliography list.** Refract tracks citations inside `<ref>` tags. On Climate change, one edit swapped the 2024 edition of a paper for the 2025 one in the list of sources, with its long author list, and Refract reported only that the section had changed. That one edit accounts for about half of the words missed on the page (118 of 222).
 - **Images and captions.** File names, sizes and alt text are often missed. Most of the difference on Earth comes from edits that swapped pictures.
 - **Words that moved.** When "Climate change in a broader sense also includes…" became "In a broader sense, climate change also includes…", Refract reported the sentence as changed. The two tools disagree about which words stayed in place.
 
