@@ -1,6 +1,6 @@
 {
   "name": "refract",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "type": "module",
   "private": true,
   "description": "git log for public knowledge. See how a page's sentences, citations, and structure changed, revision by revision.",

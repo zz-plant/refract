@@ -59,7 +59,7 @@
     },
     "packages/cli": {
       "name": "@refract-org/cli",
-      "version": "0.16.1",
+      "version": "0.16.2",
       "bin": {
         "refract": "dist/src/cli.js",
         "wikihistory": "dist/src/cli.js",
