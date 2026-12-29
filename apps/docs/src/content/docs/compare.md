@@ -80,7 +80,7 @@ You can also use page histories to test AI models: whether a model uses informat
 | **Made-up sources** | Check the model's citations one at a time | `refract_eval.check_provenance()` — looks up citation_added/removed/replaced events for a source, to help tell verified, outdated, and hallucinated ones apart |
 | **Retrieval quality, weighted by stability** | Embedding similarity only, so contested and stable passages score the same | `refract_eval.score_retrieval_quality()` — scores each passage by revert count, citation churn, and talk activity |
 | **How current a model is** | No standard tool. People often just ask the model | `refract snapshot "Page" --at <date>` — the page as it stood on any date, to compare with the model's answer |
-| **Standard benchmark** | No open benchmark with dated ground truth | [BENCHMARK.md](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md) — 10 standard pages, [their events to download](https://github.com/zz-plant/refract/releases/tag/benchmark-corpus-2026-08-27), submission format, reproducibility requirements |
+| **Standard benchmark** | No open benchmark with dated ground truth | [BENCHMARK.md](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md) — 10 standard pages, [their events to download](https://github.com/zz-plant/refract/releases/tag/benchmark-corpus-2026-12-29), submission format, reproducibility requirements |
 | **Reproducibility** | Often a script and a table of results | Every exported event has an `eventId` derived by SHA-256. A reviewer who runs the same command over the same revision range gets the same IDs |
 
 ## When Wikipedia's UI is enough
