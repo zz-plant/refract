@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.2 (2026-12-29)
+
+### Security
+- **A Markdown or HTML document can no longer freeze Refract.** A few thousand characters written for the purpose, such as one heading line with long runs of spaces, held `--git` and `--snapshots` for minutes while they read the file, and a page in the Wayback Machine could do the same for seconds. `@refract-org/ingestion` 0.6.0 to 0.10.1 are affected. Each document is now read in one pass, and ordinary documents read as they did before.
+
 ## 0.16.1 (2026-12-28)
 
 ### Fixed

@@ -14,6 +14,8 @@
  * any, are not recognized as citations.
  */
 
+import { bracketedWords, replaceClosed, replaceElements, withoutBoldMarks } from "./markup-scan.js";
+
 /** How a document's text is marked up. */
 export type DocumentFormat = "wikitext" | "html" | "markdown" | "text";
 
@@ -55,65 +57,68 @@ function heading(level: number, title: string): string {
 }
 
 // Elements whose content a reader does not see, or that frame every page alike.
-const HIDDEN = "script|style|noscript|template|svg|math|iframe|object|canvas|head|nav";
-const HIDDEN_ELEMENTS = new RegExp(`<(${HIDDEN})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, "gi");
+const HIDDEN = ["script", "style", "noscript", "template", "svg", "math", "iframe", "object", "canvas", "head", "nav"];
+const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"];
 const BLOCK_TAGS =
   "p|div|section|article|main|header|footer|aside|blockquote|pre|table|thead|tbody|tfoot|ul|ol|dl|figure|figcaption|address|details|summary|form|fieldset";
 const BLOCK_BOUNDARY = new RegExp(`<\\/?(?:${BLOCK_TAGS})\\b[^>]*>`, "gi");
 
 // Removing one tag or comment can join the text around it into another, so a single pass is not
 // enough: "<<b>script>" loses "<b>" and leaves "<script>", and "<!-<!---->-" leaves "<!--". Each
-// removal repeats until nothing changes. Each pass shortens the text, so the loop ends.
+// removal repeats until nothing changes.
 // A comment ends at "-->" or, as HTML parsers also accept, "--!>".
-const COMMENT = /<!--[\s\S]*?--!?>/g;
-const TAG = /<\/?[a-zA-Z][^>]*>/g;
+const COMMENT = { pattern: /<!--[\s\S]*?--!?>/g, ends: ["-->", "--!>"] };
+const TAG = { pattern: /<\/?[a-zA-Z][^>]*>/g, ends: [">"] };
+// What is left of a comment that never closed: "<!-<!---->- end" loses "<!---->" and leaves an
+// opener with no "-->" after it.
+const COMMENT_MARK = { pattern: /<!--|--!?>/g, ends: ["<!--", "-->", "--!>"] };
 
-function removeAll(text: string, pattern: RegExp): string {
-  let previous: string;
+// Tags nested inside each other's names take a pass a layer. A document has a layer or two; past
+// this many passes the text was written to take many, and what is left of its markup goes at once.
+const MAX_PASSES = 100;
+
+function removeAll(text: string, { pattern, ends }: typeof TAG, passes: { left: number }): string {
   let current = text;
-  do {
-    previous = current;
-    current = current.replace(pattern, "");
-  } while (current !== previous);
+  while (passes.left > 0) {
+    const shorter = replaceClosed(current, ends, pattern, "");
+    if (shorter === current) break;
+    current = shorter;
+    passes.left--;
+  }
   return current;
 }
 
-// What is left of a comment that never closed: "<!-<!---->- end" loses "<!---->" and leaves an
-// opener with no "-->" after it.
-const COMMENT_MARK = /<!--|--!?>/g;
-
 /** Comments, then tags, then any comment opener or closer left over, until none is left. */
 function removeMarkup(text: string): string {
+  const passes = { left: MAX_PASSES };
   let previous: string;
   let current = text;
   do {
     previous = current;
-    current = removeAll(removeAll(removeAll(current, COMMENT), TAG), COMMENT_MARK);
+    for (const markup of [COMMENT, TAG, COMMENT_MARK]) current = removeAll(current, markup, passes);
   } while (current !== previous);
-  return current;
+  // No tag or comment is written without one of these.
+  return passes.left > 0 ? current : current.replace(/[<>]/g, "");
 }
 
 function htmlToWikitext(html: string): string {
   // Decoded before the tags go: no reference decoded here makes a tag, since
   // `&lt;` and `&gt;` are kept, and the headings are then decoded the rest of
   // the way once.
-  const markup = decodeEntities(removeAll(html, COMMENT))
-    .replace(/<![^>]*>|<\?[^>]*>/g, "")
-    .replace(HIDDEN_ELEMENTS, "")
-    .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1\s*>/gi, (_match, level: string, inner: string) =>
-      heading(Number(level), stripTags(inner)),
-    )
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<hr\b[^>]*>/gi, "\n\n")
-    .replace(/<li\b[^>]*>/gi, "\n* ")
-    .replace(/<(?:dt|dd|tr)\b[^>]*>/gi, "\n")
-    .replace(/<\/(?:td|th)\s*>/gi, " ")
-    .replace(BLOCK_BOUNDARY, "\n\n");
-  return removeMarkup(markup);
+  let markup = decodeEntities(removeAll(html, COMMENT, { left: MAX_PASSES }));
+  markup = replaceClosed(markup, [">"], /<![^>]*>|<\?[^>]*>/g, "");
+  markup = replaceElements(markup, HIDDEN, () => "");
+  markup = replaceElements(markup, HEADINGS, (name, inner) => heading(Number(name[1]), stripTags(inner)));
+  markup = markup.replace(/<br\s*\/?>/gi, "\n");
+  markup = replaceClosed(markup, [">"], /<hr\b[^>]*>/gi, "\n\n");
+  markup = replaceClosed(markup, [">"], /<li\b[^>]*>/gi, "\n* ");
+  markup = replaceClosed(markup, [">"], /<(?:dt|dd|tr)\b[^>]*>/gi, "\n");
+  markup = markup.replace(/<\/(?:td|th)\s*>/gi, " ");
+  return removeMarkup(replaceClosed(markup, [">"], BLOCK_BOUNDARY, "\n\n"));
 }
 
 function stripTags(html: string): string {
-  return html.replace(/<[^>]*>/g, " ");
+  return replaceClosed(html, [">"], /<[^>]*>/g, " ");
 }
 
 // Named references decoded here. `&amp;`, `&lt;` and `&gt;` are left for the
@@ -182,9 +187,9 @@ function markdownToWikitext(markdown: string): string {
       fence = fenceMark;
       continue;
     }
-    const atx = line.match(/^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/);
+    const atx = atxHeading(line);
     if (atx) {
-      out.push(heading(atx[1].length, inline(atx[2])));
+      out.push(heading(atx.level, inline(atx.title)));
       continue;
     }
     const next = lines[i + 1];
@@ -198,12 +203,14 @@ function markdownToWikitext(markdown: string): string {
       continue;
     }
     if (/^ {0,3}\[[^\]]+\]:\s*\S+/.test(line)) continue;
-    if (/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/.test(line)) continue;
-    const item = line.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
-    if (item) {
+    // Written so that each space can be matched in one place only.
+    if (/^\s*(?:\|\s*)?:?-+:?\s*(?:\|\s*:?-+:?\s*)+(?:\|\s*)?$/.test(line)) continue;
+    const item = line.match(/^(\s*)([-*+]|\d+[.)])\s+/);
+    const words = item ? line.slice(item[0].length) : "";
+    if (item && !SEPARATOR.test(words)) {
       const depth = Math.floor(item[1].replace(/\t/g, "  ").length / 2) + 1;
       const mark = /\d/.test(item[2]) ? "#" : "*";
-      out.push(`${mark.repeat(Math.min(depth, 6))} ${inline(item[3])}`);
+      out.push(`${mark.repeat(Math.min(depth, 6))} ${inline(words)}`);
       continue;
     }
     out.push(inline(line.replace(/^ {0,3}>\s?/, "")));
@@ -211,15 +218,28 @@ function markdownToWikitext(markdown: string): string {
   return out.join("\n");
 }
 
+// U+2028 and U+2029 end a line where `.` is matched, though a Markdown file's lines end only at "\n".
+const SEPARATOR = /[\u2028\u2029]/;
+
+/** A line such as `## Title ##`: its level, and its title without the marks that close it. */
+function atxHeading(line: string): { level: number; title: string } | null {
+  const opening = line.match(/^ {0,3}(#{1,6})\s+/);
+  if (!opening) return null;
+  let title = line.slice(opening[0].length).trimEnd();
+  let end = title.length;
+  while (title[end - 1] === "#") end--;
+  // Marks close the heading only after a space: "# C#" is about C#.
+  if (end > 0 && end < title.length && /\s/.test(title[end - 1])) title = title.slice(0, end).trimEnd();
+  return SEPARATOR.test(title) ? null : { level: opening[1].length, title };
+}
+
 /** Markdown's inline marks removed, keeping the text they mark. */
 function inline(text: string): string {
+  let words = bracketedWords(removeMarkup(text), "![", "()", "optional");
+  words = bracketedWords(words, "[", "()", "required");
+  words = bracketedWords(words, "[", "[]", "required");
   return decodeEntities(
-    removeMarkup(text)
-      .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-      .replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1")
-      .replace(/`([^`]+)`/g, "$1")
-      .replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, "$2")
+    withoutBoldMarks(words.replace(/`([^`]+)`/g, "$1"))
       .replace(/(?<![\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g, "$1")
       .replace(/(?<![\w_])_(?=\S)([^_\n]*?\S)_(?![\w_])/g, "$1"),
   );
