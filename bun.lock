@@ -67,7 +67,7 @@
       "dependencies": {
         "@refract-org/analyzers": "^0.11.1",
         "@refract-org/evidence-graph": "^0.6.1",
-        "@refract-org/ingestion": "^0.10.1",
+        "@refract-org/ingestion": "^0.10.2",
         "@refract-org/mcp": "^0.1.17",
         "commander": "^15.1.0",
       },
@@ -90,7 +90,7 @@
     },
     "packages/ingestion": {
       "name": "@refract-org/ingestion",
-      "version": "0.10.1",
+      "version": "0.10.2",
       "dependencies": {
         "@refract-org/evidence-graph": "^0.6.1",
       },
