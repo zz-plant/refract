@@ -66,20 +66,6 @@ test("a title shows what its latest edits changed", async ({ page }) => {
 	await expect(page.locator("[data-try-status]")).toContainText("newest first");
 	const result = page.locator("[data-try-result]");
 	await expect(result.locator("ins, del").first()).toBeVisible();
-	// A struck or added word keeps the space that was before it.
-	const quotes = await result
-		.locator("blockquote")
-		.evaluateAll((all) =>
-			all.flatMap((quote) =>
-				[...quote.querySelectorAll("ins, del")].map((word) => [
-					word.previousSibling?.textContent ?? "",
-					word.textContent ?? "",
-				]),
-			),
-		);
-	expect(
-		quotes.filter(([before, word]) => /\w$/.test(before) && /^\w/.test(word)),
-	).toEqual([]);
 	await expect(result.getByRole("link").first()).toHaveAttribute(
 		"href",
 		/^https:\/\/en\.wikipedia\.org\/w\/index\.php\?diff=\d+&oldid=\d+$/,
@@ -113,6 +99,43 @@ test("a title shows what its latest edits changed", async ({ page }) => {
 	await page.getByRole("button", { name: "Save the events" }).click();
 	expect((await download).suggestedFilename()).toBe(
 		`Pluto-${first}-${last}.ndjson`,
+	);
+});
+
+test("a changed word keeps the space before it, and a mark gains none", async ({
+	page,
+}) => {
+	const versions = [
+		"The library is open until six every weekday of the year. Books can be borrowed.",
+		"The library is open until eight, every weekday of the year. Books can be borrowed.",
+	];
+	await page.route("https://*.wikipedia.org/**", (route) =>
+		route.fulfill({
+			headers: { "access-control-allow-origin": "*" },
+			json: {
+				query: {
+					pages: [
+						{
+							pageid: 1,
+							title: "Library",
+							revisions: versions.map((content, i) => ({
+								revid: i + 1,
+								timestamp: `2026-01-0${i + 1}T00:00:00Z`,
+								comment: "",
+								size: content.length,
+								slots: { main: { content } },
+							})),
+						},
+					],
+				},
+			},
+		}),
+	);
+	await page.goto("/refract/try/");
+	await page.getByLabel("Page title or address").fill("Library");
+	await page.getByRole("button", { name: "See the changes" }).click();
+	await expect(page.locator("[data-try-result] blockquote").first()).toHaveText(
+		"The library is open until six eight, every weekday of the year",
 	);
 });
 
