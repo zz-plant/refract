@@ -1,0 +1,51 @@
+name: Corpus
+
+# Rebuilds the event corpus in BENCHMARK.md with the published CLI and leaves it
+# in a draft release. Run by hand: a corpus is a fixed artifact, so there is
+# nothing to refresh on a schedule. Nothing is public until a maintainer
+# publishes the draft.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Install the published CLI
+        run: |
+          VERSION=$(node -p "require('./packages/cli/package.json').version")
+          npm install --prefix "$RUNNER_TEMP/cli" "@refract-org/cli@$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Read the pages
+        env:
+          REFRACT_USER_AGENT: RefractCorpus/1.0 (https://github.com/zz-plant/refract)
+        run: |
+          export REFRACT_CLI="$RUNNER_TEMP/cli/node_modules/@refract-org/cli/dist/src/cli.js"
+          scripts/build-benchmark-corpus.sh
+      - name: Package the dataset
+        run: |
+          NAME="refract-corpus-$VERSION"
+          bun scripts/package-corpus.ts "$RUNNER_TEMP/$NAME"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/$NAME.tar.gz" "$NAME"
+          { echo '```json'; cat benchmarks/ground-truth/manifest.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/refract-corpus-$VERSION"
+          # The README's first block is for Hugging Face; a release page would print it.
+          awk 'n > 1; /^---$/ { n++ }' README.md > "$RUNNER_TEMP/notes.md"
+          gh release create "benchmark-corpus-$(date -u +%F)" --repo "$GITHUB_REPOSITORY" \
+            --draft --latest=false \
+            --title "Event corpus, Refract $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP/refract-corpus-$VERSION.tar.gz" events.parquet events.sqlite manifest.json

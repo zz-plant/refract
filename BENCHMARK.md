@@ -8,6 +8,18 @@ The published corpus is attached to the [`benchmark-corpus-2026-08-27` release](
 
 The window is fixed (start pinned in the manifest, end pinned per page by `lastRevisionId`) rather than full-history, for two reasons: a corpus that changes when the pages change isn't a benchmark, and full-history analysis of the largest pages exceeds any fixed heap. To verify the corpus, run the manifest's window against each page with `--since <windowStart> --to <lastRevisionId>` and compare hashes — analysis is deterministic, so a match is byte-for-byte.
 
+### A newer version of it
+
+`scripts/build-benchmark-corpus.sh` reads the same revisions again with the Refract version you have, and `scripts/package-corpus.ts` turns the result into a dataset: Parquet and SQLite tables beside the event streams, a README with the license and the commands that rebuild it, and checksums.
+
+```bash
+bun install --frozen-lockfile && bun run build
+scripts/build-benchmark-corpus.sh
+bun scripts/package-corpus.ts corpus
+```
+
+To do the same on GitHub, run the **Corpus** workflow. It uses the published CLI, and leaves the dataset in a draft release for a maintainer to look over and publish. Commit the manifest from it, so the hashes here match the release.
+
 ## Standard benchmark pages
 
 These 10 pages are selected for high editorial activity, diverse event types, and known revision history patterns that stress-test model evaluation:
