@@ -138,6 +138,7 @@ refract cron pages.txt --api https://fr.wikipedia.org/w/api.php --cache-dir ~/.r
 
 ## Next steps
 
+- [Inicio rápido](../es/quickstart.md) — the quick start in Spanish, on Spanish Wikipedia
 - [Cross-wiki comparison tutorial](cross-wiki-diff.md) — structured multi-wiki diff
 - [Private wiki tutorial](private-wiki.md) — authenticated MediaWiki instances
 - [Combat revisionism tutorial](combating-revisionism.md) — reproducible event records

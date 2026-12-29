@@ -5,6 +5,8 @@ description: "Try Refract in your browser, or follow the CLI walkthrough to comp
 
 Try Refract in your browser, or follow the CLI walkthrough to compare two revisions and save the results for your own tools.
 
+[Léelo en español](es/quickstart.md).
+
 ## Try it without installing
 
 [Type a Wikipedia page's title](https://zz-plant.github.io/refract/try/) to see what its last ten edits changed. Your browser reads the page from Wikipedia and compares the versions itself.
