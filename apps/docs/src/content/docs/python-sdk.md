@@ -216,7 +216,7 @@ print(f"Nodes: {G.number_of_nodes()}, Edges: {G.number_of_edges()}")
 
 ### LangChain
 
-`refract_langchain.py` loads events as `Document` objects with stability metadata for provenance-aware RAG. The loader takes `page`, `depth`, `api_url` and `min_stability`, not revision bounds, so use `brief` on a long page:
+`refract_langchain.py` loads events as `Document` objects with stability metadata for provenance-aware RAG. Use Python 3.11 or later for it. On 3.10, pip picks an older LangChain that depends on `orjson`, which has security bugs with no fixed release, so the `langchain` extra leaves LangChain out there. The loader takes `page`, `depth`, `api_url` and `min_stability`, not revision bounds, so use `brief` on a long page:
 
 ```python
 from refract_langchain import RefractLoader

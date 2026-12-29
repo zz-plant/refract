@@ -76,7 +76,7 @@ events = r.export("Bitcoin", format="ndjson", **bounds)
 
 ## LangChain and evaluation modules
 
-The wheel ships two more modules. `refract_langchain` loads events as LangChain documents:
+The wheel ships two more modules. `refract_langchain` loads events as LangChain documents. Use Python 3.11 or later for it. On 3.10, pip picks an older LangChain that depends on `orjson`, which has security bugs with no fixed release, so the `langchain` extra leaves LangChain out there.
 
 ```bash
 pip install langchain-core
