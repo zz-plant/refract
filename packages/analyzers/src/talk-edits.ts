@@ -47,7 +47,7 @@ export interface TalkSectionActivity {
 }
 
 const EDIT_WORDS =
-  "edits?|reverts?|reversions?|changes?|comments?|contributions?|additions?|removals?|deletions?|actions?|behaviou?r|conduct|proposals?|rewrite";
+  "edits?|reverts?|reversions?|changes?|comments?|contributions?|additions?|removals?|deletions?|actions?|behavior|behaviour|conduct|proposals?|rewrite";
 
 /** Headings that may name an editor. Dropping one too many loses a section; one too few publishes a name. */
 const NAMES_EDITOR: readonly RegExp[] = [
