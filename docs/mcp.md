@@ -14,7 +14,7 @@ refract mcp --http 3000
 
 With no flags this starts a server on stdin/stdout that runs until you stop it. With `--http <port>` it serves Streamable HTTP at `http://127.0.0.1:<port>/mcp` (bind another address with `--host 0.0.0.0`). Both transports take JSON-RPC 2.0 requests and return structured responses; HTTP is stateless and holds no session.
 
-For HTTP, set `REFRACT_MCP_TOKEN` to require `Authorization: Bearer <token>` on every `/mcp` request. The server also serves `/.well-known/oauth-protected-resource` for clients that discover authorization servers; set `REFRACT_MCP_AUTHORIZATION_SERVER` to advertise your OAuth authorization server and put an authenticating gateway in front when you need full OAuth. `REFRACT_MCP_CORS_ORIGIN` enables CORS for a specific browser origin.
+For HTTP, set `REFRACT_MCP_TOKEN` to require `Authorization: Bearer <token>` on every `/mcp` request. The server also serves `/.well-known/oauth-protected-resource` for clients that discover authorization servers; set `REFRACT_MCP_AUTHORIZATION_SERVER` to advertise your OAuth authorization server and put an authenticating gateway in front when you need full OAuth. `REFRACT_MCP_CORS_ORIGIN` enables CORS for a specific browser origin. Behind a proxy, set `REFRACT_MCP_RESOURCE_URL` to the public `https://` address of `/mcp`, which that metadata then gives. [Run the MCP server remotely](../apps/docs/src/content/docs/tutorials/remote-mcp.md) is a step-by-step setup with Docker and HTTPS.
 
 ## Connecting an AI agent
 

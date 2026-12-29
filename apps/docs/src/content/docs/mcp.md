@@ -17,7 +17,7 @@ refract mcp
 
 This starts a stdio server that any MCP client can connect to (`wikihistory mcp` also works).
 
-For remote or containerized clients, `refract mcp --http 3000` serves stateless Streamable HTTP at `http://127.0.0.1:3000/mcp` instead (use `--host 0.0.0.0` to bind another address). Set `REFRACT_MCP_TOKEN` to require `Authorization: Bearer <token>` on every request, and see [Protocol](#protocol) for the endpoints and protocol versions.
+For remote or containerized clients, `refract mcp --http 3000` serves stateless Streamable HTTP at `http://127.0.0.1:3000/mcp` instead (use `--host 0.0.0.0` to bind another address). Set `REFRACT_MCP_TOKEN` to require `Authorization: Bearer <token>` on every request, and see [Protocol](#protocol) for the endpoints and protocol versions. [Run the MCP server remotely](tutorials/remote-mcp.md) sets one up behind HTTPS, step by step.
 
 ## Connecting AI coding agents
 
