@@ -7,6 +7,8 @@ Try Refract in your browser, or follow the CLI walkthrough to compare two revisi
 
 ## Try it without installing
 
+[Type a Wikipedia page's title](https://zz-plant.github.io/refract/try/) to see what its last ten edits changed. Your browser reads the page from Wikipedia and compares the versions itself.
+
 [Open the viewer on the captured Pluto events](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson) to step through a sentence changing across four revisions. Nothing is uploaded and nothing needs installing. [See a history change](demo.md) walks through a five-revision sample, and [review changes to wiki pages you rely on](../../../../../docs/review.md) shows the review workflow.
 
 ## Use the CLI
