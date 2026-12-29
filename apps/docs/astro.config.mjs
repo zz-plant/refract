@@ -149,6 +149,7 @@ export default defineConfig({
 						page("Demo", "demo"),
 						guide("This week on Wikipedia", "this-week"),
 						page("Quick start", "quickstart"),
+						page("Inicio rápido (español)", "es/quickstart"),
 						guide("Review changes to wiki pages you rely on", "review"),
 						guide("History ranges and output", "usage"),
 						page("Common events", "quickstart-events"),

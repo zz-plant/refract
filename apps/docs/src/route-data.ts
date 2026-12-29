@@ -31,6 +31,7 @@ function structuredData(
 	description: string,
 	url: string,
 	label: string,
+	language: string,
 ) {
 	const website = {
 		"@type": "WebSite",
@@ -67,7 +68,7 @@ function structuredData(
 				description,
 				url,
 				mainEntityOfPage: url,
-				inLanguage: "en",
+				inLanguage: language,
 				isPartOf: website,
 			},
 			{
@@ -82,11 +83,15 @@ function structuredData(
 }
 
 export const onRequest = defineRouteMiddleware(({ locals }) => {
-	const { head, entry, id, sidebar } = locals.starlightRoute;
+	const { head, entry, entryMeta, id, sidebar } = locals.starlightRoute;
 	const { title } = entry.data;
 	const description = entry.data.description || SITE_DESCRIPTION;
 	const find = (tag: string, key: string, value: string) =>
 		head.find((item) => item.tag === tag && item.attrs?.[key] === value);
+
+	// A translated page is in a folder named for its language. The menus around
+	// it stay in English, so only the page's own content is marked.
+	if (id.startsWith("es/")) entryMeta.lang = "es";
 
 	// The not-found page is served at whatever address was missing, so it
 	// names no URL of its own.
@@ -126,7 +131,7 @@ export const onRequest = defineRouteMiddleware(({ locals }) => {
 		tag: "script",
 		attrs: { type: "application/ld+json" },
 		content: JSON.stringify(
-			structuredData(title, description, url, label),
+			structuredData(title, description, url, label, entryMeta.lang),
 		).replace(/</g, "\\u003c"),
 	});
 });

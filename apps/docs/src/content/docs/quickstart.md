@@ -5,6 +5,8 @@ description: "Try Refract in your browser, or follow the CLI walkthrough to comp
 
 Try Refract in your browser, or follow the CLI walkthrough to compare two revisions and save the results for your own tools.
 
+[Léelo en español](es/quickstart.md).
+
 ## Try it without installing
 
 [Open the viewer on the captured Pluto events](https://zz-plant.github.io/refract/viewer/?src=../pluto-events.ndjson) to step through a sentence changing across four revisions. Nothing is uploaded and nothing needs installing. [See a history change](demo.md) walks through a five-revision sample, and [review changes to wiki pages you rely on](../../../../../docs/review.md) shows the review workflow.

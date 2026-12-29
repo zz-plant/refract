@@ -24,6 +24,9 @@ on:
     paths:
       - packages/ingestion/src/**
       - tests/support/live.ts
+      # Its commands are run as printed.
+      - apps/docs/src/content/docs/es/quickstart.md
+      - tests/quickstart-es.test.ts
       - .github/workflows/api-contract.yml
 
 concurrency:
@@ -47,7 +50,7 @@ jobs:
 
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - name: Test the client against Wikipedia
+      - name: Test the client and the Spanish quick start against Wikipedia
         run: bun run test:live
 
   # The client claims to read any MediaWiki wiki, not just Wikipedia. Exercise
