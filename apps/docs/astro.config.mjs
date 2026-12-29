@@ -12,6 +12,7 @@ import {
 	SOURCE_REPOSITORY,
 } from "./site.mjs";
 import { CARD_HEIGHT, CARD_WIDTH } from "./social-card.mjs";
+import { tryPage } from "./try-page.mjs";
 import { viewer } from "./viewer.mjs";
 
 const docsDir = fileURLToPath(new URL("./src/content/docs", import.meta.url));
@@ -39,6 +40,7 @@ export default defineConfig({
 			mdastPlugins: [siteLinks({ docsDir, repoDir })],
 		}),
 	},
+	vite: { plugins: [tryPage()] },
 	integrations: [
 		// The browser-only viewer from apps/ui, published at viewer/.
 		viewer(),
@@ -147,6 +149,7 @@ export default defineConfig({
 						page("Why Refract", "why-refract"),
 						page("Compare to alternatives", "compare"),
 						page("Demo", "demo"),
+						guide("Try it on a Wikipedia page", "try"),
 						guide("This week on Wikipedia", "this-week"),
 						page("Quick start", "quickstart"),
 						guide("Review changes to wiki pages you rely on", "review"),

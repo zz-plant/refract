@@ -38,7 +38,7 @@ export function renderedPathForSlug(slug: string): string {
 }
 
 // Pages built from data rather than Markdown: in the sitemap, not in llms-full.txt.
-export const DATA_PAGES = ["this-week"];
+export const DATA_PAGES = ["this-week", "try"];
 
 // The per-concept reference pages built from the reference Markdown.
 export async function referenceSlugs(): Promise<string[]> {

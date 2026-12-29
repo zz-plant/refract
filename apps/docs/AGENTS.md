@@ -57,6 +57,7 @@ src/components/               # Starlight overrides: PageFrame + CommandPalette,
 src/scripts/site.ts           # Command palette, copy-as-prompt, copy buttons, shortcut sheet
 src/pages/[guide].astro       # /review/ and /usage/, from docs/review.md and docs/usage.md
 src/pages/this-week.astro     # /this-week/, a week's changes on ten Wikipedia pages, from .data/weekly-changes.json
+src/pages/try.astro           # /try/, the last ten edits of a page the reader names, read and compared in their browser (try-page.mjs, src/scripts/try-page.ts)
 src/pages/events/[type].astro # /events/<type>/ per event type
 src/pages/cli/[command].astro # /cli/<command>/ per CLI command
 src/pages/mcp/tools/[tool].astro # /mcp/tools/<tool>/ per MCP tool

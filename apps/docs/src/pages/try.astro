@@ -1,0 +1,338 @@
+---
+// Shows what changed in a Wikipedia page's last few edits, for a title the
+// reader types. Everything runs in the reader's browser: src/scripts/try-page.ts
+// asks Wikipedia and runs the analyzers, and the script below draws the result.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { BASE, SOURCE_REPOSITORY } from "../../site.mjs";
+import { MAX_EDITS } from "../scripts/try-page";
+
+const intro = `Type a Wikipedia page's title to see what its last ${MAX_EDITS} edits changed, sentence by sentence and source by source.`;
+
+const wikis = [
+	["en", "English"],
+	["ar", "العربية"],
+	["de", "Deutsch"],
+	["es", "Español"],
+	["fa", "فارسی"],
+	["fr", "Français"],
+	["hi", "हिन्दी"],
+	["it", "Italiano"],
+	["ja", "日本語"],
+	["ko", "한국어"],
+	["nl", "Nederlands"],
+	["pl", "Polski"],
+	["pt", "Português"],
+	["ru", "Русский"],
+	["tr", "Türkçe"],
+	["uk", "Українська"],
+	["zh", "中文"],
+];
+const headings = [
+	{ depth: 2, slug: "how-it-works", text: "What this page does" },
+	{ depth: 2, slug: "whole-history", text: "Read more than a few edits" },
+];
+---
+
+<StarlightPage
+	frontmatter={{
+		title: "Try Refract on a Wikipedia page",
+		description: intro,
+		editUrl: `${SOURCE_REPOSITORY}/edit/main/apps/docs/src/pages/try.astro`,
+	}}
+	headings={headings}
+>
+	<p>{intro}</p>
+
+	<form class="try-form not-content" data-try-form>
+		<label>
+			<span>Page title or address</span>
+			<input
+				name="title"
+				type="text"
+				required
+				maxlength="2000"
+				autocomplete="off"
+				autocapitalize="off"
+				spellcheck="false"
+				placeholder="Pluto"
+			/>
+		</label>
+		<label>
+			<span>Language</span>
+			<select name="wiki">
+				{wikis.map(([code, name]) => <option value={code}>{name}</option>)}
+			</select>
+		</label>
+		<button type="submit">See the changes</button>
+	</form>
+	<noscript>
+		<p>
+			This page needs JavaScript. The <a href={`${BASE}quickstart/`}
+				>quick start</a
+			> does the same from the command line.
+		</p>
+	</noscript>
+
+	<p class="try-status" role="status" data-try-status></p>
+	<div class="try-actions not-content" data-try-actions hidden>
+		<button type="button" data-try-copy>Copy a link to this result</button>
+		<button type="button" data-try-save>Save the events</button>
+	</div>
+	<div data-try-result></div>
+
+	<h2 id="how-it-works">What this page does</h2>
+	<p>
+		Your browser asks Wikipedia for the page's latest {MAX_EDITS + 1} versions and
+		compares each with the one before, using the same code as the <code
+			>refract</code
+		> command. The title you type goes to Wikipedia and nowhere else. This site doesn't
+		receive or save it, and no AI model is involved.
+	</p>
+	<ul>
+		<li>
+			The text is what editors wrote, straight from Wikipedia. Recent edits can
+			be vandalism that hasn't been undone yet.
+		</li>
+		<li>
+			You'll see what changed, not who changed it or whether it's right. The link
+			on each edit opens Wikipedia's own comparison.
+		</li>
+		<li>
+			Each search is one request, under Wikimedia's <a
+				href="https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+				>terms of use</a
+			>. To check many pages, use the command line, which spaces its requests out.
+		</li>
+	</ul>
+
+	<h2 id="whole-history">Read more than a few edits</h2>
+	<p>
+		The <a href={`${BASE}quickstart/`}>command line</a> reads any range of a page's
+		history, on any MediaWiki wiki, and can watch pages for you. The events you save
+		here open in the <a href={`${BASE}visualizer/`}>browser viewer</a> too.
+	</p>
+</StarlightPage>
+
+<script>
+	import {
+		byEdit,
+		type Edit,
+		findEvents,
+		fromHash,
+		readAnswer,
+		readTitle,
+		requestUrl,
+		type Search,
+		toHash,
+	} from "../scripts/try-page";
+
+	const find = <T extends HTMLElement>(name: string) =>
+		document.querySelector<T>(`[data-try-${name}]`) as T;
+	const form = find<HTMLFormElement>("form");
+	const status = find("status");
+	const actions = find("actions");
+	const result = find("result");
+	const submit = form.querySelector("button") as HTMLButtonElement;
+	const title = form.elements.namedItem("title") as HTMLInputElement;
+	const wiki = form.elements.namedItem("wiki") as HTMLSelectElement;
+
+	let link = "";
+	let saved = { name: "", text: "" };
+
+	/** An element with text in it, so nothing from Wikipedia is read as HTML. */
+	function el<K extends keyof HTMLElementTagNameMap>(
+		tag: K,
+		props: Partial<HTMLElementTagNameMap[K]> = {},
+		...children: Array<Node | string>
+	): HTMLElementTagNameMap[K] {
+		const node = Object.assign(document.createElement(tag), props);
+		node.append(...children);
+		return node;
+	}
+
+	/** Most changes drawn for one edit. A rewritten page can have hundreds. */
+	const MAX_LINES = 25;
+
+	const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+	function drawEdit(site: string, edit: Edit): HTMLElement {
+		const when = new Date(edit.timestamp).toLocaleString("en-US", {
+			dateStyle: "long",
+			timeStyle: "short",
+			timeZone: "UTC",
+		});
+		const section = el(
+			"section",
+			{ className: "week-page try-edit" },
+			el(
+				"h2",
+				{},
+				el("a", {
+					href: `${site}/w/index.php?diff=${edit.to}&oldid=${edit.from}`,
+					textContent: `${when} UTC`,
+				}),
+			),
+		);
+		if (edit.lines.length > 0) {
+			const quotes = el("div", { className: "week-quotes" });
+			for (const { label, section: where, parts } of edit.lines.slice(0, MAX_LINES)) {
+				const place = where === "(lead)" ? "the introduction" : where;
+				quotes.append(
+					el(
+						"figure",
+						{ className: "week-quote" },
+						el("figcaption", {}, place ? `${label} in ${place}` : label),
+						el(
+							"blockquote",
+							{ dir: "auto" },
+							...parts.flatMap(({ op, text }, i) => [
+								i > 0 && !/^\s/.test(text) && op !== "same" ? " " : "",
+								op === "same"
+									? text
+									: el(op === "add" ? "ins" : "del", {}, text.trim()),
+							]),
+						),
+					),
+				);
+			}
+			section.append(quotes);
+		}
+		if (edit.lines.length > MAX_LINES)
+			section.append(
+				el(
+					"p",
+					{},
+					`And ${edit.lines.length - MAX_LINES} more, which are in the saved events.`,
+				),
+			);
+		if (edit.also.length > 0)
+			section.append(
+				el(
+					"p",
+					{ className: "week-meta" },
+					`${edit.lines.length > 0 ? "Also: " : ""}${edit.also.join(", ")}.`,
+				),
+			);
+		return section;
+	}
+
+	function say(message: string) {
+		status.textContent = message;
+	}
+
+	async function run(search: Search) {
+		result.replaceChildren();
+		actions.hidden = true;
+		submit.disabled = true;
+		say(`Reading "${search.title}" from Wikipedia…`);
+		try {
+			const response = await fetch(requestUrl(search), {
+				referrerPolicy: "no-referrer",
+				signal: AbortSignal.timeout(30_000),
+			});
+			if (response.status === 429)
+				return say("Wikipedia is getting too many requests. Try again in a minute.");
+			if (!response.ok) throw new Error(String(response.status));
+			const revisions = readAnswer(await response.json());
+			if (!revisions)
+				return say(
+					`There's no page called "${search.title}" on ${search.wiki}.wikipedia.org. Check the spelling and the language.`,
+				);
+			if (revisions.length < 2)
+				return say("This page has only one version, so there's nothing to compare.");
+			say("Comparing the versions…");
+			// Lets the line above show before a long page keeps the browser busy.
+			await new Promise((done) => setTimeout(done, 30));
+
+			const events = findEvents(revisions);
+			const edits = byEdit(revisions, events);
+			const shown = edits.filter((e) => e.lines.length + e.also.length > 0);
+			const quiet = edits.length - shown.length;
+			const { pageTitle, revId: from } = revisions[0];
+			const { revId: to } = revisions[revisions.length - 1];
+			const site = `https://${search.wiki}.wikipedia.org`;
+			const at = `${site}/w/index.php?title=${encodeURIComponent(pageTitle)}`;
+
+			say(
+				`${pageTitle}: ${plural(events.length, "change")} in ${plural(edits.length, "edit")}, newest first.${
+					quiet > 0
+						? ` ${plural(quiet, "edit")} changed nothing Refract reads, such as spacing.`
+						: ""
+				}`,
+			);
+			result.append(
+				...shown.map((edit) => drawEdit(site, edit)),
+				el(
+					"p",
+					{ className: "week-meta" },
+					"Text by the contributors to ",
+					el("a", { href: at, textContent: pageTitle }),
+					" (",
+					el("a", {
+						href: `${at}&action=history`,
+						textContent: "listed in its history",
+					}),
+					"), under ",
+					el("a", {
+						href: "https://creativecommons.org/licenses/by-sa/4.0/",
+						textContent: "CC BY-SA 4.0",
+					}),
+					".",
+				),
+			);
+			link = toHash({ wiki: search.wiki, title: pageTitle, from, to });
+			saved = {
+				name: `${pageTitle.replace(/[^\p{L}\p{N}]+/gu, "-")}-${from}-${to}.ndjson`,
+				text: events.map((event) => `${JSON.stringify(event)}\n`).join(""),
+			};
+			history.replaceState(null, "", link);
+			actions.hidden = false;
+		} catch {
+			say("Couldn't read the page from Wikipedia. Check your connection and try again.");
+		} finally {
+			submit.disabled = false;
+		}
+	}
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const search = readTitle(title.value, wiki.value);
+		if (!search) {
+			say("That isn't a Wikipedia page's title or address.");
+			return;
+		}
+		title.value = search.title;
+		wiki.value = search.wiki;
+		void run(search);
+	});
+
+	find("copy").addEventListener("click", async (event) => {
+		const button = event.currentTarget as HTMLButtonElement;
+		const label = button.textContent;
+		await navigator.clipboard.writeText(new URL(link, location.href).href);
+		button.textContent = "Copied";
+		setTimeout(() => {
+			button.textContent = label;
+		}, 2000);
+	});
+
+	find("save").addEventListener("click", () => {
+		const url = URL.createObjectURL(
+			new Blob([saved.text], { type: "application/x-ndjson" }),
+		);
+		el("a", { href: url, download: saved.name }).click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	});
+
+	function openLink() {
+		const shared = fromHash(location.hash);
+		if (!shared || location.hash === link) return;
+		title.value = shared.title;
+		if (![...wiki.options].some(({ value }) => value === shared.wiki))
+			wiki.append(new Option(shared.wiki, shared.wiki));
+		wiki.value = shared.wiki;
+		void run(shared);
+	}
+	addEventListener("hashchange", openLink);
+	openLink();
+</script>

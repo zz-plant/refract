@@ -25,4 +25,6 @@ On a real page, you'd decide which of these matter to you.
 
 ## Try it yourself
 
+[Try Refract on a Wikipedia page](https://zz-plant.github.io/refract/try/) shows what the last ten edits changed on any page you name, in your browser.
+
 [Review changes to wiki pages you rely on](../../../../../docs/review.md) takes you through this sample offline, from the first report to marking it reviewed and checking again. [Quick start](quickstart.md) uses two real Bitcoin revisions.

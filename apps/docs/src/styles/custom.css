@@ -272,6 +272,68 @@
 	text-decoration: line-through;
 }
 
+/* ── Try it on a Wikipedia page ── */
+.try-form {
+	align-items: end;
+	display: grid;
+	gap: 0.75rem;
+	grid-template-columns: 1fr;
+	margin-block: 1.5rem 1rem;
+}
+
+@media (min-width: 40rem) {
+	.try-form {
+		grid-template-columns: 1fr auto auto;
+	}
+}
+
+.try-form label {
+	display: grid;
+	font-size: var(--sl-text-sm);
+	gap: 0.25rem;
+}
+
+.try-form :is(input, select),
+:is(.try-form, .try-actions) button {
+	border: 1px solid var(--sl-color-gray-3);
+	border-radius: 0.4rem;
+	color: var(--sl-color-white);
+	font: inherit;
+	font-size: var(--sl-text-base);
+	min-height: 2.75rem;
+	padding: 0.4rem 0.75rem;
+}
+
+.try-form :is(input, select) {
+	background: var(--sl-color-bg);
+	width: 100%;
+}
+
+:is(.try-form, .try-actions) button {
+	background: var(--sl-color-accent-low);
+	cursor: pointer;
+}
+
+:is(.try-form, .try-actions) button:disabled {
+	cursor: progress;
+	opacity: 0.6;
+}
+
+.try-actions:not([hidden]) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-block: 1rem;
+}
+
+.sl-markdown-content .try-edit h2 {
+	font-size: var(--sl-text-xl);
+}
+
+.try-status:empty {
+	display: none;
+}
+
 /* ── Status chips and agent surfaces ── */
 .status-chips {
 	display: flex;
