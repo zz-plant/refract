@@ -147,3 +147,50 @@ describe("normalizeDocument: markup that removal puts back together", () => {
     expect(normalizeDocument("<p>if a < b then</p>", "html")).toBe("if a < b then\n");
   });
 });
+
+describe("normalizeDocument: text written to be slow", () => {
+  // Each of these held the reader for seconds to minutes when a pattern searched the same text again
+  // from every opening. Read once, each takes a few hundredths of a second, so the limit leaves room
+  // for a slow machine without letting the old patterns pass.
+  const LIMIT_MS = 3000;
+  const spaces = " ".repeat(4000);
+  const cases: Array<["markdown" | "html", string, string]> = [
+    ["markdown", "spaces around a heading's words", `# ${spaces}a${spaces}\u2028b`],
+    ["markdown", "spaces around a table rule", `${" ".repeat(150_000)}|-|-${" ".repeat(150_000)}a`],
+    ["markdown", "spaces after a list mark", `- ${" ".repeat(150_000)}a\u2028b`],
+    ["markdown", "links that never close", "[".repeat(150_000)],
+    ["markdown", "images that never close", "![".repeat(100_000)],
+    ["markdown", "bold that never closes", "**a ".repeat(100_000)],
+    ["markdown", "comments that never close", "<!--".repeat(100_000)],
+    ["html", "comments that never close", "<!--".repeat(60_000)],
+    ["html", "hidden elements that never close", "<svg ".repeat(100_000)],
+    ["html", "headings that never close", "<h1 ".repeat(100_000)],
+    ["html", "tags nested in each other's names", "<".repeat(60_000) + "b>".repeat(60_000)],
+  ];
+
+  it.each(cases)("reads %s with %s in one pass", (format, _name, text) => {
+    const started = performance.now();
+    normalizeDocument(text, format);
+    expect(performance.now() - started).toBeLessThan(LIMIT_MS);
+  });
+
+  it("leaves no markup when tags are nested past the number of passes", () => {
+    expect(normalizeDocument(`<p>a ${"<".repeat(500)}${"b>".repeat(500)} c</p>`, "html")).not.toMatch(/[<>]/);
+  });
+});
+
+describe("normalizeDocument: what the one-pass readers keep", () => {
+  it("reads closing marks only after a space, and a heading of nothing but marks as its words", () => {
+    expect(normalizeDocument("# C#\n\n## Title ##  \n\n### a #b #\n\n# ##", "markdown")).toBe(
+      "= C# =\n\n== Title ==\n\n=== a #b ===\n\n= ## =\n",
+    );
+  });
+
+  it("closes an element at the first closing tag of its own name, in any case", () => {
+    expect(normalizeDocument("<p>a</p><SVG><nav>b</nav>c</svg ><p>d</p><svg>e", "html")).toBe("a\n\nd\n\ne\n");
+  });
+
+  it("reads links, images and bold beside ones that never close", () => {
+    expect(normalizeDocument("[a](b) ![c](d) [e][f] **g** [x __h i **j", "markdown")).toBe("a c e g [x __h i **j\n");
+  });
+});
