@@ -72,15 +72,15 @@ Sources: [Help:Page history](https://en.wikipedia.org/wiki/Help:Page_history),
 
 ## Refract vs. AI evaluation tools
 
-You can also use page histories to test AI models: whether a model uses information from after its cutoff, whether the sources it cites ever existed, and whether a retrieval system picks stable passages. We don't know of another tool that does this. Most model evaluations cover accuracy, safety, or reasoning, and don't check against a dated record of what was public at the time.
+You can also use page histories to test AI models: whether a model uses information from after its cutoff, whether the sources it cites ever existed, and whether a retrieval system picks stable passages. Other work covers parts of this: [ExAnte](https://arxiv.org/abs/2505.19533) measures how often a model uses information from after a cutoff, [LLMLagBench](https://arxiv.org/abs/2511.12116) estimates where a model's training data stops, and [WikiTiDe](https://aclanthology.org/2023.ranlp-1.23) is a set of 10,000 pairs of dated Wikipedia definitions. Refract builds its tests from the revision history of the pages you choose, so each answer can be checked against a revision ID.
 
 | Capability | Existing tools | Refract |
 |---|---|---|
-| **Using information from after the cutoff** | Compare the model's output with its training cutoff, by rule of thumb | `refract_eval.build_leakage_benchmark()` — the exact revision ID, timestamp, and SHA-256 hash for each claim |
+| **Using information from after the cutoff** | ExAnte scores leakage on its own four tasks | `refract_eval.build_leakage_benchmark()` — the exact revision ID, timestamp, and SHA-256 hash for each claim |
 | **Made-up sources** | Check the model's citations one at a time | `refract_eval.check_provenance()` — looks up citation_added/removed/replaced events for a source, to help tell verified, outdated, and hallucinated ones apart |
 | **Retrieval quality, weighted by stability** | Embedding similarity only, so contested and stable passages score the same | `refract_eval.score_retrieval_quality()` — scores each passage by revert count, citation churn, and talk activity |
-| **How current a model is** | No standard tool. People often just ask the model | `refract snapshot "Page" --at <date>` — the page as it stood on any date, to compare with the model's answer |
-| **Standard benchmark** | No open benchmark with dated ground truth | [BENCHMARK.md](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md) — 10 standard pages, [their events to download](https://github.com/zz-plant/refract/releases/tag/benchmark-corpus-2026-08-27), submission format, reproducibility requirements |
+| **How current a model is** | LLMLagBench estimates the training cutoff from questions about dated events | `refract snapshot "Page" --at <date>` — the page as it stood on any date, to compare with the model's answer |
+| **Standard benchmark** | Open sets with dated ground truth, such as ExAnte and WikiTiDe, with fixed questions or definitions | [BENCHMARK.md](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md) — 10 standard pages, [their events to download](https://github.com/zz-plant/refract/releases/tag/benchmark-corpus-2026-08-27), submission format, reproducibility requirements |
 | **Reproducibility** | Often a script and a table of results | Every exported event has an `eventId` derived by SHA-256. A reviewer who runs the same command over the same revision range gets the same IDs |
 
 ## When Wikipedia's UI is enough
