@@ -31,7 +31,7 @@ Refract's output is standard NDJSON, so it works with anything that reads JSON. 
 
 | Tool | How | Docs |
 |---|---|---|
-| **LangChain** | `clients/python/src/refract_langchain.py` — loads events as `Document` objects with stability metadata for provenance-aware RAG. | [RAG tutorial](tutorials/rag-provenance.md) |
+| **LangChain** | `clients/python/src/refract_langchain.py`: loads events as `Document` objects with stability metadata for provenance-aware RAG. | [RAG tutorial](tutorials/rag-provenance.md) |
 | **LlamaIndex** | Load events as nodes, use stability score as metadata filter. | [RAG tutorial](tutorials/rag-provenance.md) |
 | **Vercel AI SDK** | Use stability signals as reranking features in retrieval chains. | [RAG tutorial](tutorials/rag-provenance.md) |
 | **OpenAI / DeepSeek / Ollama** | Plug any OpenAI-compatible endpoint into `refract classify` at BYO-inference boundaries. | [BYO-inference tutorial](tutorials/byo-inference.md) |
@@ -41,11 +41,11 @@ Refract's output is standard NDJSON, so it works with anything that reads JSON. 
 
 | Tool | How | Docs |
 |---|---|---|
-| **Temporal leakage detection** | `refract_eval.build_leakage_benchmark()` — find claims that appeared after a model's cutoff | [Model evaluation tutorial](tutorials/model-evaluation.md) |
-| **Retrieval quality scoring** | `refract_eval.score_retrieval_quality()` — score passages by stability | [RAG tutorial](tutorials/rag-provenance.md) |
-| **Provenance hallucination** | `refract_eval.check_provenance()` — verify if a source ever existed | [Model evaluation tutorial](tutorials/model-evaluation.md) |
+| **Temporal leakage detection** | `refract_eval.build_leakage_benchmark()`: find claims that appeared after a model's cutoff | [Model evaluation tutorial](tutorials/model-evaluation.md) |
+| **Retrieval quality scoring** | `refract_eval.score_retrieval_quality()`: score passages by stability | [RAG tutorial](tutorials/rag-provenance.md) |
+| **Provenance hallucination** | `refract_eval.check_provenance()`: verify if a source ever existed | [Model evaluation tutorial](tutorials/model-evaluation.md) |
 | **Benchmark submission** | Standard 10-page benchmark, submission format, reproducibility requirements | [BENCHMARK.md](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md) |
-| **Colab notebook** | Ready-to-run notebook — install `refract-py` from git (or PyPI once published) plus the CLI, and go | [notebooks/model-evaluation.ipynb](notebooks/model-evaluation.ipynb) |
+| **Colab notebook** | Ready-to-run notebook. Install `refract-py` from git (or PyPI once published) and the CLI | [notebooks/model-evaluation.ipynb](notebooks/model-evaluation.ipynb) |
 
 ### Notebooks and visualization
 
@@ -60,8 +60,8 @@ Refract's output is standard NDJSON, so it works with anything that reads JSON. 
 
 | Tool | How | Docs |
 |---|---|---|
-| **Cron / systemd timers** | `refract cron` — one-shot re-observation for scheduled monitoring. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
-| **GitHub Actions** | `.github/workflows/observe.yml` — daily scheduled observation with auto-commit. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
+| **Cron / systemd timers** | `refract cron`: one-shot re-observation for scheduled monitoring. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
+| **GitHub Actions** | `.github/workflows/observe.yml`: daily scheduled observation with auto-commit. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
 | **Slack** | `--notify-slack` posts Block Kit-formatted messages with event summaries. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
 | **Email** | `--notify-email` sends SMTP alerts. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
 | **Webhooks** | `--notify-webhook` POSTs JSON event summaries to any endpoint. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |

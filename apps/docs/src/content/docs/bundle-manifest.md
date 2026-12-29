@@ -51,7 +51,7 @@ refract export "Earth" --manifest > earth-manifest.json
 
 Each event hash is the event's `createEventIdentity` (or its `eventId`, if it carries one): the first 16 hex characters of a SHA-256 over its type, revision IDs, section, before and after text, timestamp and facts. The same Refract version over the same revision range (`--from`, `--to`) gives the same event hashes and the same `merkleRoot`; `manifestHash` also covers `generatedAt`, so it differs between runs.
 
-Use manifests when you need lightweight integrity verification — for example, checking whether an observation has changed without re-downloading all events. The `@refract-org/evidence-graph` package exports `createReplayManifest`, `buildMerkleTree`, `getMerkleProof`, and `verifyMerkleProof` for programmatic use.
+Use manifests when you need lightweight integrity verification, for example checking whether an observation has changed without re-downloading all events. The `@refract-org/evidence-graph` package exports `createReplayManifest`, `buildMerkleTree`, `getMerkleProof`, and `verifyMerkleProof` for programmatic use.
 
 ## Verification bundle with Merkle proofs (`--proof`)
 

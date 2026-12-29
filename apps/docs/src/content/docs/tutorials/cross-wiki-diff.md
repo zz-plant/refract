@@ -1,12 +1,12 @@
 ---
 title: "Tutorial: Cross-wiki comparison with refract diff"
-description: "Compare how the same topic is covered across two or more MediaWiki instances — different language Wikipedias, competing Fandom wikis, or independent vs.…"
+description: "Compare how the same topic is covered across two or more MediaWiki instances: different language Wikipedias, competing Fandom wikis, or independent vs.…"
 ---
 
 ## Goal
 
-Compare how the same topic is covered across two or more MediaWiki instances — different
-language Wikipedias, competing Fandom wikis, or independent vs. official wikis — and
+Compare how the same topic is covered across two or more MediaWiki instances: different
+language Wikipedias, competing Fandom wikis, or independent vs. official wikis. Then
 detect where they diverge.
 
 ## Why cross-wiki comparison matters

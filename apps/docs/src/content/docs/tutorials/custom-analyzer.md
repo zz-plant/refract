@@ -1,11 +1,11 @@
 ---
 title: "Tutorial: Build a custom analyzer"
-description: "Add a new deterministic analyzer to Refract — one that produces a new event type and integrates into the pipeline. This tutorial walks through the full…"
+description: "Add a new deterministic analyzer to Refract, one that produces a new event type and integrates into the pipeline. This tutorial walks through the full…"
 ---
 
 ## Goal
 
-Add a new deterministic analyzer to Refract — one that produces a new event type and
+Add a new deterministic analyzer to Refract, one that produces a new event type and
 integrates into the pipeline. This tutorial walks through the full cycle: define the
 event type, implement the analyzer, integrate with the CLI, write tests, add an eval
 benchmark, and verify the build gate.
@@ -212,6 +212,6 @@ which lists the pages, the viewer and the version tables that need the new type.
 
 ## Next steps
 
-- [SDK reference](../sdk.md) — all packages and their APIs
-- [Architecture decisions](../architecture-decisions.md) — why deterministic-only
-- [Workqueue protocol](https://github.com/zz-plant/refract/blob/main/AGENTS.md) — how tasks are structured
+- [SDK reference](../sdk.md): all packages and their APIs
+- [Architecture decisions](../architecture-decisions.md): why deterministic-only
+- [Workqueue protocol](https://github.com/zz-plant/refract/blob/main/AGENTS.md): how tasks are structured

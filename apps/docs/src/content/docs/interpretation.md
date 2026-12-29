@@ -135,5 +135,5 @@ When building on Refract's event stream:
 2. **Group by `section`** to find which parts of the page are most active.
 3. **Follow one passage** with `refract claim`, or group the claims in `refract analyze --report`, which assigns each a `claimId`. Events themselves carry no `claimId`.
 4. **Sort by `timestamp`** to reconstruct the chronological sequence.
-5. **Don't read meaning into `layer` values you didn't set** — `model_interpretation` is for
+5. **Don't read meaning into `layer` values you didn't set**: `model_interpretation` is for
    downstream use only. Refract never sets it.

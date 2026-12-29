@@ -12,7 +12,7 @@ the built-in benchmark pages.
 ## How the eval works
 
 The eval package compares Refract's pipeline output against independently verified
-outcome labels — human-labeled ground truth about what actually happened on a page
+outcome labels: human-labeled ground truth about what actually happened on a page
 at a specific time. Labels are stored separately from pipeline output. The pipeline
 never modifies them.
 
@@ -141,6 +141,6 @@ Format for contribution:
 
 ## Next steps
 
-- [Evaluation harness reference](../eval.md) — full eval API and benchmark pages
-- [Schema reference](../schema.md) — all event types
-- [Build a custom analyzer](custom-analyzer.md) — add new event types and test them
+- [Evaluation harness reference](../eval.md): full eval API and benchmark pages
+- [Schema reference](../schema.md): all event types
+- [Build a custom analyzer](custom-analyzer.md): add new event types and test them

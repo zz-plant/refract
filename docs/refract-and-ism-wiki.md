@@ -12,14 +12,14 @@ Refract derives deterministic observations from public revision histories. `ism.
 | **Question** | "How did this source change, and when?" | "How did a contested definition or concept evolve over time?" |
 | **User** | Developers, researchers, and AI systems | General readers, journalists, and researchers |
 
-Refract's events and longitudinal helpers are purely mechanical. Topic curation, editorial framing, controversy coverage, and judgments about which shift matters live downstream in `ism.wiki` — see [repository boundary](./repository-boundary.md).
+Refract's events and longitudinal helpers are purely mechanical. Topic curation, editorial framing, controversy coverage, and judgments about which shift matters live downstream in `ism.wiki`; see [repository boundary](./repository-boundary.md).
 
 ## How `ism.wiki` Consumes Refract
 
 - **Three library packages.** `ism.wiki` consumes `@refract-org/evidence-graph`, `@refract-org/ingestion`, and `@refract-org/analyzers` from npm (see [COMPATIBILITY.md](../COMPATIBILITY.md) for current versions).
-- **Primitives shared upstream.** Real-world edge cases encountered while dating multi-decade definitions on `ism.wiki` — including `locateChange`, `definitionalSentence`, `definitionHead`, `snapshotAt`, `yearlyPressure`, `timeCoverage`, `findRevertedStates` near-restorations, shortened footnote (`sfn`) tracking, and `redactEditorIdentity` — were upstreamed into Refract as general-purpose, domain-neutral library functions.
-- **Embeddable verification surface.** Instead of duplicating diff, citation-anchor, or revert-cluster UI, `ism.wiki` (or any public site) can publish `refract-verification-bundle/v1` JSON or NDJSON exports and embed individual Refract panels chromelessly via `https://zz-plant.github.io/refract/viewer/?src=<bundle-url>&markers=<markers-url>&embed=1&panel=<panel>&theme=light`, or link readers directly to the hosted viewer to audit raw events independently.
-- **Import boundary discipline.** As noted in [COMPATIBILITY.md](../COMPATIBILITY.md) and [AGENTS.md](../AGENTS.md), consolidating `@refract-org/*` imports behind a single adapter file isolates package upgrades to one file while keeping `ism.wiki`'s own editorial and presentation code decoupled from Refract internals.
+- **Functions that started in `ism.wiki`.** Dating definitions over several decades turned up edge cases, and the code for them moved into Refract as general-purpose, domain-neutral library functions: `locateChange`, `definitionalSentence`, `definitionHead`, `snapshotAt`, `yearlyPressure`, `timeCoverage`, `findRevertedStates` near-restorations, shortened footnote (`sfn`) tracking, and `redactEditorIdentity`.
+- **Embedded panels.** Instead of duplicating diff, citation-anchor, or revert-cluster UI, `ism.wiki` (or any public site) can publish `refract-verification-bundle/v1` JSON or NDJSON exports and embed individual Refract panels chromelessly via `https://zz-plant.github.io/refract/viewer/?src=<bundle-url>&markers=<markers-url>&embed=1&panel=<panel>&theme=light`, or link readers directly to the hosted viewer to check the raw events themselves.
+- **One adapter file.** As noted in [COMPATIBILITY.md](../COMPATIBILITY.md) and [AGENTS.md](../AGENTS.md), keeping all `@refract-org/*` imports in a single adapter file means an upgrade touches one file, and `ism.wiki`'s own editorial and presentation code doesn't depend on Refract internals.
 
 ## What Stays Downstream
 

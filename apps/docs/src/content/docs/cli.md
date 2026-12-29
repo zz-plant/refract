@@ -10,7 +10,7 @@ The tables describe CLI 0.16.2. To keep checking a source, see
 
 ## `refract init`
 
-Onboarding — shows what Refract reports on a bundled fictional history, offline.
+Shows what Refract reports on a bundled fictional history, offline.
 
 ```bash
 refract init
@@ -360,7 +360,7 @@ refract cron <pages-file> [options]
 | `--cache-dir <path>` | `~/.wikihistory` | Where each page's previous observation is kept; persist it between runs |
 | `--api <url>` | `en.wikipedia.org` | MediaWiki API base URL |
 
-Prints a per-page report and `Total new events: N`, and exits 1 when N > 0 — or on any
+Prints a per-page report and `Total new events: N`, and exits 1 when N > 0, or on any
 error. See [scheduled monitoring](cron.md) for the comparison, state and scheduling.
 
 Reference page: [refract cron](cli/cron.md).
@@ -437,7 +437,7 @@ refract classify <boundary> --input '<json>'
 | `--endpoint <url>` | env `REFRACT_INFERENCE_ENDPOINT` | OpenAI-compatible endpoint (OpenAI, DeepSeek, Ollama, etc.) |
 | `--model <name>` | `gpt-4o-mini` | Model name |
 
-Each boundary's default is the mechanical heuristic. Pass an API key or set `REFRACT_INFERENCE_API_KEY` to call a model instead. Works with any OpenAI-compatible provider — DeepSeek, Ollama, Anthropic, Together, Anyscale, or local servers.
+Each boundary's default is the mechanical heuristic. Pass an API key or set `REFRACT_INFERENCE_API_KEY` to call a model instead. Works with any OpenAI-compatible provider: DeepSeek, Ollama, Anthropic, Together, Anyscale, or local servers.
 
 ```bash
 # OpenAI
