@@ -185,8 +185,8 @@ const headings = [
 						el(
 							"blockquote",
 							{ dir: "auto" },
-							...parts.flatMap(({ op, text }, i) => [
-								i > 0 && !/^\s/.test(text) && op !== "same" ? " " : "",
+							...parts.flatMap(({ op, text }) => [
+								op !== "same" && /^\s/.test(text) ? " " : "",
 								op === "same"
 									? text
 									: el(op === "add" ? "ins" : "del", {}, text.trim()),
