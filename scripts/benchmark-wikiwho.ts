@@ -18,9 +18,10 @@ import { MediaWikiClient } from "@refract-org/ingestion";
 
 export const RANGES = [
   { page: "Bitcoin", from: 345930425, to: 369393212 },
-  { page: "Pluto", from: 71593043, to: 71601937 },
   { page: "GPT-4", from: 1358825976, to: 1368364186 },
   { page: "CRISPR", from: 1356786191, to: 1369215477 },
+  { page: "Earth", from: 1356657927, to: 1370989416 },
+  { page: "Climate change", from: 1357748826, to: 1371527404 },
 ];
 
 const USER_AGENT = "RefractBenchmark/1.0 (https://github.com/zz-plant/refract)";
@@ -106,11 +107,11 @@ async function wikiwhoTokens(page: string, revision: number): Promise<Token[]> {
   let response: Response;
   // WikiWho works a long page out when it is first asked for, and answers 408 until it has.
   for (let attempt = 1; ; attempt++) {
-    response = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(180_000) });
+    response = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(60_000) });
     if (response.ok) break;
-    if (response.status !== 408 || attempt === 5)
+    if (response.status !== 408 || attempt === 3)
       throw new Error(`WikiWho answered ${response.status} for ${page} at ${revision}`);
-    await new Promise((done) => setTimeout(done, 45_000));
+    await new Promise((done) => setTimeout(done, 10_000));
   }
   const { revisions } = (await response.json()) as { revisions: Array<Record<string, { tokens: Token[] }>> };
   return revisions[0][String(revision)].tokens;
@@ -121,37 +122,52 @@ const percent = ({ agreed, total }: Pick<Agreement, "agreed" | "total">) =>
     ? "–"
     : `${((100 * agreed) / total).toFixed(1)}% (${agreed.toLocaleString("en-US")} of ${total.toLocaleString("en-US")})`;
 
-if (import.meta.main) {
-  const client = new MediaWikiClient({ userAgent: USER_AGENT });
-  const sums = { added: { agreed: 0, total: 0 }, removed: { agreed: 0, total: 0 } };
-  console.log("| Page | Edits | Words added: same edit | Words removed: same edit |\n|---|---|---|---|");
-  for (const { page, from, to } of RANGES) {
-    const revisions = await client.fetchRevisions(page, { direction: "newer", startRevId: from, endRevId: to });
-    const events = buildRevisionEvents(revisions);
-    const inRange = new Set(revisions.slice(1).map(({ revId }) => revId));
-    const within = (revision?: number) => (revision && inRange.has(revision) ? revision : undefined);
-
+async function compare({ page, from, to }: (typeof RANGES)[number], client: MediaWikiClient) {
+  const revisions = await client.fetchRevisions(page, { direction: "newer", startRevId: from, endRevId: to });
+  const events = buildRevisionEvents(revisions);
+  const inRange = new Set(revisions.slice(1).map(({ revId }) => revId));
+  const within = (revision?: number) => (revision && inRange.has(revision) ? revision : undefined);
+  const [atEnd, atStart] = [await wikiwhoTokens(page, to), await wikiwhoTokens(page, from)];
+  return {
+    edits: inRange.size,
     // Words on the page at the end, by the edit that brought them in.
-    const added = agreement(
-      byEdit(await wikiwhoTokens(page, to), ({ o_rev_id }) => within(o_rev_id)),
+    added: agreement(
+      byEdit(atEnd, ({ o_rev_id }) => within(o_rev_id)),
       events,
       "add",
-    );
+    ),
     // Words on the page at the start, by the first edit that took them out.
-    const removed = agreement(
-      byEdit(await wikiwhoTokens(page, from), ({ out }) => within(out.find((revision) => revision > from))),
+    removed: agreement(
+      byEdit(atStart, ({ out }) => within(out.find((revision) => revision > from))),
       events,
       "del",
-    );
-    for (const [name, one] of Object.entries({ added, removed })) {
-      sums[name as keyof typeof sums].agreed += one.agreed;
-      sums[name as keyof typeof sums].total += one.total;
+    ),
+  };
+}
+
+if (import.meta.main) {
+  const client = new MediaWikiClient({ userAgent: USER_AGENT });
+  const results = await Promise.allSettled(RANGES.map((range) => compare(range, client)));
+  const sums = { added: { agreed: 0, total: 0 }, removed: { agreed: 0, total: 0 } };
+  console.log("| Page | Edits | Words added: same edit | Words removed: same edit |\n|---|---|---|---|");
+  for (const [i, { page }] of RANGES.entries()) {
+    const result = results[i];
+    if (result.status === "rejected") {
+      console.log(
+        `| ${page} | not measured: ${result.reason instanceof Error ? result.reason.message : result.reason} | | |`,
+      );
+      process.exitCode = 1;
+      continue;
     }
-    if (process.argv.includes("--misses"))
-      for (const [op, { misses }] of Object.entries({ added, removed }))
-        for (const { revision, words } of misses)
+    const { edits, added, removed } = result.value;
+    for (const [op, one] of Object.entries({ added, removed })) {
+      sums[op as keyof typeof sums].agreed += one.agreed;
+      sums[op as keyof typeof sums].total += one.total;
+      if (process.argv.includes("--misses"))
+        for (const { revision, words } of one.misses)
           console.error(`${page} ${op} ${revision}: ${words.join(" ").slice(0, 400)}`);
-    console.log(`| ${page} | ${inRange.size} | ${percent(added)} | ${percent(removed)} |`);
+    }
+    console.log(`| ${page} | ${edits} | ${percent(added)} | ${percent(removed)} |`);
   }
   console.log(`| All | | ${percent(sums.added)} | ${percent(sums.removed)} |`);
 }
