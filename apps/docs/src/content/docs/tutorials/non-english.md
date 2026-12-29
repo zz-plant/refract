@@ -1,12 +1,12 @@
 ---
 title: "Tutorial: Non-English Wikipedia analysis"
-description: "Use Refract to analyze pages on any language edition of Wikipedia. Refract works with any MediaWiki instance — English is just the default. This tutorial…"
+description: "Use Refract to analyze pages on any language edition of Wikipedia. Refract works with any MediaWiki instance; English is only the default. This tutorial…"
 ---
 
 ## Goal
 
 Use Refract to analyze pages on any language edition of Wikipedia. Refract works with
-any MediaWiki instance — English is just the default. This tutorial uses German
+any MediaWiki instance; English is only the default. This tutorial uses German
 Wikipedia (de.wikipedia.org) as an example.
 
 ## Why non-English wikis matter
@@ -24,7 +24,7 @@ refract analyze "COVID-19" --api https://de.wikipedia.org/w/api.php --depth brie
 ```
 
 `brief` reads the latest 20 revisions. Output is identical in structure to English
-Wikipedia — same event types, same `EvidenceEvent` schema. Only the page content
+Wikipedia, with the same event types and the same `EvidenceEvent` schema. Only the page content
 differs. A run on 2026-11-11 printed:
 
 ```
@@ -138,8 +138,8 @@ refract cron pages.txt --api https://fr.wikipedia.org/w/api.php --cache-dir ~/.r
 
 ## Next steps
 
-- [Inicio rápido](../es/quickstart.md) — the quick start in Spanish, on Spanish Wikipedia
-- [Cross-wiki comparison tutorial](cross-wiki-diff.md) — structured multi-wiki diff
-- [Private wiki tutorial](private-wiki.md) — authenticated MediaWiki instances
-- [Combat revisionism tutorial](combating-revisionism.md) — reproducible event records
-- [Comparison page](../compare.md) — Refract vs other tools
+- [Inicio rápido](../es/quickstart.md): the quick start in Spanish, on Spanish Wikipedia
+- [Cross-wiki comparison tutorial](cross-wiki-diff.md): structured multi-wiki diff
+- [Private wiki tutorial](private-wiki.md): authenticated MediaWiki instances
+- [Combat revisionism tutorial](combating-revisionism.md): reproducible event records
+- [Comparison page](../compare.md): Refract vs other tools

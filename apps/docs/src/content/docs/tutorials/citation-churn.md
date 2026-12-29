@@ -1,12 +1,12 @@
 ---
 title: "Tutorial: Monitor citation churn on a contested page"
-description: "Track citation additions, removals, and replacements on a Wikipedia page to detect sourcing instability — which sources appear, which disappear, and when…"
+description: "Track citation additions, removals, and replacements on a Wikipedia page to detect sourcing instability: which sources appear, which disappear, and when…"
 ---
 
 ## Goal
 
 Track citation additions, removals, and replacements on a Wikipedia page to detect
-sourcing instability — which sources appear, which disappear, and when turnover
+sourcing instability: which sources appear, which disappear, and when turnover
 is highest.
 
 ## Why citation churn matters
@@ -107,7 +107,7 @@ grep -o 'https\?://[^"]*' covid-events.jsonl | cut -d'/' -f3 | sort | uniq -c | 
 | Pattern | What it means |
 |---------|---------------|
 | Citation added, never removed | Stable, uncontested source |
-| Citation added, removed in next edit | Contested — likely debated on talk page |
+| Citation added, removed in next edit | Contested, likely debated on talk page |
 | Citation replaced (journal → news) | Evidence base shifting in real time |
 | High churn in a few revisions close together | Possible editorial dispute over sourcing |
 | High churn spread across the range | Page undergoing major revision or cleanup |

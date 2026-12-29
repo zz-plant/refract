@@ -1,6 +1,6 @@
 ---
 title: "Event schema reference"
-description: "ModelInterpretation and modelInterpretation on EvidenceEvent are never set by Refract's deterministic pipeline — they exist for downstream consumers to…"
+description: "ModelInterpretation and modelInterpretation on EvidenceEvent are never set by Refract's deterministic pipeline; they exist for downstream consumers to…"
 ---
 
 ## `EventType` — all 27 event types
@@ -54,7 +54,7 @@ export type EventType =
 ## Core interface: `EvidenceEvent`
 
 All events share a common envelope with `before`/`after` snapshots and
-deterministic facts. There are no discriminated subtypes — all fields are
+deterministic facts. There are no discriminated subtypes; all fields are
 optional at the envelope level:
 
 ```typescript
@@ -205,7 +205,7 @@ export type SourceType =
 
 Refract's own events leave `DeterministicFact.provenance` unset: their facts carry `fact` and `detail`. `FactProvenance` is there for a consumer to record the analyzer, version and parameters when it stores events.
 
-`ModelInterpretation` and `modelInterpretation` on `EvidenceEvent` are never set by Refract's deterministic pipeline — they exist for downstream consumers to attach semantic analysis without modifying the deterministic event.
+`ModelInterpretation` and `modelInterpretation` on `EvidenceEvent` are never set by Refract's deterministic pipeline; they exist for downstream consumers to attach semantic analysis without modifying the deterministic event.
 
 `AnalyzerConfig` is a supporting type exported from `@refract-org/evidence-graph` that defines configurable parameters for analyzers (similarity thresholds, time windows, revert patterns). See the [CLI reference](./cli) for the per-flag equivalents.
 

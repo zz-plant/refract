@@ -2,7 +2,7 @@
 
 This document covers package versions and downstream consumers. For platforms, runtimes, input sources, output formats and tools, see the [platform compatibility page](./apps/docs/src/content/docs/compatibility.md) (published at https://zz-plant.github.io/refract/compatibility/).
 
-When updating `@refract-org/*` packages, downstream consumers — the apps in this repository and the projects outside it — must be checked for compatibility. This document defines the dependency chain and what breaks where.
+When updating `@refract-org/*` packages, downstream consumers (the apps in this repository and the projects outside it) must be checked for compatibility. This document defines the dependency chain and what breaks where.
 
 ## Dependency Order
 

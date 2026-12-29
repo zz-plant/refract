@@ -34,19 +34,19 @@ Each kind of change to a claim has its own event:
 | `revert_detected` | Edit summary matches a revert pattern, or the text restores an earlier revision's |
 
 Each event carries deterministic enrichment fields:
-- `editMagnitude` — minor / moderate / major
-- `contentChange` — introduction / removal / expansion / compression / refinement / rewrite
-- `directionSignal` — strengthening / weakening / neutral
-- `certaintyProfile` — counts of hedging and certainty markers
-- `quantitativeFindings` — extracted p-values, hazard ratios, and sample sizes
+- `editMagnitude`: minor / moderate / major
+- `contentChange`: introduction / removal / expansion / compression / refinement / rewrite
+- `directionSignal`: strengthening / weakening / neutral
+- `certaintyProfile`: counts of hedging and certainty markers
+- `quantitativeFindings`: extracted p-values, hazard ratios, and sample sizes
 
 All fields are byte-reproducible, so the same source always gives the same events.
 
 ## Claim trajectories
 
 `refract claim` (`--json`) and the MCP `get_statement_history` tool return a
-passage's `transitions`: each change in whether, or how, it appears —
-`first_seen`, `text_changed`, `removed`, `reintroduced` — with the evidence a
+passage's `transitions`: each change in whether, or how, it appears
+(`first_seen`, `text_changed`, `removed`, `reintroduced`), with the evidence a
 consumer needs to weigh it:
 
 | Field | Meaning |
@@ -80,16 +80,13 @@ compares neither.
 
 ## Downstream use
 
-Refract provides the timeline. Downstream systems provide the judgment.
-
 [NextConsensus](https://nextconsensus.com), which maintains Refract, reads
 these timelines as one input to its own work on how claims move across
-institutions; what it concludes from them is its judgment, made downstream and
-described on its own site. Refract itself remains domain-neutral — it works on
-any versioned text source.
+institutions. Its conclusions are its own, and it describes them on its own site.
+Refract itself stays domain-neutral and works on any versioned text source.
 
 ## See also
 
-- [Events](./events.md) — full event type reference
-- [Schema](./schema.md) — data model
-- [Why Refract](./why-refract.md) — the problem Refract solves
+- [Events](./events.md): full event type reference
+- [Schema](./schema.md): data model
+- [Why Refract](./why-refract.md): the problem Refract solves

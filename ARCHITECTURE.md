@@ -5,17 +5,16 @@ structured, provenance-tagged observations from
 available revision histories. The observation pipeline uses deterministic rules
 and makes no model calls; downstream applications interpret the observations.
 
-The central primitive is the observed transition, anchored to its source
-revisions. Refract starts with externally maintained states and revision traces
-and derives an event history that consumers can query and inspect.
+The basic unit is the observed transition: one change, tied to its source
+revisions. Refract reads revision histories that other people maintain and
+derives an event history you can query and inspect.
 
 This architecture lives in the **refract** repository (open-source, generic
 public-knowledge observability). Healthcare-specific logic lives in private
 repos, which consume this engine's output without modifying it.
 
-Refract separates computation into two architecturally isolated layers. No
-layer's output feeds into another layer's input in a way that would contaminate
-evidence with interpretation.
+The work is split into two separate layers, so that interpretation never feeds
+back into the evidence.
 
 ## Deterministic Layer
 
@@ -29,18 +28,18 @@ report and export timestamps can differ between runs.
 
 **Output**: Evidence objects with `deterministicFacts` arrays.
 
-**Why it matters on fandom wikis**: A Star Wars Legends page that had
-`[[Category:Canon characters]]` removed and `[[Category:Legends characters]]`
-added after the 2014 Disney acquisition. Refract represents the detected category
-changes as `category_removed`/`category_added` events linked to the revision pair.
-Their significance for canon is a downstream judgment.
+**Example from a fandom wiki**: after the 2014 Disney acquisition, a Star Wars
+Legends page had `[[Category:Canon characters]]` removed and
+`[[Category:Legends characters]]` added. Refract reports these as
+`category_removed` and `category_added` events linked to the revision pair. What
+they mean for canon is a downstream judgment.
 
 
 ### Semantic Enrichment (v0.5.0+)
 
 Every `EvidenceEvent` now carries 6 deterministic enrichment fields computed from
-the `before`/`after` text during the analyze pipeline. These are **not model outputs** —
-they are deterministic text analysis, reproducible with the same inputs and parameters.
+the `before`/`after` text during the analyze pipeline. They come from fixed text rules,
+**not a model**, and the same inputs and parameters reproduce them.
 
 | Field | What it captures |
 |-------|-----------------|
@@ -54,26 +53,25 @@ they are deterministic text analysis, reproducible with the same inputs and para
 See `packages/analyzers/src/semantic-enrichment.ts` for the implementation.
 
 Domain-specific classification (e.g., "is this edit about safety or efficacy?") belongs in
-downstream consumers. Refract provides the deterministic substrate; applications add the interpretation.
+downstream consumers.
 
 ## Independent Ground Truth Layer
 
 **What it answers**: Did real-world editorial processes validate the signal?
 
-**Implementation**: Independently sourced ground truth — talk page consensus, page protection events, RFC closures, Arbitration Committee decisions. Never redefined by observed or policy-coded layers. Stored separately from pipeline output.
+**Implementation**: Independently sourced ground truth: talk page consensus, page protection events, RFC closures, Arbitration Committee decisions. Never redefined by observed or policy-coded layers. Stored separately from pipeline output.
 
 **Output**: Outcome labels with public observability timestamps and source references.
 
-**Why it matters on fandom wikis**: Fan wiki talk pages are where canon disputes
-get resolved — not by authority, but by editorial consensus with timestamps and
-public permalinks. A 2015 talk page consensus that "Clone Wars TV series is
-canon, novelizations are secondary" might be overturned in 2024 by a new consensus
-citing a different set of source policies. Refract captures both outcomes independently,
-with temporal validity windows. The pipeline doesn't decide canon — it reports
-that the editorial community reached a specific consensus at a specific time.
-On Wikipedia the ground truth is RFC closures and ArbCom decisions; on fandom
-wikis it's talk-page-archived consensus with revision links to the exact edit
-that implemented the decision.
+**Example from a fandom wiki**: fan wikis settle canon disputes on their talk
+pages, by editorial consensus with timestamps and public permalinks. A 2015
+consensus that "Clone Wars TV series is canon, novelizations are secondary" might
+be overturned in 2024 by a new one citing different source policies. Refract
+records both outcomes, each with the period it was in force. It reports that
+editors reached a particular consensus at a particular time, and doesn't decide
+canon. On Wikipedia the ground truth is RFC closures and ArbCom decisions. On
+fandom wikis it's archived talk-page consensus, with links to the edit that
+carried out the decision.
 
 ![Architecture Data Flow](https://zz-plant.github.io/refract/architecture-flow.svg)
 
@@ -109,7 +107,7 @@ Wikipedia API
 
 ## Report Layers
 
-Every user-facing output carries layer provenance:
+Every output says which layer it came from:
 
 | Label | Source | Reproducible? |
 |-------|--------|---------------|

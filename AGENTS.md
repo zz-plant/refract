@@ -109,8 +109,7 @@ What Refract does NOT do (belongs in downstream applications):
 - Forecast claim-state transitions
 - Synthesize recommendations
 
-The value is not "AI reasoning." The value is **deterministic knowledge-history
-infrastructure** — giving machines memory of how knowledge changed.
+Refract is a **deterministic record of how knowledge changed**, not an AI reasoning tool.
 
 ## Using Refract
 

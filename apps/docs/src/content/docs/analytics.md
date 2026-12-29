@@ -1,10 +1,10 @@
 ---
 title: "Analytics with DuckDB"
-description: "Refract's event output is newline-delimited JSON (NDJSON). DuckDB can query it directly with SQL — no loading step, no schema definition, no extensions…"
+description: "Refract's event output is newline-delimited JSON (NDJSON). DuckDB can query it directly with SQL, with no loading step, schema definition, or extensions…"
 ---
 
 Refract's event output is newline-delimited JSON (NDJSON). [DuckDB](https://duckdb.org)
-can query it directly with SQL — no loading step, no schema definition, no extensions
+can query it directly with SQL, with no loading step, schema definition, or extensions
 needed.
 
 **Quick start**: Refract ships a [`refract-analytics.sql`](https://github.com/zz-plant/refract/blob/main/examples/refract-analytics.sql) file with pre-built views.
@@ -81,7 +81,7 @@ GROUP BY month
 ORDER BY month;
 ```
 
-Months with more removals than additions indicate net citation loss — the page
+Months with more removals than additions indicate net citation loss: the page
 is losing sources. Months with high replacement counts indicate active source
 updating, not necessarily instability.
 

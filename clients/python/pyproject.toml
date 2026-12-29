@@ -30,7 +30,9 @@ Documentation = "https://zz-plant.github.io/refract/python-sdk/"
 
 [project.optional-dependencies]
 dataframe = ["pandas"]
-langchain = ["langchain-core"]
+# LangChain dropped Python 3.10. The last releases for it need orjson, which has
+# unfixed memory-safety bugs (GHSA-x24x-6cph-g679 and three more).
+langchain = ["langchain-core; python_version >= '3.11'"]
 dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.11", "build>=1"]
 
 [tool.hatch.metadata]

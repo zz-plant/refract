@@ -35,7 +35,7 @@ You can work out details like these for each claim from the events. The field na
 }
 ```
 
-This helps retrieval systems decide whether to present a claim directly, hedge it, attribute it, surface uncertainty, or deprioritize it.
+A retrieval system can use this to decide whether to state a claim directly, hedge it, attribute it, say it's uncertain, or rank it lower.
 
 ### Claim-Level Search
 
@@ -90,17 +90,15 @@ Every revision has a timestamp, so other people can check your answer, and nothi
 
 ### Institutionalization of Knowledge
 
-Detect when a claim moves from rumor into durable public reference.
+Find out when a claim stopped being a rumor and became something people treat as settled.
 
-Pattern Refract can surface:
+A pattern to look for:
 
 rumor → local reporting → national reporting → institutional source → article body → article lead → stable public reference
 
-The question to ask: when did this stop being a rumor and become something people treat as settled?
-
 ### Claim Survivorship
 
-Measure which claims survive scrutiny.
+Measure which claims last.
 
 Refract can classify claims by survival pattern:
 
@@ -147,7 +145,7 @@ Example: "The company concealed the defect" versus "Regulators alleged that the 
 
 Detect language getting stronger, weaker, broader, or narrower.
 
-Example shifts Refract can surface:
+Example shifts:
 
 - caused → contributed to
 - concealed → failed to disclose
@@ -167,13 +165,13 @@ Patterns Refract detects:
 - Challenged and removed
 - Returns in softened form
 
-Citogenesis detection: a claim originates on Wikipedia, gets cited by an external source, and Wikipedia later cites that source to verify the original claim — creating a self-referential loop.
+Citogenesis detection: a claim originates on Wikipedia, gets cited by an external source, and Wikipedia later cites that source to verify the original claim, so the claim ends up supporting itself.
 
 ### Source Dependency Mapping
 
 Map which claims depend on which sources.
 
-If a source is corrected, discredited, or retracted, Refract can identify all affected claims across the knowledge base, enabling cascade analysis.
+If a source is corrected, discredited, or retracted, Refract can identify all affected claims across the knowledge base.
 
 ---
 
@@ -183,15 +181,15 @@ If a source is corrected, discredited, or retracted, Refract can identify all af
 
 Show how a page or claim reaches a stable form.
 
-Signals Refract surfaces:
+Signals to look at:
 
 - Talk-page discussion activity
 - Revert cycles
 - Policy references (BLP, NPOV, RS, UNDUE)
 - Source replacement patterns
-- Compromise wording emergence
+- Compromise wording
 - Page protection events
-- Post-discussion stabilization
+- Text settling after a discussion
 
 ### Prominence & Placement
 
@@ -199,13 +197,13 @@ Track where on the page a claim appears.
 
 States Refract detects: lead, infobox, body, controversy section, footnote, caption, table, category, talk page only, removed.
 
-Meaningful transitions: body → lead (increased prominence), lead → body (reduced prominence), removed → restored (narrative resurrection).
+Meaningful transitions: body → lead (increased prominence), lead → body (reduced prominence), removed → restored.
 
 ### Cross-Language Narrative Divergence
 
 Compare the same claim across language editions.
 
-Refract can surface differences in: wording, sources cited, prominence, stability timelines, and terminology across language versions of the same topic.
+You can compare wording, sources cited, prominence, stability timelines, and terminology across language versions of the same topic.
 
 ---
 
@@ -215,7 +213,7 @@ Refract can surface differences in: wording, sources cited, prominence, stabilit
 
 Monitor how an entity or topic changes in public reference sources.
 
-What Refract surfaces:
+What you'd see:
 
 - New claims added
 - Claims moving into prominent positions
@@ -227,7 +225,7 @@ What Refract surfaces:
 
 ### Knowledge Volatility Metrics
 
-Create quantitative metrics from claim-history data:
+Things you can count from claim histories:
 
 - Claim volatility over time
 - Source churn rate
@@ -269,7 +267,7 @@ Detect across internal documentation: unsupported claims, stale procedures, cont
 
 Track changes in publicly filed corporate documents.
 
-Refract can surface when commitments, risk factors, deadlines, or claims change in investor presentations, earnings materials, ESG reports, terms of service, or privacy policies.
+You can see when commitments, risk factors, deadlines, or claims change in investor presentations, earnings materials, ESG reports, terms of service, or privacy policies.
 
 ### Legal-Document History
 
@@ -315,13 +313,3 @@ You can ask the same questions of any document that's kept in versions:
 - What is its current status?
 
 This applies across: public wikis, policy drafts, standards documents, open-source documentation, collaborative prose, and any versioned text corpus.
-
----
-
-## What they have in common
-
-All of these start from the same few facts about a claim:
-
-**claim + source + wording + placement + stability + time**
-
-Whether the claim is true is a separate question.
