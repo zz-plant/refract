@@ -68,6 +68,28 @@ describe("readPage", () => {
     ]);
     expect(readPage(redacted, page("Library", redacted, 1))).toHaveLength(1);
   });
+
+  it.each([
+    ["page_moved", "from=Mill to=Old mill comment=undo version 5 by Example"],
+    ["talk_page_correlated", "time_delta_hours=2 talk_comment=thanks [[User talk:Example|Example]]"],
+    ["protection_summary", "asked for by [[User:Example]]"],
+    ["hiding_reason", "asked for by [[User:Example]]"],
+  ])("refuses a %s that names an editor", (fact, detail) => {
+    const naming = lines([event({ deterministicFacts: [{ fact, detail }] })]);
+    expect(() => readPage(naming, page("Library", naming, 1))).toThrow(/names an editor/);
+  });
+
+  // The first run of corpus.yml stopped at an event like these.
+  it.each([
+    ["citation_anchor", "The mill  opened in 1901 , and was rebuilt"],
+    ["citation_anchor", "It runs version 5 by Acme"],
+    ["citation_source", "domain=example.org url=https://example.org/10.1.1.527"],
+    ["template_parameter_changed", "template=Infobox param=type old=water mill  new=mill "],
+    ["revert_detected", "Undid revision 5 by [editor]  : no source"],
+  ])("accepts page text and spacing in a %s", (fact, detail) => {
+    const fine = lines([event({ deterministicFacts: [{ fact, detail }] })]);
+    expect(readPage(fine, page("Library", fine, 1))).toHaveLength(1);
+  });
 });
 
 describe("packageCorpus", () => {
