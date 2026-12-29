@@ -75,6 +75,7 @@ Other places to know:
 - `apps/docs/src/content/docs/compatibility.md`: platform, runtime, format and tool compatibility (linked from Install); `COMPATIBILITY.md` is the package version matrix
 - `repo-map.json`: machine-readable entrypoints, packages, workflows, commands and invariants
 - `docs/runbooks/release-and-rollback.md`: rollback, stale-cache and game-day checklist
+- `docs/runbooks/mcp-directories.md`: what each MCP directory asks for, and the text to use
 - `docs/examples/`: output captured from the code, rewritten by `bun run fix`
 - `CONTRIBUTING.md`: commits, pull requests, releases and deprecation
 - `.github/workqueue/`: scoped pieces of work, each with its status at the top of its file
