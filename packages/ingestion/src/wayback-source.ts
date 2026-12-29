@@ -1,5 +1,6 @@
 import type { Revision } from "@refract-org/evidence-graph";
 import type { RevisionOptions, RevisionSource } from "./index.js";
+import { replaceClosed } from "./markup-scan.js";
 import { RateLimiter } from "./rate-limiter.js";
 
 export interface WaybackSourceOptions {
@@ -30,15 +31,22 @@ function parseWaybackTimestamp(ts: string): string {
   return `${year}-${month}-${day}T${hour}:${min}:${sec}Z`;
 }
 
+/** Each element of one name, up to its first closing tag. What follows the last closing tag holds none, so it is not searched. */
+function withoutElement(html: string, name: "script" | "style"): string {
+  let last = 0;
+  for (const closing of html.matchAll(new RegExp(`</${name}>`, "gi"))) last = closing.index + closing[0].length;
+  return html.slice(0, last).replace(new RegExp(`<${name}\\b[\\s\\S]*?</${name}>`, "gi"), "") + html.slice(last);
+}
+
 function extractReadableText(html: string): string {
   // Strip comments, scripts, styles deterministically
-  const noComments = html.replace(/<!--[\s\S]*?-->/g, "");
-  const noScripts = noComments.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "");
-  const noStyles = noScripts.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "");
+  const noComments = replaceClosed(html, ["-->"], /<!--[\s\S]*?-->/g, "");
+  const noScripts = withoutElement(noComments, "script");
+  const noStyles = withoutElement(noScripts, "style");
   // Replace block tags with newlines
   const blockReplaced = noStyles.replace(/<\/(p|div|h[1-6]|li|tr|section|article)>/gi, "\n");
   // Strip all other HTML tags
-  const tagsStripped = blockReplaced.replace(/<[^>]+>/g, " ");
+  const tagsStripped = replaceClosed(blockReplaced, [">"], /<[^>]+>/g, " ");
   // Decode common HTML entities
   const decoded = tagsStripped
     .replace(/&amp;/g, "&")
