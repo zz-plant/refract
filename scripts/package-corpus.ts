@@ -43,6 +43,25 @@ type CorpusEvent = EvidenceEvent & { eventId: string; attribution?: SourceAttrib
 
 const sha256 = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 
+/** The facts that quote an edit summary or a log comment, and what comes before the quote. The rest is page text. */
+const QUOTED: Record<string, RegExp> = {
+  revert_detected: /^/,
+  protection_summary: /^/,
+  hiding_reason: /^/,
+  page_moved: /^.*? comment=/s,
+  talk_page_correlated: /^.*? talk_comment=/s,
+};
+
+/** Whether an edit summary in this event still names an editor. */
+function namesEditor({ deterministicFacts }: CorpusEvent): boolean {
+  return (deterministicFacts ?? []).some(({ fact, detail }) => {
+    if (!detail || !Object.hasOwn(QUOTED, fact)) return false;
+    const quote = detail.replace(QUOTED[fact], "");
+    // Redacting also tidies spaces, which names nobody.
+    return redactEditorIdentity(quote).replace(/\s/g, "") !== quote.replace(/\s/g, "");
+  });
+}
+
 /** A page's events, once its file is shown to be the one the manifest describes. */
 export function readPage(text: string, page: CorpusPage): CorpusEvent[] {
   const hash = sha256(text);
@@ -54,13 +73,8 @@ export function readPage(text: string, page: CorpusPage): CorpusEvent[] {
   if (events.length !== page.events) {
     throw new Error(`${page.file}: ${events.length} events, the manifest says ${page.events}`);
   }
-  for (const { toRevisionId, deterministicFacts } of events) {
-    for (const { detail } of deterministicFacts ?? []) {
-      if (detail && redactEditorIdentity(detail) !== detail) {
-        throw new Error(`${page.file}: the event at revision ${toRevisionId} names an editor`);
-      }
-    }
-  }
+  const naming = events.find(namesEditor);
+  if (naming) throw new Error(`${page.file}: the event at revision ${naming.toRevisionId} names an editor`);
   return events.map((event) => ({ ...event, eventId: event.eventId ?? createEventIdentity(event) }));
 }
 
