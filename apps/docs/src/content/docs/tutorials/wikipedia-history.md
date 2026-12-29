@@ -123,7 +123,7 @@ source churn. A section with frequent citation turnover may indicate an actively
 contested topic. A citation that survives many revisions without change is a
 high-stability source.
 
-**Revert events** (`revert_detected`) mark edits that were undone — either by the
+**Revert events** (`revert_detected`) mark edits that were undone, either by the
 same editor ("self-revert") or by another editor. Clusters of revert events in a
 short time window often indicate edit-warring.
 

@@ -1,11 +1,11 @@
 ---
 title: "Tutorial: Connect to private and authenticated wikis"
-description: "Use Refract to analyze pages on private MediaWiki instances — internal wikis, corporate knowledge bases, or restricted-access wikis that require…"
+description: "Use Refract to analyze pages on private MediaWiki instances: internal wikis, corporate knowledge bases, or restricted-access wikis that require…"
 ---
 
 ## Goal
 
-Use Refract to analyze pages on private MediaWiki instances — internal wikis, corporate
+Use Refract to analyze pages on private MediaWiki instances: internal wikis, corporate
 knowledge bases, or restricted-access wikis that require authentication.
 
 ## Step 1: Identify the API endpoint
@@ -106,7 +106,7 @@ refract analyze "Main_Page" --depth brief \
   --api-key "$WIKI_TOKEN"
 ```
 
-`brief` depth reads only the latest 20 revisions — few API calls, fast feedback.
+`brief` depth reads only the latest 20 revisions, so it makes few API calls and finishes quickly.
 If you get events, the connection works. If you get an authentication error, check
 the token scope and format.
 
@@ -121,7 +121,7 @@ the token scope and format.
 
 ## Step 7: Run regular analysis with auth
 
-Once authenticated, all Refract commands work identically — just pass the auth flags:
+Once authenticated, all Refract commands work the same way. Pass the auth flags:
 
 ```bash
 # Analysis of one revision range on a private wiki
@@ -184,6 +184,6 @@ The [cron reference](../cron.md#scheduling-with-github-actions) shows how to car
 
 ## Next steps
 
-- [CLI reference](../cli.md) — all global auth flags
-- [Scheduled monitoring tutorial](scheduled-monitoring.md) — cron and watch setup
-- [Security reference](../security.md) — credential handling and data retention
+- [CLI reference](../cli.md): all global auth flags
+- [Scheduled monitoring tutorial](scheduled-monitoring.md): cron and watch setup
+- [Security reference](../security.md): credential handling and data retention

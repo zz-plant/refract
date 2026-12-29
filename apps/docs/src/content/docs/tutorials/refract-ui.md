@@ -1,12 +1,12 @@
 ---
 title: "Tutorial: Explore your analysis in Refract UI"
-description: "Take Refract's CLI output and explore it visually — timelines, diffs, citation graphs, and event breakdowns — using the standalone Refract UI."
+description: "Take Refract's CLI output and explore it visually (timelines, diffs, citation graphs, and event breakdowns) using the standalone Refract UI."
 ---
 
 ## Goal
 
-Take Refract's CLI output and explore it visually — timelines, diffs, citation graphs, and
-event breakdowns — using the standalone Refract UI.
+Take Refract's CLI output and explore it visually (timelines, diffs, citation graphs, and
+event breakdowns) using the standalone Refract UI.
 
 ## Prerequisites
 
@@ -14,7 +14,7 @@ event breakdowns — using the standalone Refract UI.
 - [Refract CLI](https://www.npmjs.com/package/@refract-org/cli) (`npx @refract-org/cli` works)
 
 Refract UI is a zero-dependency web app (vanilla TS + Vite). It runs entirely in your
-browser — no server, no API key, no data leaves your machine.
+browser, with no server or API key, and no data leaves your machine.
 
 ## Steps
 
@@ -35,7 +35,7 @@ on what changed in the span you export.
 ### 2. Open Refract UI
 
 Open [the hosted viewer](https://zz-plant.github.io/refract/viewer/). Sample data loads
-on first visit — you will see a populated timeline immediately. To work on the viewer
+on first visit, so you will see a populated timeline immediately. To work on the viewer
 itself, run it from a clone instead; [Refract UI](../visualizer-develop.md#develop-the-viewer)
 has the commands.
 
@@ -114,7 +114,7 @@ You could find the same patterns in the raw JSON, but it's much quicker to see t
 
 ## Next steps
 
-- [Complete end-to-end workflow](../complete-workflow.md) — analyze, export, query, visualize
-- [Track Wikipedia changes](wikipedia-history.md) — build a claim timeline
-- [Analytics with DuckDB](../analytics.md) — query the raw data
-- [Refract UI source](https://github.com/zz-plant/refract/tree/main/apps/ui) — develop the viewer
+- [Complete end-to-end workflow](../complete-workflow.md): analyze, export, query, visualize
+- [Track Wikipedia changes](wikipedia-history.md): build a claim timeline
+- [Analytics with DuckDB](../analytics.md): query the raw data
+- [Refract UI source](https://github.com/zz-plant/refract/tree/main/apps/ui): develop the viewer

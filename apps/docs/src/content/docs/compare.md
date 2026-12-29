@@ -5,7 +5,7 @@ description: "This page compares tools for reading a Wikipedia article's history
 
 This page compares tools for reading a Wikipedia article's history: the built-in page history, XTools, WikiBlame, Who Wrote That? and Refract.
 
-Refract is not a better page-history viewer; it is the observation layer beneath one. It turns a revision history into typed, reproducible events with provenance, and leaves editor attribution, statistics, truth and importance to the tools or applications that use it. For the wider problem and where Refract fits, see [Why Refract?](why-refract.md).
+Refract turns a revision history into typed events that you can reproduce and trace to their revisions. It leaves out who made each edit, statistics about editors, and whether a change is true or important. For the wider problem and where Refract fits, see [Why Refract?](why-refract.md).
 
 Each one is good for something different:
 
@@ -24,16 +24,16 @@ Sources: [Help:Page history](https://en.wikipedia.org/wiki/Help:Page_history),
 
 | Capability | Page history | Refract |
 |---|---|---|
-| **View a single revision diff** | Yes — click "prev" on any revision | Yes — each event has the text `before` and `after` |
-| **See who edited what** | Yes — username + timestamp per revision | No — events don't identify editors |
-| **Find when a sentence first appeared** | Not built in — on English Wikipedia, the history page's "Find addition/removal" link opens WikiBlame | `refract claim "Page" --text "sentence"` → first matching revision + timestamp among the revisions read (the latest 50, or a `--from`/`--to` range) |
-| **Track a sentence across its entire lifecycle** | Manual — follow the page history | Automatic — first seen, modified, removed, reintroduced, all timestamped |
-| **Detect citation swapping** | Manual — compare each diff's reference section | `citation_replaced` event — `before`/`after` show the old and new source |
-| **Detect edit wars** | Partly — undos, rollbacks and manual reverts are tagged, as are the edits they revert; spotting back-and-forth is manual | `revert_detected` events from edit summaries; `edit_cluster_detected` events for three or more edits within an hour |
-| **Match article edits to talk page discussion** | Manual — check Talk tab separately | `talk_page_correlated` — finds talk page edits up to 7 days before and 3 days after each article edit |
-| **Compare the same topic across language editions** | Manual — open each wiki separately | `refract diff` — side-by-side event counts per wiki; z-score outliers can be listed only when five or six wikis are compared |
+| **View a single revision diff** | Yes: click "prev" on any revision | Yes: each event has the text `before` and `after` |
+| **See who edited what** | Yes: username + timestamp per revision | No: events don't identify editors |
+| **Find when a sentence first appeared** | Not built in: on English Wikipedia, the history page's "Find addition/removal" link opens WikiBlame | `refract claim "Page" --text "sentence"` → first matching revision + timestamp among the revisions read (the latest 50, or a `--from`/`--to` range) |
+| **Track a sentence across its entire lifecycle** | Manual: follow the page history | Automatic: first seen, modified, removed, reintroduced, all timestamped |
+| **Detect citation swapping** | Manual: compare each diff's reference section | `citation_replaced` event: `before`/`after` show the old and new source |
+| **Detect edit wars** | Partly: undos, rollbacks and manual reverts are tagged, as are the edits they revert; spotting back-and-forth is manual | `revert_detected` events from edit summaries; `edit_cluster_detected` events for three or more edits within an hour |
+| **Match article edits to talk page discussion** | Manual: check Talk tab separately | `talk_page_correlated`: finds talk page edits up to 7 days before and 3 days after each article edit |
+| **Compare the same topic across language editions** | Manual: open each wiki separately | `refract diff`: side-by-side event counts per wiki; z-score outliers can be listed only when five or six wikis are compared |
 | **Query with SQL** | No | DuckDB: `SELECT "eventType", count(*) FROM 'events.jsonl' GROUP BY 1` |
-| **Hash an export so others can check it** | Per revision — each revision has a permanent link, and the API returns a SHA-1 of its content | `refract export --manifest` → Merkle root over the event hashes; the same version over the same revision range reproduces it |
+| **Hash an export so others can check it** | Per revision: each revision has a permanent link, and the API returns a SHA-1 of its content | `refract export --manifest` → Merkle root over the event hashes; the same version over the same revision range reproduces it |
 | **Automated monitoring** | Watchlist, with optional email when any watched page changes | `refract cron` → Slack, email, webhook alerts; `refract watch` prints new revisions as they arrive |
 | **AI agent integration** | No | `refract mcp` → Claude Code, Cursor, VS Code can call Refract tools directly |
 
@@ -72,15 +72,15 @@ Sources: [Help:Page history](https://en.wikipedia.org/wiki/Help:Page_history),
 
 ## Refract vs. AI evaluation tools
 
-You can also use page histories to test AI models: whether a model uses information from after its cutoff, whether the sources it cites ever existed, and whether a retrieval system picks stable passages. We don't know of another tool that does this. Most model evaluations cover accuracy, safety, or reasoning, and don't check against a dated record of what was public at the time.
+You can also use page histories to test AI models: whether a model uses information from after its cutoff, whether the sources it cites ever existed, and whether a retrieval system picks stable passages. Other work covers parts of this: [ExAnte](https://arxiv.org/abs/2505.19533) measures how often a model uses information from after a cutoff, [LLMLagBench](https://arxiv.org/abs/2511.12116) estimates where a model's training data stops, and [WikiTiDe](https://aclanthology.org/2023.ranlp-1.23) is a set of 10,000 pairs of dated Wikipedia definitions. Refract builds its tests from the revision history of the pages you choose, so each answer can be checked against a revision ID.
 
 | Capability | Existing tools | Refract |
 |---|---|---|
-| **Using information from after the cutoff** | Compare the model's output with its training cutoff, by rule of thumb | `refract_eval.build_leakage_benchmark()` — the exact revision ID, timestamp, and SHA-256 hash for each claim |
+| **Using information from after the cutoff** | ExAnte scores leakage on its own four tasks | `refract_eval.build_leakage_benchmark()` — the exact revision ID, timestamp, and SHA-256 hash for each claim |
 | **Made-up sources** | Check the model's citations one at a time | `refract_eval.check_provenance()` — looks up citation_added/removed/replaced events for a source, to help tell verified, outdated, and hallucinated ones apart |
 | **Retrieval quality, weighted by stability** | Embedding similarity only, so contested and stable passages score the same | `refract_eval.score_retrieval_quality()` — scores each passage by revert count, citation churn, and talk activity |
-| **How current a model is** | No standard tool. People often just ask the model | `refract snapshot "Page" --at <date>` — the page as it stood on any date, to compare with the model's answer |
-| **Standard benchmark** | No open benchmark with dated ground truth | [BENCHMARK.md](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md) — 10 standard pages, [their events to download](https://github.com/zz-plant/refract/releases/tag/benchmark-corpus-2026-12-29), submission format, reproducibility requirements |
+| **How current a model is** | LLMLagBench estimates the training cutoff from questions about dated events | `refract snapshot "Page" --at <date>` — the page as it stood on any date, to compare with the model's answer |
+| **Standard benchmark** | Open sets with dated ground truth, such as ExAnte and WikiTiDe, with fixed questions or definitions | [BENCHMARK.md](https://github.com/zz-plant/refract/blob/main/BENCHMARK.md) — 10 standard pages, [their events to download](https://github.com/zz-plant/refract/releases/tag/benchmark-corpus-2026-12-29), submission format, reproducibility requirements |
 | **Reproducibility** | Often a script and a table of results | Every exported event has an `eventId` derived by SHA-256. A reviewer who runs the same command over the same revision range gets the same IDs |
 
 ## When Wikipedia's UI is enough

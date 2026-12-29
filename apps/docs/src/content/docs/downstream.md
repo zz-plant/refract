@@ -71,7 +71,7 @@ refract analyze "Bitcoin" --from 369361755 --to 369393212 --similarity 0.85 --js
   "eventCount": 47,
   "uniqueEditorCount": 9,
   "merkleRoot": "a1b2c3d4...",
-  "analyzerVersion": "0.16.1",
+  "analyzerVersion": "0.16.2",
   "coverage": { ... }
 }
 ```
@@ -106,11 +106,11 @@ See [COMPATIBILITY.md](https://github.com/zz-plant/refract/blob/main/COMPATIBILI
 |----------|-------------------|
 | **Healthcare claim review** | Feed structured events into a review pipeline that checks whether a claim still holds up against the current evidence. Store the analyzer version and thresholds with each event, since the events do not carry them. |
 | **AI training data curation** | Score each claim by revert count, citation churn, talk page correlation, and template dispute history. Include only stable, well-sourced claims in training data. |
-| **Provenance-aware RAG** | Enrich each retrieved chunk with its claim history — stable, recently changed, source-fragile, contested. Use the signal to weight or filter results. |
+| **Provenance-aware RAG** | Enrich each retrieved chunk with its claim history: stable, recently changed, source-fragile, or contested. Use the signal to weight or filter results. |
 | **Regulatory monitoring** | Run `refract cron` on drug pages, guidelines, and regulatory topics. Alert on citation removal, template disputes, or section reorganization. |
 | **Competitive intelligence** | Use `refract diff` to compare how the same topic is framed across wikis (English vs German Wikipedia, Fandom vs independent wiki). Track divergence over time. |
-| **Fact-checking** | Given a claim, query its lifecycle — first appearance, source additions, revert history, talk page activity. Detect citation laundering (same claim, different source). Return a verifiable provenance timeline. See [tutorial](tutorials/combating-revisionism.md). |
-| **Academic research** | Export `ObservationReport` with Merkle-verifiable claim histories. Combat revisionism with deterministic event streams that anyone can reproduce independently. Analyze claim stability across topics, time periods, and editorial environments. |
+| **Fact-checking** | Given a claim, query its lifecycle: first appearance, source additions, revert history, talk page activity. Detect citation laundering (same claim, different source). Return a verifiable provenance timeline. See [tutorial](tutorials/combating-revisionism.md). |
+| **Academic research** | Export `ObservationReport` with Merkle-verifiable claim histories. Anyone can rerun the analysis and get the same events. Analyze claim stability across topics, time periods, and editorial environments. |
 | **Journalism forensics** | Track how a specific claim about a person evolved. Detect coordinated editing (edit clusters), source softening (citation laundering), or removal without replacement. See [tutorial](tutorials/combating-revisionism.md). |
 | **Fan wiki canon tracking** | Compare the same fictional universe across competing wikis. Detect retcon divergence and measure by how much. |
 | **Knowledge graph engineering** | Use `--depth forensic` to capture category and wikilink change events. Build an entity graph that evolves with the public record. |
@@ -131,9 +131,9 @@ The output is standard JSON/NDJSON, so it works with anything that reads JSON. T
 | **Visualization** | Observable Framework, Mermaid, D3 | `refract visualize --format mermaid` produces Mermaid diagrams. Observable Framework has a [data loader recipe](./sdk.md#observable-framework-data-loader). D3 reads event JSONL directly. |
 | **Knowledge graphs** | RDF, SPARQL, Neo4j | Convert `wikilink_added`/`category_added` events into triple statements. Build an evolving entity graph where each edge has a revision timestamp. |
 | **Model serving** | OpenAI API, DeepSeek, Ollama, vLLM, Workers AI | Plug any OpenAI-compatible endpoint into `refract classify` at each BYO-inference boundary. Workers AI runs models at the edge without managing servers. |
-| **Local inference** | WebGPU, MLX, llama.cpp | Run detection models directly on-device — no API key needed. Refract defaults are mechanical (zero inference), but any boundary can be replaced with a local model via MCP sampling or Ollama. |
-| **Notebooks** | Jupyter, Marimo, Observable notebooks | Load event JSONL into a DataFrame: `pd.read_json("events.jsonl", lines=True)`. Analyze claim stability, citation churn, and edit cluster patterns interactively. Marimo's reactive runtime is particularly well-suited for live event stream analysis. |
-| **Serverless** | Cloudflare Workers, D1, R2, Queues | Import the library packages in a Worker (`nodejs_compat`; they use `node:crypto`) to fetch and diff revisions at the edge, store events in D1, export to R2, queue re-observations. The CLI needs Node or Bun and a filesystem, so it runs on a scheduled runner, not in a Worker — see [cron](cron.md#serverless-platforms). |
+| **Local inference** | WebGPU, MLX, llama.cpp | Run detection models on your own device, with no API key. Refract defaults are mechanical (zero inference), but any boundary can be replaced with a local model via MCP sampling or Ollama. |
+| **Notebooks** | Jupyter, Marimo, Observable notebooks | Load event JSONL into a DataFrame: `pd.read_json("events.jsonl", lines=True)`. Analyze claim stability, citation churn, and edit cluster patterns interactively. Marimo's reactive runtime suits live event streams. |
+| **Serverless** | Cloudflare Workers, D1, R2, Queues | Import the library packages in a Worker (`nodejs_compat`; they use `node:crypto`) to fetch and diff revisions at the edge, store events in D1, export to R2, queue re-observations. The CLI needs Node or Bun and a filesystem, so it runs on a scheduled runner, not in a Worker; see [cron](cron.md#serverless-platforms). |
 
 ## Production ingestion
 

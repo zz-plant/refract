@@ -1,12 +1,12 @@
 ---
 title: "Tutorial: Combat revisionism with deterministic provenance"
-description: "Use Refract to detect revisionist edits — claim laundering, citation swapping, coordinated rewrites — and produce an event record, with a Merkle root, that…"
+description: "Use Refract to detect revisionist edits (claim laundering, citation swapping, coordinated rewrites) and produce an event record, with a Merkle root, that…"
 ---
 
 ## Goal
 
-Use Refract to detect revisionist edits — claim laundering, citation swapping,
-coordinated rewrites — and produce an event record, with a Merkle root, that
+Use Refract to detect revisionist edits (claim laundering, citation swapping,
+coordinated rewrites) and produce an event record, with a Merkle root, that
 anyone can reproduce by running the same analysis.
 
 ## What you can see beyond Wikipedia's page history
@@ -154,8 +154,8 @@ The analysis doesn't use a model, score sentiment, or single out editors.
 
 ## Next steps
 
-- [Event taxonomy](../events.md) — all 27 event types
-- [Schema reference](../schema.md) — full EvidenceEvent structure
+- [Event taxonomy](../events.md): all 27 event types
+- [Schema reference](../schema.md): full EvidenceEvent structure
 - [Citation churn tutorial](citation-churn.md)
 - [Dispute timeline tutorial](dispute-timeline.md)
 - [Analytics with DuckDB](../analytics.md)

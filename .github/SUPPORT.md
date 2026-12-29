@@ -2,10 +2,10 @@
 
 ## Documentation
 
-- [README](../README.md) — what it is, what it isn't, quick start
-- [ARCHITECTURE.md](../ARCHITECTURE.md) — three-knowledge-split design
-- [CONTRIBUTING.md](../CONTRIBUTING.md) — how to contribute
-- [MISUSE_POLICY.md](../MISUSE_POLICY.md) — prohibited and authorized uses
+- [README](../README.md): what it is, what it isn't, quick start
+- [ARCHITECTURE.md](../ARCHITECTURE.md): three-knowledge-split design
+- [CONTRIBUTING.md](../CONTRIBUTING.md): how to contribute
+- [MISUSE_POLICY.md](../MISUSE_POLICY.md): prohibited and authorized uses
 
 ## Questions
 

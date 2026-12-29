@@ -189,6 +189,6 @@ result carries `source: "model"`.
 
 ## Next steps
 
-- [MCP agent tutorial](mcp-agent.md) — connect AI coding agents to Refract
-- [CLI classify reference](../cli.md#refract-classify) — all boundaries and flags
-- [Concepts: BYO-inference](../concepts.md#configurable-heuristics--byo-inference-boundaries) — architectural rationale
+- [MCP agent tutorial](mcp-agent.md): connect AI coding agents to Refract
+- [CLI classify reference](../cli.md#refract-classify): all boundaries and flags
+- [Concepts: BYO-inference](../concepts.md#configurable-heuristics--byo-inference-boundaries): architectural rationale

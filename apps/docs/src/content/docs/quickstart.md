@@ -15,18 +15,18 @@ Try Refract in your browser, or follow the CLI walkthrough to compare two revisi
 
 ## Use the CLI
 
-The rest of this page is the command-line walkthrough. This walkthrough uses CLI version 0.16.1.
+The rest of this page is the command-line walkthrough. This walkthrough uses CLI version 0.16.2.
 
 ### Install
 
 You'll need Node.js 20+ and npm:
 
 ```bash
-npm install -g @refract-org/cli@0.16.1
+npm install -g @refract-org/cli@0.16.2
 refract --version
 ```
 
-You'll also need an internet connection to fetch pages from Wikipedia. If you'd rather not install anything globally, `npx @refract-org/cli@0.16.1` runs the same commands and downloads the package when it needs to. See [installation](install.md) for other options.
+You'll also need an internet connection to fetch pages from Wikipedia. If you'd rather not install anything globally, `npx @refract-org/cli@0.16.2` runs the same commands and downloads the package when it needs to. See [installation](install.md) for other options.
 
 ### Compare two revisions
 
@@ -71,5 +71,5 @@ This searches the latest 50 revisions, so the first match is the first one among
 ## Next steps
 
 - [Review changes to wiki pages you rely on](../../../../../docs/review.md)
-- [CLI reference](cli.md) — flags and output formats
-- [Data integrations](integrations.md) — use the results in your own tools
+- [CLI reference](cli.md): flags and output formats
+- [Data integrations](integrations.md): use the results in your own tools

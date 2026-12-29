@@ -1,21 +1,21 @@
 ---
 title: "Tutorial: Build a dispute timeline"
-description: "Combine article revision history with talk page activity to build a timeline of an editorial dispute — when it started, how intense it was, whether it was…"
+description: "Combine article revision history with talk page activity to build a timeline of an editorial dispute: when it started, how intense it was, whether it was…"
 ---
 
 ## Goal
 
 Combine article revision history with talk page activity to build a timeline of
-an editorial dispute — when it started, how intense it was, whether it was resolved,
+an editorial dispute: when it started, how intense it was, whether it was resolved,
 and how talk page discussion correlated with content changes.
 
 ## What makes a dispute visible in the data
 
 Three mechanical signals, together, form a dispute signature:
 
-1. **Reverts** — edits undone by another editor (`revert_detected`)
-2. **Edit clusters** — 3+ edits in a tight time window (`edit_cluster_detected`)
-3. **Talk page activity** — talk edits near an article edit (`talk_page_correlated`),
+1. **Reverts**: edits undone by another editor (`revert_detected`)
+2. **Edit clusters**: 3+ edits in a tight time window (`edit_cluster_detected`)
+3. **Talk page activity**: talk edits near an article edit (`talk_page_correlated`),
    threads, replies and activity spikes (`talk_thread_opened`, `talk_reply_added`,
    `talk_activity_spike`)
 

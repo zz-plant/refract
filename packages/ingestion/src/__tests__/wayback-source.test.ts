@@ -128,4 +128,28 @@ describe("WaybackRevisionSource", () => {
 
     expect(revs).toHaveLength(1);
   });
+
+  it("reads a snapshot written to be slow in one pass", async () => {
+    const slow = ["<!--", "<script>", "<style ", "<"].map((text) => `<p>kept</p>${text.repeat(150_000)}`);
+    const read: string[] = [];
+    let elapsed = 0;
+    for (const html of slow) {
+      const fetchFn: typeof fetch = async (input) =>
+        input.toString().includes("cdx/search/cdx")
+          ? new Response(
+              JSON.stringify([
+                ["timestamp", "original", "digest"],
+                ["20260101000000", "https://example.com/p", "A"],
+              ]),
+            )
+          : new Response(html);
+      const started = performance.now();
+      for await (const rev of new WaybackRevisionSource({ fetchFn, rateLimitMs: 0 }).revisions("https://example.com/p"))
+        read.push(rev.content.slice(0, 4));
+      elapsed += performance.now() - started;
+    }
+    expect(read).toEqual(["kept", "kept", "kept", "kept"]);
+    // Four of them take about a tenth of a second; searched again from every opening, over ten.
+    expect(elapsed).toBeLessThan(4000);
+  });
 });

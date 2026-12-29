@@ -19,7 +19,7 @@ Refract's events record when each sentence appeared, was reworded, was removed, 
 came back. Your RAG system can:
 - Filter out contested sentences before they reach the model
 - Weight retrieval results by edit history
-- Surface provenance alongside generated text ("unchanged across the analyzed revisions")
+- Show where a sentence came from beside the generated text ("unchanged across the analyzed revisions")
 
 ## Step 1: Export the events
 
@@ -82,7 +82,7 @@ Interpretation:
 | Signal | Indicates |
 |---|---|
 | `removed > 0` | The sentence was deleted at least once in the range |
-| `reintroduced > 0` | A removed sentence came back — the removal was contested |
+| `reintroduced > 0` | A removed sentence came back, so the removal was contested |
 | `modified > 0` | The wording changed while staying above the similarity threshold. The new wording is tracked under its own text |
 | `changed_in_revert > 0` | The sentence changed in an edit whose summary matched a revert pattern |
 
@@ -122,8 +122,8 @@ def stability_score(row):
 ranked = sorted(sentences.items(), key=lambda item: stability_score(item[1]), reverse=True)
 ```
 
-Use the score as a reranking feature in your RAG pipeline — sentences with higher
-scores surface above contested ones, even if the embedding similarity is identical.
+Use the score as a reranking feature in your RAG pipeline. Sentences with higher
+scores then rank above contested ones, even if the embedding similarity is identical.
 
 ## Step 5: Surface provenance to the user
 
@@ -165,7 +165,7 @@ history, which is slow on a long page.
 
 ## Next steps
 
-- [Python SDK tutorial](python-sdk.md) — pandas integration and Jupyter workflows
-- [Downstream integration](../downstream.md) — production DDL and repository pattern
-- [Notebook analysis](../notebooks.md) — DuckDB and Observable workflows
-- [Schema reference](../schema.md) — the full evidence event structure
+- [Python SDK tutorial](python-sdk.md): pandas integration and Jupyter workflows
+- [Downstream integration](../downstream.md): production DDL and repository pattern
+- [Notebook analysis](../notebooks.md): DuckDB and Observable workflows
+- [Schema reference](../schema.md): the full evidence event structure

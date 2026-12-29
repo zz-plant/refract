@@ -10,15 +10,15 @@ why decisions were made helps contributors understand the boundaries and constra
 
 ## Two-knowledge split (not three)
 
-**Decision**: Two layers — deterministic observation + independent ground truth.
+**Decision**: Two layers, deterministic observation and independent ground truth.
 Model interpretation happens downstream, not inside the engine.
 
 **Why**: Models introduce non-determinism, drift, and vendor dependency. If the
 observation layer calls a model, the output is no longer byte-reproducible. If the
 ground truth layer calls a model, the "independent" validation becomes circular.
 By keeping both layers purely mechanical and placing model interpretation downstream
-(in NextConsensus, in consumer applications), Refract preserves its core guarantee:
-deterministic, reproducible, auditable output.
+(in NextConsensus, in consumer applications), Refract's output stays
+deterministic, reproducible, and auditable.
 
 **Alternative considered**: A three-layer architecture (deterministic → model → validation).
 Rejected because the model layer would introduce irreproducibility into the engine's
@@ -30,7 +30,7 @@ output, making it impossible to audit the pipeline independently.
 
 **Why**: NDJSON is the lowest-common-denominator format. Every language can parse it
 without schema libraries. DuckDB reads it natively. Unix tools (`grep`, `head`, `wc`,
-`jq`) can filter and query it. It streams — a million events don't require holding
+`jq`) can filter and query it. It streams, so a million events don't require holding
 the full payload in memory. It's human-readable for debugging. There's no schema
 registry, no version negotiation overhead.
 
@@ -49,7 +49,7 @@ CLI's `--cache` work from npm on Node.js 22.5+ as well as Bun.
 
 **Why**: SQLite is zero-config, self-contained, and runs in-process. No server to
 manage. No port to open. The cache is a local database (`~/.wikihistory/refract.db`)
-that users can delete, copy, or inspect. `node:sqlite` ships with Node — no native
+that users can delete, copy, or inspect. `node:sqlite` ships with Node, so there are no native
 addons, no node-gyp, no install failures. Node.js 20 lacks it; the CLI reports that
 `--cache` needs Node 22.5+ or Bun and runs without caching.
 
@@ -63,7 +63,7 @@ integrity, slow query performance for large caches).
 No webpack, esbuild, rollup, or vite.
 
 **Why**: Bun resolves TypeScript directly, so the published packages don't need
-bundling — they ship as compiled `.js` + `.d.ts` files. Project references (`tsc -b`)
+bundling; they ship as compiled `.js` + `.d.ts` files. Project references (`tsc -b`)
 handle monorepo dependency ordering. No bundler means no sourcemap issues, no chunk
 splitting bugs, no plugin compatibility problems.
 
@@ -71,9 +71,9 @@ splitting bugs, no plugin compatibility problems.
 
 **Decision**: All packages are `"type": "module"` (ESM). No CommonJS compatibility.
 
-**Why**: ESM is the future of the Node.js ecosystem. Bun 1.x supports ESM natively.
+**Why**: Bun 1.x supports ESM natively.
 Maintaining dual CJS/ESM exports doubles the complexity of `package.json` exports,
-type resolution, and interop. Refract targets Bun and modern Node.js — both support
+type resolution, and interop. Refract targets Bun and modern Node.js, and both support
 ESM without polyfills.
 
 ## Bun as the primary runtime
@@ -98,7 +98,7 @@ Node.js with `sql.js` (WebAssembly SQLite, slower and more complex).
 service to release their modifications. This prevents a cloud provider from taking
 the open-source engine, adding proprietary improvements, and offering a competing
 service without contributing back. It also creates a natural commercial licensing
-path — enterprises that can't accept AGPL obligations can purchase a commercial license.
+path: enterprises that can't accept AGPL obligations can purchase a commercial license.
 
 **Alternative considered**: MIT (too permissive — allows proprietary forks with no
 contribution back, undermines the open-core business model), Apache 2.0 (no network
@@ -109,9 +109,9 @@ service copyleft), GPLv3 (doesn't cover SaaS/network use — AGPL closes this ga
 **Decision**: The deterministic pipeline never calls a model. No LLM, no ML, no
 randomness. Pure functions of wikitext.
 
-**Why**: Reproducibility is the foundation. If the engine calls a model, the same
-revision range produces different output on different runs (different model versions,
-different hyperparameters, model deprecation). This makes the output non-auditable.
+**Why**: If the engine called a model, the same
+revision range could produce different output on different runs (different model versions,
+different hyperparameters, model deprecation). That would make the output impossible to audit.
 Deterministic analyzers (regex, word overlap, structural parsing) produce identical
 output every time. The model-only boundaries (BYO-inference) are explicit and auditable:
 every event records whether it used the default heuristic or a model, and with what
@@ -133,7 +133,7 @@ prevents model calls from entering the pipeline unnoticed.
 **Decision**: The eval harness uses synthetic revision histories (Xanoleptin pages),
 not real Wikipedia data, for benchmarking.
 
-**Why**: Real Wikipedia data has no ground truth — we can't know whether a revert
+**Why**: Real Wikipedia data has no ground truth: we can't know whether a revert
 should have been detected or a citation change should have been classified as
 "replaced." Synthetic data gives us controlled, hand-labeled ground truth for every
 event. It also avoids licensing and attribution issues when publishing benchmark data.

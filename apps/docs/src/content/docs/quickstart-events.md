@@ -28,7 +28,7 @@ ORDER BY timestamp;
 ### `citation_added` / `citation_removed` / `citation_replaced`
 
 A source was added, removed, or swapped. `citation_replaced` means the claim
-text stayed but the supporting source changed — the strongest revisionism signal.
+text stayed but the supporting source changed, the strongest sign of revisionism.
 
 ```sql
 SELECT timestamp, eventType, before, after

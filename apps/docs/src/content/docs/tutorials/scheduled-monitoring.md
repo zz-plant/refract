@@ -62,7 +62,7 @@ With `--interval` the window slides between runs. The
 windows.
 
 On GitHub Actions the runner starts empty, so the state directory has to be carried
-between runs — cached or committed — or every run is a first run and reports nothing.
+between runs, cached or committed, or every run is a first run and reports nothing.
 The [cron reference](../cron.md#scheduling-with-github-actions) has a complete
 workflow that does this.
 
@@ -134,7 +134,7 @@ Mail goes through the local `sendmail` (`/usr/sbin/sendmail`, or the path in
 refract cron watch-pages.txt --interval 24 --notify-webhook https://your-server.com/hooks/refract
 ```
 
-Refract POSTs a JSON summary — per page, the new and resolved counts. The payload is
+Refract POSTs a JSON summary: per page, the new and resolved counts. The payload is
 in the [cron reference](../cron.md#webhook).
 
 ## Step 5: Live polling with watch
@@ -195,7 +195,7 @@ done < watch-pages.txt
 
 ## Next steps
 
-- [CLI cron reference](../cron.md) — all flags and environment variables
-- [Citation churn tutorial](citation-churn.md) — interpreting citation patterns
-- [Dispute timeline tutorial](dispute-timeline.md) — detecting edit wars
-- [Downstream integration](../downstream.md) — production patterns for consuming events
+- [CLI cron reference](../cron.md): all flags and environment variables
+- [Citation churn tutorial](citation-churn.md): interpreting citation patterns
+- [Dispute timeline tutorial](dispute-timeline.md): detecting edit wars
+- [Downstream integration](../downstream.md): production patterns for consuming events

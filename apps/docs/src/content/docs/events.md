@@ -1,9 +1,9 @@
 ---
 title: "Event taxonomy"
-description: "Each Refract event describes what changed at a revision boundary. Events are deterministic — the same input always produces the same output. Events chain…"
+description: "Each Refract event describes what changed at a revision boundary. Events are deterministic: the same input always produces the same output. Events chain…"
 ---
 
-Each Refract event describes what changed at a revision boundary. Events are deterministic — the same input always produces the same output. Events chain into claim-state timelines across revisions — see [Temporal Model](./temporal-model.md) for how events form replayable history.
+Each Refract event describes what changed at a revision boundary. Events are deterministic: the same input always produces the same output. Events chain into claim-state timelines across revisions — see [Temporal Model](./temporal-model.md) for how events form replayable history.
 
 ## Claim lifecycle
 

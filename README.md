@@ -55,7 +55,7 @@ You'll see what changed, but not why.
 
 It reads MediaWiki APIs (Wikipedia, Fandom and any other MediaWiki wiki), XML dumps, Wayback snapshots, Git histories and dated copies. It stops at observation: truth, importance and action belong downstream.
 
-**Why it exists.** Public knowledge changes constantly, but the record of those changes is trapped in raw diffs. Existing tools show the current page, one diff at a time, or statistics about editors. They do not give you a reusable, machine-readable account of what changed across a history. Teams that need that record end up writing their own scrapers and diff parsers, and their answers to "when did this change?" are hard to compare or check. Refract gives that layer to everyone, in the open: 27 event types with versioned schemas and stable identities, byte-reproducible output, replay manifests and Merkle proofs, and privacy-preserving defaults.
+**Why it exists.** Public knowledge changes constantly, but the record of those changes is trapped in raw diffs. Wikipedia's own tools show the current page, one diff at a time, or statistics about editors. [WikiWho](https://www.mediawiki.org/wiki/WikiWho) traces who added or removed each word. Neither gives you a reusable, machine-readable account of what changed across a history: which citation was dropped, which sentence was reworded, which edit was reverted. Teams that need that record end up writing their own scrapers and diff parsers, and their answers to "when did this change?" are hard to compare or check. Refract gives that layer to everyone, in the open: 27 event types with versioned schemas and stable identities, byte-reproducible output, replay manifests and Merkle proofs, and privacy-preserving defaults.
 
 ## Who it's for
 
@@ -213,9 +213,9 @@ integration without AGPL obligations. See [nextconsensus.com](https://nextconsen
 
 ## Community
 
-- [Contributing](./CONTRIBUTING.md) — how to get started
-- [Roadmap](./ROADMAP.md) — what is being worked on
-- [Discussions](https://github.com/zz-plant/refract/discussions) — questions, ideas
+- [Contributing](./CONTRIBUTING.md): how to get started
+- [Roadmap](./ROADMAP.md): what is being worked on
+- [Discussions](https://github.com/zz-plant/refract/discussions): questions, ideas
 - [Code of Conduct](./.github/CODE_OF_CONDUCT.md)
 - [Security](./.github/SECURITY.md)
 - [Changelog](./CHANGELOG.md)

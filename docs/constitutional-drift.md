@@ -1,6 +1,6 @@
 # Constitutional Drift and Minority Evidence in Open Knowledge Systems
 
-**Status:** Draft spec — milestone M-CDME-1 (combined #14 + #5)
+**Status:** Draft spec, milestone M-CDME-1 (combined #14 + #5)
 **Scope:** Domain-neutral. Observes public MediaWiki and other revision histories.
 **Pairs with:** `docs/categorization-drift.md` (milestone M-CD-1, idea #12).
 **Owner surface:** `refract` (observation engine) + downstream applications for interpretation.
@@ -11,11 +11,11 @@
 
 Open knowledge systems (Wikipedia, Fandom wikis, open-source governance logs)
 are often treated as self-correcting: errors get reverted, consensus emerges,
-and the current page is the best available summary. That reading conflates
-*responsiveness* with *revisability*. An institution can absorb contradictory
-evidence, revert dissenting edits, and accumulate procedural complexity while
-never changing the rule that decides what counts as evidence — and the revision
-history will show only a sequence of settled states.
+and the current page is the best available summary. But responding to edits is
+different from being open to changing the rules. A project can absorb
+contradictory evidence, revert dissenting edits, and add procedure without ever
+changing the rule that decides what counts as evidence. Its revision history
+will show only a sequence of settled states.
 
 This milestone defines an observation layer that makes two things measurable
 from the public record:
@@ -26,13 +26,13 @@ from the public record:
    policy pages.
 2. **Minority evidence survival** (#5): whether localized domain knowledge,
    minority testimony, and edge-case citations persist, get reverted, or are
-   smoothed into statistical consensus — and on what timescale.
+   smoothed into statistical consensus, and how long that takes.
 
 Together they form the first empirical test of the Possibility / Authority /
 Necessity frame on open systems: do high-performing knowledge projects leave
 their contributors more or less able to recognize and pursue alternatives?
 
-Refract supplies the observation layer only. Interpretation (scoring,
+Refract only makes the observations. Interpretation (scoring,
 attribution, recommendations) belongs downstream, per `docs/repository-boundary.md`.
 
 ---
@@ -52,8 +52,8 @@ attribution, recommendations) belongs downstream, per `docs/repository-boundary.
 | Claim-state timelines | `docs/concepts/claim-state-timelines.md` | Observed transitions anchored to revisions |
 | `transitions` (PR #79) | `runClaimHistory`, `refract claim --json`, MCP `get_statement_history` | Bracketing revisions, revert evidence, held-revision counts |
 
-This milestone adds **aggregation and classification rules** on top of those
-primitives, not new ingestion.
+This milestone adds **aggregation and classification rules** to what's already
+there. It needs no new ingestion.
 
 ---
 
@@ -72,8 +72,8 @@ Each carries the revision IDs it depends on and is reproducible byte-for-byte.
 | `revert_asymmetry` | Revert rate for edits by accounts below a threshold rights level vs. above it | revert detection + revision metadata |
 | `bot_share_trend` | Rolling share of edits attributed to bot accounts, by month | revision metadata |
 
-These are **descriptive**. They describe how the system's own procedures
-changed. They do not assert that the change was illegitimate.
+These describe how the system's own procedures changed. They don't say the
+change was illegitimate.
 
 ### 3.2 Minority evidence survival signals
 
@@ -90,8 +90,8 @@ changed. They do not assert that the change was illegitimate.
 
 A **rule-change event** is an observation that a governing artifact (policy
 page, template, bot configuration, protection level) changed in a way that
-alters what future edits are permitted or how they are evaluated. These are
-the hinge between 3.1 and 3.2: a rule change that precedes a drop in
+alters what future edits are permitted or how they are evaluated. These connect
+3.1 and 3.2: a rule change that precedes a drop in
 minority-claim survival is a candidate constitutional-drift event.
 
 Rule-change events are derived from:
@@ -211,10 +211,9 @@ the observations are deterministic.
 
 - It does not score institutions. Scoring (the 3-axis P/A/N profile) is a
   downstream application (see `ethotechnics` #11).
-- It does not attribute intent to editors. Observations are revision-anchored
-  facts; interpretation of motive is out of scope.
-- It does not predict future edits. It describes past change only.
-- It does not replace human review. Outputs are inputs to review, not verdicts.
+- It does not attribute intent to editors.
+- It does not predict future edits.
+- It does not replace human review.
 
 ---
 
@@ -229,7 +228,7 @@ The milestone ships when:
    range.
 3. A short report demonstrates at least one observable pattern of (a) rule
    migration preceding minority-evidence loss, or (b) minority-claim
-   reintroduction after a rule change — with revision links a reader can
+   reintroduction after a rule change, with revision links a reader can
    verify.
 4. The boundary check (`bun run check:boundaries`) passes: no domain
    vocabulary in `packages/`, `examples/`, or `scripts/`.
@@ -238,20 +237,20 @@ The milestone ships when:
 
 ## 8. Relationship to the research program
 
-This milestone is the empirical anchor for the Possibility / Authority /
-Necessity frame on open systems:
+This milestone tests the Possibility / Authority / Necessity frame on open
+systems:
 
-- **Possibility** — whether minority claims and edge-case testimony remain
+- **Possibility**: whether minority claims and edge-case testimony remain
   recognizable and pursuable, or get smoothed into consensus.
-- **Authority** — whether rule changes concentrate decision rights, and
+- **Authority**: whether rule changes concentrate decision rights, and
   whether contributors below the threshold can still make objections
   consequential.
-- **Necessity** — the cost of doing otherwise: how much effort a minority
-  view must expend to survive, and how that cost changes as procedures deepen.
+- **Necessity**: how much effort it takes to keep a minority view on the page,
+  and how that changes as procedures deepen.
 
 It is the fastest path to a publishable empirical test of the frame because
-it requires no IRB, no clinical partner, and no paid engagement — only public
-revision history.
+it needs only public revision history: no IRB, no clinical partner, and no paid
+engagement.
 
 ---
 
@@ -262,10 +261,9 @@ revision history.
    domain logic).
 3. Implement aggregation in `packages/analyzers` as deterministic functions
    over existing events.
-4. Add a CLI surface (`refract drift` or a flag on `export`) emitting NDJSON.
+4. Add a CLI command (`refract drift`, or a flag on `export`) that writes NDJSON.
 5. Write the report template and run on corpus 1 (Wikipedia policy pages).
-6. Publish the report; use it as the empirical anchor for grant pitches
+6. Publish the report and cite it in grant pitches
    covering the clinical studies (#1, #3, #8, #13, #15).
 
-*This spec is a design document, not an implementation. It defines the
-milestone; implementation follows in separate PRs.*
+*This spec is a design document. Implementation follows in separate PRs.*

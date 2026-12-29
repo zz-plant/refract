@@ -12,11 +12,11 @@ The CLI installs this package as an optional dependency and loads it only when `
 
 ### Class
 
-- `Persistence` — revisions, claims, events, checkpoints and full-text event queries
+- `Persistence`: revisions, claims, events, checkpoints and full-text event queries
 
 ### Interface
 
-- `PersistenceAdapter` — the adapter surface: revisions, claims, checkpoints, events and `close`
+- `PersistenceAdapter`: the adapter surface: revisions, claims, checkpoints, events and `close`
 
 ```ts
 import { Persistence } from "@refract-org/persistence";

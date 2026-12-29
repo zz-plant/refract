@@ -1,12 +1,12 @@
 ---
 title: "Tutorial: Python SDK notebook workflow"
-description: "Use refract-py to analyze Wikipedia pages, load results into pandas DataFrames, plot citation churn and claim stability, and export findings — all from a…"
+description: "Use refract-py to analyze Wikipedia pages, load results into pandas DataFrames, plot citation churn and claim stability, and export findings, all from a…"
 ---
 
 ## Goal
 
 Use `refract-py` to analyze Wikipedia pages, load results into pandas DataFrames,
-plot citation churn and claim stability, and export findings — all from a Jupyter
+plot citation churn and claim stability, and export findings, all from a Jupyter
 notebook or Python script.
 
 ## Prerequisites
@@ -21,7 +21,7 @@ The Python SDK wraps the Refract CLI via subprocess. Install the CLI:
 npm install -g @refract-org/cli
 ```
 
-Or use `npx` — the SDK falls back to it automatically.
+Or use `npx`; the SDK falls back to it automatically.
 
 The client stops the CLI after 120 seconds. This tutorial uses `brief` depth, which
 reads the latest 20 revisions. `detailed` and `forensic` read the whole history
@@ -109,7 +109,7 @@ plt.tight_layout()
 plt.show()
 ```
 
-An area chart shows the rhythm of citation activity — when sources were being actively
+An area chart shows when sources were being actively
 added (expansion) vs removed (contraction) vs replaced (re-evaluation).
 
 ## Step 5: Identify the most contested sections
@@ -194,7 +194,7 @@ for standard pages and submission format.
 
 ## Next steps
 
-- [RAG provenance tutorial](rag-provenance.md) — using stability signals in retrieval
-- [Analytics with DuckDB](../analytics.md) — SQL queries on Refract NDJSON output
-- [Notebook analysis](../notebooks.md) — DuckDB, Observable, and Marimo workflows
-- [SDK reference](../sdk.md) — all packages and their APIs
+- [RAG provenance tutorial](rag-provenance.md): using stability signals in retrieval
+- [Analytics with DuckDB](../analytics.md): SQL queries on Refract NDJSON output
+- [Notebook analysis](../notebooks.md): DuckDB, Observable, and Marimo workflows
+- [SDK reference](../sdk.md): all packages and their APIs

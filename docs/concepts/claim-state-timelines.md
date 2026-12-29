@@ -218,6 +218,6 @@ can use alongside the text.
 
 ## See also
 
-- [Repository boundary](../repository-boundary.md) — what Refract does and does not do
-- [Refract and NextConsensus](../refract-and-nextconsensus.md) — how the two systems fit together
-- [Install](../../README.md#install) — get started with `refract analyze`
+- [Repository boundary](../repository-boundary.md): what Refract does and does not do
+- [Refract and NextConsensus](../refract-and-nextconsensus.md): how the two systems fit together
+- [Install](../../README.md#install): get started with `refract analyze`
