@@ -63,6 +63,33 @@ this checklist next to a release or an incident.
    publish. If the publish job fails after the CLI reached npm, run the `MCP
    registry` workflow manually so `server.json` catches up.
 
+## Publish to winget
+
+`winget install Refract.Refract` works once Microsoft has merged a manifest for the
+version. This needs a Windows machine and a GitHub account that has signed
+Microsoft's contributor agreement, which their bot asks for on the first pull request.
+
+1. Write the manifest for the version in `packages/cli/package.json`, from any
+   machine: `bun scripts/winget-manifest.ts`. It prints the folder it wrote, under
+   `winget/`, which Git ignores.
+2. On Windows, check that folder and install from it:
+
+   ```powershell
+   winget validate --manifest <folder>
+   winget settings --enable LocalManifestFiles   # once, as administrator
+   winget install --manifest <folder>
+   refract --version
+   winget uninstall Refract.Refract
+   ```
+
+3. Send it: `wingetcreate submit <folder>` opens the pull request to
+   `microsoft/winget-pkgs` (`winget install wingetcreate` first).
+4. When it has merged, add `winget install Refract.Refract` to
+   `apps/docs/src/content/docs/install.md` and `compatibility.md`, which say winget
+   isn't published yet.
+
+Do steps 1 to 3 again for each release, or `winget upgrade` stays on the old version.
+
 ## Container rollback
 
 1. Pull the previous immutable version tag (or digest) instead of retagging
