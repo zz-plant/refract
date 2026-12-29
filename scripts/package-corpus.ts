@@ -233,7 +233,11 @@ export async function packageCorpus(outDir: string, eventsDir: string): Promise<
 
   const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name).slice(outDir.length + 1))
+    .map((entry) =>
+      join(entry.parentPath, entry.name)
+        .slice(outDir.length + 1)
+        .replaceAll("\\", "/"),
+    )
     .sort();
   writeFileSync(
     join(outDir, "SHA256SUMS"),
