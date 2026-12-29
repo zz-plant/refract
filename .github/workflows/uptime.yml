@@ -20,7 +20,7 @@ jobs:
             https://zz-plant.github.io/refract/llms.txt \
             https://zz-plant.github.io/refract/palette-index.json \
             https://zz-plant.github.io/refract/viewer/ \
-            https://zz-plant.github.io/refract/sitemap-index.xml
+            https://zz-plant.github.io/refract/sitemap-index.xml \
             https://zz-plant.github.io/refract/mcp/server-card.json \
             https://zz-plant.github.io/refract/security.txt \
             https://registry.npmjs.org/@refract-org/cli/latest
