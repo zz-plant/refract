@@ -49,7 +49,7 @@ function selfCloses(text: string, gt: number): boolean {
  * next `</ref>` and swallowed the reference after it: on a page that reuses
  * a named reference, the next full reference was never seen.
  */
-function matchRefTags(
+export function matchRefTags(
   text: string,
 ): Array<{ attrs: string; content: string; raw: string; start: number; end: number }> {
   const tags: Array<{ attrs: string; content: string; raw: string; start: number; end: number }> = [];
@@ -85,7 +85,7 @@ function matchRefTags(
 }
 
 /** Each match of /<ref\b([^>]*?)\/\s*>/g, in order. */
-function matchSelfClosingRefs(text: string): Array<{ attrs: string; raw: string; start: number; end: number }> {
+export function matchSelfClosingRefs(text: string): Array<{ attrs: string; raw: string; start: number; end: number }> {
   const tags: Array<{ attrs: string; raw: string; start: number; end: number }> = [];
   let from = 0;
   let gt = -1;
@@ -119,7 +119,7 @@ function matchSelfClosingRefs(text: string): Array<{ attrs: string; raw: string;
 // Templates that cite a source in place of a <ref> tag. The sfn family
 // (shortened footnotes) generates its own footnote; the harv family is an
 // in-text Harvard citation, or, inside a <ref>, the text of that reference.
-const SHORT_FOOTNOTE_TEMPLATES = new Set([
+export const SHORT_FOOTNOTE_TEMPLATES = new Set([
   "sfn",
   "sfnp",
   "sfnm",
@@ -139,6 +139,15 @@ function matchShortFootnotesWithSpans(
   text: string,
   refSpans: ReadonlyArray<{ start: number; end: number }>,
 ): Array<{ name: string; raw: string; start: number; end: number }> {
+  return matchTemplatesOutsideRefs(text, refSpans, SHORT_FOOTNOTE_TEMPLATES);
+}
+
+/** Each template named in `names` (lowercase letters) outside the `refSpans`, in order. Stops at one that never closes. */
+export function matchTemplatesOutsideRefs(
+  text: string,
+  refSpans: ReadonlyArray<{ start: number; end: number }>,
+  names: ReadonlySet<string>,
+): Array<{ name: string; raw: string; start: number; end: number }> {
   const found: Array<{ name: string; raw: string; start: number; end: number }> = [];
   let from = 0;
   let span = 0;
@@ -152,7 +161,7 @@ function matchShortFootnotesWithSpans(
     const name = text.slice(i, j).toLowerCase();
     let k = j;
     while (k < text.length && WHITESPACE.test(text[k])) k++;
-    if (!SHORT_FOOTNOTE_TEMPLATES.has(name) || (text[k] !== "|" && !text.startsWith("}}", k))) {
+    if (!names.has(name) || (text[k] !== "|" && !text.startsWith("}}", k))) {
       from = open + 2;
       continue;
     }
@@ -240,7 +249,7 @@ function extractCitationTitle(content: string): string | undefined {
  * `archive-url=` or `chapter-url=` written first is not taken for it; a bare
  * `<ref>https://…</ref>` or `<ref>[https://… Title]</ref>` used to have none.
  */
-function citationUrl(content: string): string | undefined {
+export function citationUrl(content: string): string | undefined {
   const param = content.match(/\|\s*url\s*=\s*([^\s|}\]<]+)/i);
   if (param) return param[1].trim();
   return content.match(/https?:\/\/[^\s|}\]<>"]+/i)?.[0];

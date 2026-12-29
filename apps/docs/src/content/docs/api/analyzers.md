@@ -1197,6 +1197,27 @@ whether a resolved template (&#123;&#123;resolved&#125;&#125;, &#123;&#123;done&
 function parseTalkThreads(wikitext: string, options?: TalkParserOptions): TalkThread[];
 ```
 
+### phraseHistory
+
+When a phrase entered a section and when it left, each time.
+
+`metadata` is the page's revisions in any order. Reverted states and
+revisions whose text is hidden are skipped. Fifty evenly spaced revisions
+are read first; then each arrival and departure they show is traced to the
+edit that made it, with a check of the revisions just before and after it. A
+stay or an absence that falls wholly between revisions that were read is not
+seen, so one that lasted a few edits can be missed.
+
+Matching is on the section's prose, as a reader sees it. Case, spacing, and
+variants of hyphens and quotation marks are ignored, so "far-right" finds
+"Far right". The phrase can match inside a longer word.
+
+Throws a RangeError for a phrase with no letters or digits.
+
+```ts
+function phraseHistory<R extends PhraseRevision>(metadata: readonly R[], phrase: string, fetchSections: SectionFetcher, options?: PhraseHistoryOptions<R>): Promise<PhraseHistory>;
+```
+
 ### presenceStretches
 
 The stretches the page had the thing, from its states in order: each
@@ -1328,6 +1349,33 @@ its length; `refract field` passes values read from wiki revisions here.
 
 ```ts
 function sanitizeWikitext(value: string): string;
+```
+
+### sentenceCitations
+
+The citations attached to one sentence, and what each one cites.
+
+A citation is attached when it stands inside the sentence or straight after
+it, before the next word or line. `&lt;ref>` tags, `&#123;&#123;r&#125;&#125;`, and the sfn and
+harv templates count, as they do for `countCitations`. Notes
+(`&lt;ref group=…>`), references commented out and references inside another
+template, such as an infobox, don't.
+
+`sentence` is plain text, as `definitionalSentence` or `stripLead` gives it.
+It is found by its words, so differences in punctuation, spacing and case
+don't matter, and the first place that has them all in order is read. Null
+when the text doesn't have the sentence.
+
+A reused reference takes the label of its definition, which can be anywhere
+in `wikitext`: given the lead alone, one defined further down is `unnamed`.
+So is a citation written out as plain text. An archived copy's link is
+labelled with the original site.
+
+To say which sources an edit added or removed, compare the results for the
+revision before it and the one it made.
+
+```ts
+function sentenceCitations(wikitext: string, sentence: string): SentenceCitations | null;
 ```
 
 ### sentenceDiff
@@ -1476,6 +1524,35 @@ there is null; at that attempt's own age the share is still known.
 
 ```ts
 function survivalCurve<K extends string = never>(items: readonly SurvivalItem[], thresholds?: Readonly<Record<K, number>>): SurvivalCurve<K>;
+```
+
+### talkActivityAround
+
+The talk-page sections edited around a moment, such as an article edit's
+timestamp: most edits first, then the latest edited. Headings that differ
+only in case are one section.
+
+It says what was being edited at the time, not what caused the edit. On
+ism.wiki, the most-edited section was about the change 36% of the time.
+Keeping only headings that name the lead or a word the edit changed was
+right 9 times in 11, so filter by heading before you link the two.
+
+```ts
+function talkActivityAround(edits: readonly TalkEdit[], timestamp: string, window?: TalkWindow): TalkSectionActivity[];
+```
+
+### talkEdits
+
+The talk-page edits whose summaries name a section, oldest first.
+
+Left out: edits to no named section, headings that may name an editor
+("Edits by X", "X's edits", "Reply to X", links to user pages, @mentions,
+words shaped like a user name), and subheadings that long discussions reuse
+("Survey", "Arbitrary break"). Before about mid-2004 summaries carry no
+headings.
+
+```ts
+function talkEdits(metadata: readonly TalkEditMetadata[]): TalkEdit[];
 ```
 
 ### talkProcesses
@@ -1792,6 +1869,26 @@ interface CitationTracker {
     extractCitations(wikitext: string): CitationRef[];
     diffCitations(before: CitationRef[], after: CitationRef[]): CitationChange[];
 }
+```
+
+### CitedSource
+
+One source a citation names.
+
+```ts
+interface CitedSource {
+    /** The link's domain, else the title, publisher or work, else "Smith 2001"; "unnamed" when it gives none of these. */
+    label: string;
+    kind: CitedSourceKind;
+}
+```
+
+### CitedSourceKind
+
+Where a source's label came from.
+
+```ts
+type CitedSourceKind = "domain" | "title" | "publisher" | "work" | "author-year" | "unnamed";
 ```
 
 ### ClaimHistoryOptions
@@ -2343,6 +2440,91 @@ interface ParsedContent {
 }
 ```
 
+### PhraseHistory
+
+```ts
+interface PhraseHistory {
+    /** The first revision with the phrase. Null when none has it, or requests ran out before it was found. */
+    first: PhraseSighting | null;
+    /** The last revision with the phrase. Null when none has it, or requests ran out before it was found. */
+    last: PhraseSighting | null;
+    /** Whether the latest revision has the phrase. */
+    presentNow: boolean;
+    /** Every stay found, oldest first. */
+    stretches: PhraseStretch[];
+    /** False when `maxRequests` ran out. The stretches listed are then the earliest ones, and later ones may be missing. */
+    complete: boolean;
+    /** Calls made to `fetchSections`. */
+    requests: number;
+    /** Revisions whose section was read. */
+    revisionsRead: number;
+    /** Revisions left out as reverted states or hidden text. */
+    revisionsSkipped: number;
+}
+```
+
+### PhraseHistoryOptions
+
+```ts
+interface PhraseHistoryOptions<R extends PhraseRevision = PhraseRevision> {
+    /** The section to read, numbered as MediaWiki numbers them. Default 0, the lead. */
+    section?: number;
+    /** `anywhere` in the section (the default), or only at the `start` of its first line of prose. */
+    at?: "anywhere" | "start";
+    /** Calls to `fetchSections` allowed. Default 40. */
+    maxRequests?: number;
+    /**
+     * Finds the reverted states to skip, in place of the built-in rule: exact
+     * restorations by `sha1` within 48 hours. `findRevertedStates` in
+     * `@refract-org/ingestion` fits, and adds damage repaired by hand.
+     */
+    revertedStates?: (revisions: readonly R[]) => ReadonlySet<number>;
+}
+```
+
+### PhraseRevision
+
+What phraseHistory needs to know of each revision. A client's revision metadata fits.
+
+```ts
+interface PhraseRevision {
+    revId: number;
+    timestamp: string;
+    /** MediaWiki's digest of the revision's text; absent when the text is hidden. Reverted states are found from it. */
+    sha1?: string;
+}
+```
+
+### PhraseSighting
+
+A revision that has the phrase, and the sentence it is in.
+
+```ts
+interface PhraseSighting {
+    revisionId: number;
+    timestamp: string;
+    sentence: string;
+}
+```
+
+### PhraseStretch
+
+One unbroken stay of the phrase in the section.
+
+```ts
+interface PhraseStretch {
+    /** The edit that brought the phrase in. */
+    first: PhraseSighting;
+    /** The last revision that has it: the latest one, while it is still there. Null when requests ran out first. */
+    last: PhraseSighting | null;
+    /** The edit that took it out. Null while it is still there, and when requests ran out first. */
+    removedBy: {
+        revisionId: number;
+        timestamp: string;
+    } | null;
+}
+```
+
 ### PresenceState
 
 One state a page passed through: whether it had the thing, from when (an ISO timestamp).
@@ -2705,6 +2887,15 @@ interface SectionEvent {
 }
 ```
 
+### SectionFetcher
+
+Reads one section's wikitext for up to 50 revisions in one request, keyed by revision ID. A revision without that
+section has no entry. A client's `fetchSections` fits.
+
+```ts
+type SectionFetcher = (revisionIds: number[], section: number) => Promise<ReadonlyMap<number, string>>;
+```
+
 ### SectionLineage
 
 ```ts
@@ -2780,6 +2971,17 @@ The sentences one version of a passage added, and the ones it took out.
 interface SentenceChange {
     added: string[];
     removed: string[];
+}
+```
+
+### SentenceCitations
+
+```ts
+interface SentenceCitations {
+    /** Citations on the sentence. A reference used twice counts twice, as in `countCitations`. */
+    count: number;
+    /** Their sources, in order. One citation can name several: `{{sfnm}}` does. */
+    sources: CitedSource[];
 }
 ```
 
@@ -3031,6 +3233,35 @@ interface TalkActivityResult {
 type TalkCorrelationOptions = AnalyzerConfig["talkCorrelation"];
 ```
 
+### TalkEdit
+
+One talk-page edit to a named section. `talkProcesses` takes these as they are.
+
+```ts
+interface TalkEdit {
+    revId: number;
+    timestamp: string;
+    /** The section's heading, as a reader sees it. MediaWiki cuts long ones short in a summary. */
+    section: string;
+    /** The formal processes the summary names, as `summaryProcesses` reads them. Absent when it names none. */
+    processes?: TalkProcessKind[];
+    /** The result a closing summary states. */
+    closeOutcome?: CloseOutcome;
+}
+```
+
+### TalkEditMetadata
+
+What talkEdits needs to know of each talk-page revision. A client's revision metadata fits.
+
+```ts
+interface TalkEditMetadata {
+    revId: number;
+    timestamp: string;
+    comment?: string;
+}
+```
+
 ### TalkProcessKind
 
 A formal process an edit summary names: a request for comment, a move request, or a close.
@@ -3047,6 +3278,24 @@ interface TalkReply {
     text: string;
     author?: string;
     timestamp?: string;
+}
+```
+
+### TalkSectionActivity
+
+The edits to one talk-page section inside a window.
+
+```ts
+interface TalkSectionActivity {
+    section: string;
+    edits: number;
+    /** The latest edit in the window, whose version of the talk page has the discussion as it stood then. */
+    revId: number;
+    timestamp: string;
+    /** The formal processes any of the edits named, in the order "rfc", "move", "closed". Absent when none did. */
+    processes?: TalkProcessKind[];
+    /** The latest result a closing summary stated in the window. */
+    closeOutcome?: CloseOutcome;
 }
 ```
 
@@ -3068,6 +3317,17 @@ interface TalkThread {
 interface TalkThreadChange {
     type: "opened" | "archived" | "reply_added" | "unchanged";
     thread: TalkThread;
+}
+```
+
+### TalkWindow
+
+```ts
+interface TalkWindow {
+    /** Days before the moment. Default 30. */
+    beforeDays?: number;
+    /** Days after the moment. Default 7. */
+    afterDays?: number;
 }
 ```
 

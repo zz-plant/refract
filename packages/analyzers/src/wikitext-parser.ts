@@ -154,7 +154,7 @@ function expandListTemplates(text: string): string {
 }
 
 /** Remove each `<!-- … -->`, putting `replacement` where it stood; an opener with no `-->` after it stays. */
-function removeComments(text: string, replacement: string): string {
+export function removeComments(text: string, replacement: string): string {
   let out = "";
   let at = 0;
   for (;;) {
