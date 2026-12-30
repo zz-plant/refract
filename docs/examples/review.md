@@ -1,7 +1,7 @@
 # Page changes to review
 
-Report: 3a467673c955dbc7d3f38e9eab5b9e3180240e6b83d3016bde400b7944ff4a59
-Made with Refract 0.16.2. Covers edits to the article, not its talk page.
+Report: d085ffcefb4ad49718f037c559d48b04e78520a44c23f1150572aad2fa00e182
+Made with Refract 0.16.3. Covers edits to the article, not its talk page.
 
 ## Rivergate Library (fictional)
 
@@ -201,4 +201,4 @@ After:
 The library provides free printing for all registered members
 ```
 
-Once you've read the full report, mark it reviewed: refract review --state-dir './review-state' --ack 3a467673c955dbc7d3f38e9eab5b9e3180240e6b83d3016bde400b7944ff4a59
+Once you've read the full report, mark it reviewed: refract review --state-dir './review-state' --ack d085ffcefb4ad49718f037c559d48b04e78520a44c23f1150572aad2fa00e182

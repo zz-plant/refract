@@ -11,18 +11,18 @@ Try Refract in your browser, or follow the CLI walkthrough to compare two revisi
 
 ## Use the CLI
 
-The rest of this page is the command-line walkthrough. This walkthrough uses CLI version 0.16.2.
+The rest of this page is the command-line walkthrough. This walkthrough uses CLI version 0.16.3.
 
 ### Install
 
 You'll need Node.js 20+ and npm:
 
 ```bash
-npm install -g @refract-org/cli@0.16.2
+npm install -g @refract-org/cli@0.16.3
 refract --version
 ```
 
-You'll also need an internet connection to fetch pages from Wikipedia. If you'd rather not install anything globally, `npx @refract-org/cli@0.16.2` runs the same commands and downloads the package when it needs to. See [installation](install.md) for other options.
+You'll also need an internet connection to fetch pages from Wikipedia. If you'd rather not install anything globally, `npx @refract-org/cli@0.16.3` runs the same commands and downloads the package when it needs to. See [installation](install.md) for other options.
 
 ### Compare two revisions
 
