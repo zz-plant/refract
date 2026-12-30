@@ -6,7 +6,6 @@ extend-exclude = [
 	"apps/docs/public/**",
 	"apps/docs/src/content/docs/api/**",
 	"apps/docs/src/content/docs/es/**",
-	"observations/**",
 	"**/__tests__/fixtures/**",
 	"**/node_modules/**",
 	"**/dist/**",

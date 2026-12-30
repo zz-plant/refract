@@ -61,7 +61,7 @@ Refract's output is standard NDJSON, so it works with anything that reads JSON. 
 | Tool | How | Docs |
 |---|---|---|
 | **Cron / systemd timers** | `refract cron`: one-shot re-observation for scheduled monitoring. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
-| **GitHub Actions** | `.github/workflows/observe.yml`: daily scheduled observation with auto-commit. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
+| **GitHub Actions** | `refract cron` in a scheduled workflow that keeps its state between runs. | [Cron reference](cron.md#scheduling-with-github-actions) |
 | **Slack** | `--notify-slack` posts Block Kit-formatted messages with event summaries. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
 | **Email** | `--notify-email` sends SMTP alerts. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |
 | **Webhooks** | `--notify-webhook` POSTs JSON event summaries to any endpoint. | [Scheduled monitoring tutorial](tutorials/scheduled-monitoring.md) |

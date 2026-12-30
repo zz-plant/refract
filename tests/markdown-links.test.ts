@@ -5,11 +5,11 @@ import { describe, expect, it } from "vitest";
 // Relative links in the repository's own Markdown, as GitHub renders them: the
 // file must exist and a #fragment must name a heading in it. The docs site
 // checks its pages and their links itself (apps/docs/tests/links.test.ts), so
-// apps/ is left to it; the changelog and the daily observations are records of
-// what was true when they were written.
+// apps/ is left to it; the changelog is a record of what was true when it was
+// written.
 
 const ROOT = join(import.meta.dirname, "..");
-const SKIP_DIRS = new Set([".git", "node_modules", "dist", "apps", "observations"]);
+const SKIP_DIRS = new Set([".git", "node_modules", "dist", "apps"]);
 const SKIP_FILES = new Set(["CHANGELOG.md"]);
 
 function markdownFiles(dir: string): string[] {

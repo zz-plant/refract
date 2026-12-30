@@ -62,7 +62,6 @@ describe("credit in what Refract writes", () => {
     return output;
   };
 
-  // What .github/workflows/observe.yml commits to observations/.
   it("is on every line of analyze --json", async () => {
     const lines = (await printed(() => cli(["analyze", "Earth", "--api", WIKIPEDIA, "--json"]))).split("\n");
     expect(lines.length).toBeGreaterThan(1);

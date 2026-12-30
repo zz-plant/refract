@@ -13,7 +13,6 @@
 		"clients/python/**",
 		"benchmarks/**",
 		"demo-data/**",
-		"observations/**",
 		"examples/**",
 		"skills/**",
 		"docs/**"

@@ -1,6 +1,6 @@
 ---
 id: INFRA-07
-status: proposed
+status: done
 priority: medium
 dependencies: []
 packages: []
@@ -17,6 +17,10 @@ Change the daily run in `observe.yml` so that what it commits to `observations/`
 ## Why
 
 The run commits the events for Wikipedia's Bitcoin article each day, with the sentences before and after each edit. When a Wikipedia administrator later hides an edit, the text leaves Refract's own cache (#169). It stays in this repository's public history.
+
+## Outcome
+
+The run and `observations/` are removed. Nothing read them, and the This week page shows the same kind of record without committing any page text. What was committed stays in git history.
 
 ## Where to look
 

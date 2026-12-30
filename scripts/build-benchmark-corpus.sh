@@ -8,10 +8,10 @@
 # version, and the exact bounds, so a reviewer can re-run the same commands
 # and diff byte-for-byte.
 #
-# The window is fixed rather than trailing (unlike the daily observation job)
+# The window is fixed rather than trailing
 # because reproducibility is the whole point: a trailing window changes every
 # day. Full-history analysis is not used because the largest pages exceed any
-# fixed heap (see observe.yml).
+# fixed heap.
 #
 # Each page ends at the revision the manifest in this repo gives for it, so a
 # newer Refract reads the same revisions. A page the manifest doesn't have yet
