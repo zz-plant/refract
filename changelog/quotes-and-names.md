@@ -1,0 +1,2 @@
+### Security
+- **`closingExcerpt` no longer slows down on an unclosed quote template or on thousands of names** (`@refract-org/analyzers`). A quote such as `{{tq|` followed by 40,000 spaces and no closing braces held it for about five seconds, and four times as long for each doubling, and a statement with thousands of pings and short sentences did the same at a smaller size. Versions 0.10.0 to 0.11.1 are affected; the CLI and the MCP server don't call this function. It returns what it returned before.

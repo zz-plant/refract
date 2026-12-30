@@ -114,6 +114,51 @@ describe("text written to be slow", () => {
   });
 });
 
+describe("text written to be slow: quotes and names", () => {
+  // The limit is far above what these take now (a few hundredths of a second) and far below what they took (5 to 30).
+  const quick = (run: () => void) => {
+    const start = performance.now();
+    run();
+    expect(performance.now() - start).toBeLessThan(1500);
+  };
+
+  it.each(["{{tq|", "{{tq|1=", "{{ xt | 1 = "])(
+    "closingExcerpt reads %s and a long run of spaces that never closes",
+    (opener) => {
+      quick(() => {
+        const excerpt = closingExcerpt(`Consensus is to keep the lead. ${opener}${" ".repeat(60_000)}x`);
+        expect(excerpt?.text).toMatch(/^Consensus is to keep the lead\. .* x$/);
+      });
+    },
+  );
+
+  it("closingExcerpt checks thousands of sentences against thousands of names", () => {
+    const pings = Array.from({ length: 4000 }, (_, i) => `{{u|n${i}x}}`).join(" ");
+    quick(() => {
+      const excerpt = closingExcerpt(
+        `${pings} ${"Ab. ".repeat(4000)}Consensus is to keep it. N12x agreed on consensus.`,
+      );
+      expect(excerpt?.text).toBe("Consensus is to keep it.");
+    });
+  });
+});
+
+describe("closingExcerpt: quotes and names", () => {
+  it("keeps a quote's words however it is spaced", () => {
+    for (const quote of ["{{tq|the lead}}", "{{tq|  the lead}}", "{{tq| 1 =  the lead}}", "{{tq|the lead|q=y}}"])
+      expect(closingExcerpt(`Consensus is that ${quote} stays.`)?.text).toBe("Consensus is that the lead stays.");
+  });
+
+  it("drops a sentence with a name as whole words, also where one name ends another", () => {
+    const avoid = new Set(["bob smith", "smith"]);
+    const text = (sentence: string) => closingExcerpt(`${sentence} The rest stays as it was.`, { avoid })?.text;
+    expect(text("As Bob Smith said, keep it.")).toBe("The rest stays as it was.");
+    expect(text("As Bob Smithson said, keep it.")).toBe("As Bob Smithson said, keep it.");
+    expect(text("As Blacksmith said, keep it.")).toBe("As Blacksmith said, keep it.");
+    expect(text("As a smith said, keep it.")).toBe("The rest stays as it was.");
+  });
+});
+
 describe("openingQuestion", () => {
   it("is what follows the box, up to the first signature", () => {
     const q = openingQuestion(ARCHIVE_TOP, closingBox(ARCHIVE_TOP));
