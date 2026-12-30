@@ -6,9 +6,7 @@
 		"mcp": "packages/cli/src/commands/mcp.ts",
 		"docs": "apps/docs/src/content/docs/index.md",
 		"viewer": "apps/ui/src/main.ts",
-		"agent_skill": "skills/refract/SKILL.md",
-		"rum_worker": "workers/rum/src/index.ts",
-		"rum_client": "apps/docs/src/scripts/rum.ts"
+		"agent_skill": "skills/refract/SKILL.md"
 	},
 	"packages": {
 		"evidence-graph": "packages/evidence-graph",
@@ -43,7 +41,6 @@
 		"uptime": ".github/workflows/uptime.yml",
 		"docs_preview": ".github/workflows/docs-preview.yml",
 		"docs_rollback": ".github/workflows/docs-rollback.yml",
-		"rum_worker": ".github/workflows/rum-worker.yml",
 		"mcp_registry": ".github/workflows/mcp-registry.yml"
 	},
 	"commands": {

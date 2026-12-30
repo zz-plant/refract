@@ -50,7 +50,6 @@ jobs:
         env:
           SITE_BASE: /
           VIEWER_BASE: /viewer/
-          PUBLIC_RUM_ENDPOINT: ${{ vars.REFRACT_RUM_ENDPOINT }}
         run: bun run build
       - name: Check Cloudflare credentials
         id: cloudflare
