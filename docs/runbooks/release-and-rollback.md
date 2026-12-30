@@ -138,11 +138,6 @@ ignore unknown event types until they upgrade.
 - **Instant rollback:** run **Roll back docs site** (`docs-rollback.yml`) with
   the good commit SHA and a reason. It builds that commit, deploys it to GitHub
   Pages and runs the same smoke checks as a normal deploy.
-- **RUM and errors:** the docs client sends Web Vitals (LCP, CLS) and page errors
-  only when the `REFRACT_RUM_ENDPOINT` repository variable is set; the optional
-  `workers/rum` collector writes one line per event to Workers Logs and stores
-  nothing. Deploy it with the RUM worker workflow and set the variable to its
-  URL. No cookies, IDs or page text are collected.
 - **Trace context:** every CLI run receipt has a `traceId`, and wiki requests in
   that run carry `X-Refract-Trace-Id: <traceId>`. Use it to correlate a receipt
   with wiki request logs or proxy traces.
