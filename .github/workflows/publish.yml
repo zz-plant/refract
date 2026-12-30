@@ -261,7 +261,7 @@ jobs:
           ls -l release-artifacts
 
       - name: Attest release tarballs
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: release-artifacts/*.tgz
 

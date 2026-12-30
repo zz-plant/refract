@@ -163,7 +163,7 @@ jobs:
       - name: List binaries
         run: ls -l dist-bin
       - name: Attest binaries
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist-bin/refract-*
       - name: Checksums
