@@ -1,6 +1,6 @@
 {
   "name": "@refract-org/cli",
-  "version": "0.16.2",
+  "version": "0.16.3",
   "mcpName": "io.github.zz-plant/refract",
   "type": "module",
   "private": false,
@@ -32,7 +32,7 @@
   "dependencies": {
     "@refract-org/mcp": "^0.1.17",
     "@refract-org/ingestion": "^0.10.2",
-    "@refract-org/analyzers": "^0.11.1",
+    "@refract-org/analyzers": "^0.11.2",
     "@refract-org/evidence-graph": "^0.6.1",
     "commander": "^15.1.0"
   },

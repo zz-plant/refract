@@ -436,10 +436,11 @@ function replaceAddresses(
 /** Markup taken out, inline quotes kept as their words, bold marked ⟦…⟧ so the decision can be found. */
 function plain(text: string): string {
   let s = referencesOut(uncommented(text));
-  // Inline quotes keep their words; every other template goes, innermost first.
+  // Inline quotes keep their words; every other template goes, innermost first. The words start at a character that
+  // isn't a space, so a run of spaces in a quote that never closes is read one way only.
   for (let k = 0; k < 4; k++)
     s = s
-      .replace(/\{\{\s*(?:tq|tqq|tqi|xt|green|q)\s*\|\s*(?:1\s*=\s*)?([^{}|]*)(?:\|[^{}]*)?\}\}/gi, "$1")
+      .replace(/\{\{\s*(?:tq|tqq|tqi|xt|green|q)\s*\|\s*(?:1\s*=\s*)?(?!\s)([^{}|]*)(?:\|[^{}]*)?\}\}/gi, "$1")
       .replace(/\{\{[^{}]*\}\}/g, " ");
   s = replaceLinks(s, USER_LINK_OPENER, "⟨u⟩")
     .replace(TIMESTAMP, "")
@@ -462,11 +463,67 @@ const sentences = (s: string) =>
     .map((x) => x.trim())
     .filter(Boolean);
 const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const hasName = (s: string, names: ReadonlySet<string>) => {
-  const f = fold(s).toLowerCase();
-  return [...names].some((n) => new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapeRe(n)}(?:$|[^\\p{L}\\p{N}])`, "u").test(f));
-};
+const ENDS_IN_WORD = /[\p{L}\p{N}]$/u;
+const STARTS_WITH_WORD = /^[\p{L}\p{N}]/u;
+
+/**
+ * Whether a text holds one of the names as whole words. The names are read together (Aho and Corasick's automaton), so
+ * the time grows with the text and not with the text times the names: a page can hold thousands of both.
+ */
+function nameFinder(names: ReadonlySet<string>): (text: string) => boolean {
+  // Each state is a beginning of a name: the characters that lead on from it, the state of its longest ending that also
+  // begins a name, the length of the name it completes, and the nearest such ending that completes one.
+  const next: Map<string, number>[] = [new Map()];
+  const fallback = [0];
+  const length = [0];
+  const shorter = [0];
+  for (const name of names) {
+    let state = 0;
+    for (let i = 0; i < name.length; i++) {
+      let to = next[state].get(name[i]);
+      if (to === undefined) {
+        to = next.push(new Map()) - 1;
+        fallback.push(0);
+        length.push(0);
+        shorter.push(0);
+        next[state].set(name[i], to);
+      }
+      state = to;
+    }
+    length[state] = name.length;
+  }
+  const step = (from: number, char: string): number => {
+    let state = from;
+    for (;;) {
+      const to = next[state].get(char);
+      if (to !== undefined) return to;
+      if (state === 0) return 0;
+      state = fallback[state];
+    }
+  };
+  const queue = [...next[0].values()];
+  for (let q = 0; q < queue.length; q++) {
+    const state = queue[q];
+    for (const [char, to] of next[state]) {
+      fallback[to] = step(fallback[state], char);
+      shorter[to] = length[fallback[to]] ? fallback[to] : shorter[fallback[to]];
+      queue.push(to);
+    }
+  }
+  return (text) => {
+    let state = 0;
+    for (let i = 0; i < text.length; i++) {
+      state = step(state, text[i]);
+      let found = length[state] ? state : shorter[state];
+      if (!found || STARTS_WITH_WORD.test(text.slice(i + 1, i + 3))) continue;
+      for (; found; found = shorter[found]) {
+        const start = i + 1 - length[found];
+        if (!ENDS_IN_WORD.test(text.slice(Math.max(0, start - 2), start))) return true;
+      }
+    }
+    return false;
+  };
+}
 
 /**
  * A short excerpt of a closing statement: its bold sentences (at most two), else the last that names a consensus,
@@ -474,10 +531,10 @@ const hasName = (s: string, names: ReadonlySet<string>) => {
  * never quoted. Null when nothing is left, or less than 12 characters.
  */
 export function closingExcerpt(statement: string, options: ClosingExcerptOptions = {}): ClosingExcerpt | null {
-  const names = options.avoid ?? signatureNames(options.context ?? statement);
+  const hasName = nameFinder(options.avoid ?? signatureNames(options.context ?? statement));
   const maxWords = options.maxWords ?? 50;
   const all = sentences(plain(withoutSignature(statement))).filter(
-    (s) => !s.includes("⟨u⟩") && !hasName(s, names) && !/\buser(?: talk)?\s*:/i.test(s),
+    (s) => !s.includes("⟨u⟩") && !hasName(fold(s)) && !/\buser(?: talk)?\s*:/i.test(s),
   );
   if (!all.length) return null;
   const bold = all.filter((s) => s.includes("⟦"));

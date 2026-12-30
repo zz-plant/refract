@@ -31,14 +31,14 @@ files in `packages/evidence-graph/schemas/` are generated from
 | Package | In this tree | On npm (2026-12-27) | Downstream consumers |
 |---|---|---|---|
 | `@refract-org/evidence-graph` | 0.6.1 | 0.6.1 | every package; NextConsensus; ism.wiki; `apps/ui` (types only, from this tree) |
-| `@refract-org/ingestion` | 0.10.2 | 0.10.1 | mcp, cli; NextConsensus; ism.wiki |
-| `@refract-org/analyzers` | 0.11.1 | 0.11.1 | mcp, cli; NextConsensus; ism.wiki |
+| `@refract-org/ingestion` | 0.10.2 | 0.10.2 | mcp, cli; NextConsensus; ism.wiki |
+| `@refract-org/analyzers` | 0.11.2 | 0.11.1 | mcp, cli; NextConsensus; ism.wiki |
 | `@refract-org/mcp` | 0.1.17 | 0.1.17 | cli |
 | `@refract-org/eval` | 0.3.0 | 0.3.0 | cli (optional) |
-| `@refract-org/cli` | 0.16.2 | 0.16.1 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
+| `@refract-org/cli` | 0.16.3 | 0.16.2 | `clients/python`, Docker image, operators; NextConsensus (run, not imported) |
 | `@refract-org/persistence` | 0.1.2 | 0.1.2 | cli `--cache`; programmatic SQLite storage |
 
-The npm column is what the registry served on 2026-12-27, after 0.16.1 was
+The npm column is what the registry served on 2026-12-30, after 0.16.2 was
 published. 0.16.0 included the compatibility and performance work, the
 `refract-mcp` launcher, and the Homebrew tap; 0.16.1 restores `npx @refract-org/cli`. The notes below cover the 0.12–0.14
 history. 0.14.1 is 0.14.0 with one fix, in analyzers 0.10.3, for wikitext that

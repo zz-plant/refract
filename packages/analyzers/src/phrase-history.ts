@@ -82,7 +82,7 @@ const DEFAULT_MAX_REQUESTS = 40;
 const REVERT_WINDOW_HOURS = 48;
 
 /** A page that only points to another one: its text is the target's title, not prose. */
-const REDIRECT = /^\s*#\p{L}+\s*:?\s*\[\[/u;
+const REDIRECT = /^\s*#\p{L}+\s*(?::\s*)?\[\[/u;
 /** Indented lines, lists and table leftovers, which can come before the first line of prose. */
 const NOT_PROSE = /^[:;|!{*#]/;
 
